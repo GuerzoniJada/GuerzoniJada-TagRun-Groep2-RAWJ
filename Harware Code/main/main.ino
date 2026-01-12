@@ -26,6 +26,17 @@ void setup()
     ws.setReconnectInterval(5000);
 }
 
+void onWsEvent(WStype_t type, uint8_t * payload, size_t length)
+{
+    switch(type) {
+        case WSType_GetTime:
+            Serial.println("Get Time");
+            break;
+        case WSType_Blink:
+            Serial.println("Blink");
+            break;
+    }
+}
 bool sendConfirmToApi(const String &confirmCode)
 {
     if (Wifi.status() != WL_CONNECTED)
