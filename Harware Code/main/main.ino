@@ -1,9 +1,15 @@
 #include <WiFi.h>
+#include <WebSocketsClient.h>
 
-const PI_BASE_URL = "http://tagrun.local:5000/api/";
+WebSocketsClient ws;
 
 String wifi_ssid = "Tagrun ESP";
 String wifi_pass = "Tagrun2026";
+
+const char* WS_HOST = "tagrun.local";
+const int WS_PORT = 5000;
+const char* WS_PATH = "/api/checkpoint/ws";
+
 
 void setup()
 {
@@ -14,6 +20,10 @@ void setup()
     {
         Serial.println("Verbonden met " + wifi_ssid);
     }
+
+    ws.begin(WS_HOST, WS_PORT, WS_PATH);
+    ws.onEvent(onWsEvent);
+    ws.setReconnectInterval(5000);
 }
 
 bool sendConfirmToApi(const String &confirmCode)
@@ -21,13 +31,9 @@ bool sendConfirmToApi(const String &confirmCode)
     if (Wifi.status() != WL_CONNECTED)
         return;
 
-    HTTPClient http;
-    String url = String(PI_BASE_URL) + "/sendCheckpoint/confirm?code=" + confirmCode;
-
+    String msg = "{\"type\":\"confirm\",\"code\":\"" + confirmCode + "\"}";
+    ws.sendTXT(msg);
     Serial.println("Confirm sended to api")
-        http.begin(url);
-    http.GET();
-    http.end();
 }
 
 bool sendRfidToApi(const String &uid)
@@ -35,13 +41,9 @@ bool sendRfidToApi(const String &uid)
     if (Wifi.status() != WL_CONNECTED)
         return;
 
-    HTTPClient http;
-    String url = String(PI_BASE_URL) + "/sendCheckpoint/rfid?uid=" + uid;
-
-    Serial.println("Data sended to api")
-        http.begin(url);
-    http.GET();
-    http.end();
+    String msg = "{\"type\":\"rfid\",\"uid\":\"" + uid + "\"}";
+    ws.sendTXT(msg);
+    Serial.println("RFID sended to api")
 }
 
 loop() {}
