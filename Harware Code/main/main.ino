@@ -3,6 +3,8 @@
 #include <ArduinoJson.h>
 #include <LittleFS.h>
 
+#include <Adafruit_NeoPixel.h>
+
 WebSocketsClient ws;
 
 String wifi_ssid = "Tagrun ESP";
@@ -11,6 +13,10 @@ String wifi_pass = "Tagrun2026";
 const char *WS_HOST = "tagrun.local";
 const int WS_PORT = 5000;
 const char *WS_PATH = "/api/checkpoint/ws";
+
+#define LED_PIN 10
+#define LED_COUNT 10
+Adafruit_NeoPixel pixels(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
 
 bool loadConfig()
 {
@@ -65,6 +71,9 @@ void saveConfigTime(unsigned long time)
 void setup()
 {
     Serial.begin(115200);
+    pixels.begin();
+    pixels.clear();
+    pixels.show();
     LittleFS.begin();
 
     loadConfig();
@@ -99,7 +108,6 @@ void onWsEvent(WStype_t type, uint8_t *payload, size_t length)
         if (msgType == "confirm")
         {
             sendConfirmToApi("connected");
-            // led();
             return;
         }
         if (msgType == "time")
@@ -111,7 +119,7 @@ void onWsEvent(WStype_t type, uint8_t *payload, size_t length)
 
         if (msgType == "locate")
         {
-            // led();
+            led("blink", 300, 5, pixels.Color(209, 90, 42));
             return;
         }
         break;
@@ -133,14 +141,73 @@ bool sendConfirmToApi(const String &confirmCode)
     Serial.println("Confirm sended to api")
 }
 
-bool sendRfidToApi(const String &uid)
+bool sendRfidToApi(const String &uid, unsigned long timestamp)
 {
     if (Wifi.status() != WL_CONNECTED)
         return;
 
-    String msg = "{\"type\":\"rfid\",\"uid\":\"" + uid + "\"}";
+    String msg = "{\"type\":\"rfid\",\"uid\":\"" + uid + "\",\"timestamp\":" + String(timestamp) + "}";
     ws.sendTXT(msg);
     Serial.println("RFID sended to api")
+}
+
+void led(String type = "solid", int duration = 200, int count = 1, uint32_t color = (30, 188, 0))
+{
+    for (int i = 0; i < count; i++)
+    {
+        pixels.clear();
+        pixels.show();
+        
+        if (type == "blink")
+        {
+            for (int j = 0; j < LED_COUNT; j++)
+            {
+                pixels.setPixelColor(j, color);
+            }
+            pixels.show();
+            delay(duration);
+            pixels.clear();
+            pixels.show();
+        }
+        if (type == "solid")
+        {
+            for (int j = 0; j < LED_COUNT; j++)
+            {
+                pixels.setPixelColor(j, color);
+            }
+            pixels.show();
+            delay(duration);
+        }
+        if (type == "fade")
+        {
+            for (int brightness = 0; brightness <= 255; brightness += 5)
+            {
+                for (int j = 0; j < LED_COUNT; j++)
+                {
+                    uint32_t c = pixels.Color((color >> 16 & 0xFF) * brightness / 255,
+                                              (color >> 8 & 0xFF) * brightness / 255,
+                                              (color & 0xFF) * brightness / 255);
+                    pixels.setPixelColor(j, c);
+                }
+                pixels.show();
+                delay(30);
+            }
+            for (int brightness = 255; brightness >= 0; brightness -= 5)
+            {
+                for (int j = 0; j < LED_COUNT; j++)
+                {
+                    uint32_t c = pixels.Color((color >> 16 & 0xFF) * brightness / 255,
+                                              (color >> 8 & 0xFF) * brightness / 255,
+                                              (color & 0xFF) * brightness / 255);
+                    pixels.setPixelColor(j, c);
+                }
+                pixels.show();
+                delay(30);
+            }
+        }
+    }
+    pixels.clear();
+    pixels.show();
 }
 
 void loop()
