@@ -2,10 +2,23 @@
 #include <WebSocketsClient.h>
 #include <ArduinoJson.h>
 #include <LittleFS.h>
+#include <WebServer.h>
+#include <DNSServer.h>
 
 #include <Adafruit_NeoPixel.h>
 
+#include <SPI.h>
+#include <MFRC522.h>
+
+#define SS_PIN 8
+#define RST_PIN 0
+
+MFRC522 rfid(SS_PIN, RST_PIN);
+
 WebSocketsClient ws;
+
+WebServer server(80);
+DNSServer dnsServer;
 
 String wifi_ssid = "Tagrun ESP";
 String wifi_pass = "Tagrun2026";
@@ -18,20 +31,32 @@ const char *WS_PATH = "/api/checkpoint/ws";
 #define LED_COUNT 10
 Adafruit_NeoPixel pixels(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
 
-bool loadConfig()
+
+bool loadConfig(DynamicJsonDocument &doc)
 {
     if (!LittleFS.exists("/config.json"))
-        return false;
-
+    return false;
+    
     File f = LittleFS.open("/config.json", "r");
-    DynamicJsonDocument doc(512);
-    deserializeJson(doc, f);
+    DeserializationError err = deserializeJson(doc, f);
     f.close();
-
+    
+    if (err)
+    return false;
+    
+    if (doc["wifi"]["ssid"].is<String>())
     wifi_ssid = doc["wifi"]["ssid"].as<String>();
+    
+    if (doc["wifi"]["pass"].is<String>())
     wifi_pass = doc["wifi"]["pass"].as<String>();
-
+    
     return true;
+}
+
+bool loadConfig()
+{
+    DynamicJsonDocument doc(512);
+    return loadConfig(doc);
 }
 
 bool saveConfig(const DynamicJsonDocument &doc)
@@ -48,7 +73,10 @@ void saveConfigWifi(String ssid, String pass)
 {
     DynamicJsonDocument doc(512);
 
-    loadConfig(doc);
+    if (!loadConfig(doc))
+    {
+        doc.clear();
+    }
 
     doc["wifi"]["ssid"] = ssid;
     doc["wifi"]["pass"] = pass;
@@ -60,7 +88,10 @@ void saveConfigTime(unsigned long time)
 {
     DynamicJsonDocument doc(512);
 
-    loadConfig(doc);
+    if (!loadConfig(doc))
+    {
+        doc.clear();
+    }
 
     doc["time"]["epoch"] = time;
     doc["time"]["savedAtMillis"] = millis();
@@ -142,21 +173,36 @@ void setup()
     pixels.show();
     LittleFS.begin(true);
 
+    SPI.begin(9, 5, 6, SS_PIN);
+    rfid.PCD_Init();
+
     if (loadConfig())
     {
         WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str());
         if (WiFi.waitForConnectResult() == WL_CONNECTED)
         {
             Serial.println("Verbonden met " + wifi_ssid);
+            ws.begin(WS_HOST, WS_PORT, WS_PATH);
+            ws.onEvent(onWsEvent);
+            ws.setReconnectInterval(5000);
             return;
         }
-
-    ws.begin(WS_HOST, WS_PORT, WS_PATH);
-    ws.onEvent(onWsEvent);
-    ws.setReconnectInterval(5000);
     }
 
     startCaptivePortal();
+}
+
+unsigned long getCurrentTime()
+{
+    DynamicJsonDocument doc(512);
+    if (!loadConfig(doc))
+        return 0;
+
+    unsigned long epoch = doc["time"]["epoch"] | 0;
+    unsigned long savedAt = doc["time"]["savedAtMillis"] | 0;
+
+    unsigned long elapsed = (millis() - savedAt) / 1000;
+    return epoch + elapsed;
 }
 
 void onWsEvent(WStype_t type, uint8_t *payload, size_t length)
@@ -166,6 +212,7 @@ void onWsEvent(WStype_t type, uint8_t *payload, size_t length)
     case WStype_CONNECTED:
 
         Serial.println("Websocket verbonden!");
+        ws.sendTXT("{\"type\":\"confirm\",\"code\":\"connected\",\"command\":\"sync_time\"}");
         break;
 
     case WStype_TEXT:
@@ -203,26 +250,33 @@ void onWsEvent(WStype_t type, uint8_t *payload, size_t length)
 
 bool sendConfirmToApi(const String &confirmCode)
 {
-    if (Wifi.status() != WL_CONNECTED)
-        return;
+    if (WiFi.status() != WL_CONNECTED)
+        return false;
 
     String msg = "{\"type\":\"confirm\",\"code\":\"" + confirmCode + "\"}";
     ws.sendTXT(msg);
-    Serial.println("Confirm sended to api")
+    Serial.println("Confirm sended to api");
+    return true;
 }
 
 bool sendRfidToApi(const String &uid, unsigned long timestamp)
 {
-    if (Wifi.status() != WL_CONNECTED)
-        return;
+    if (WiFi.status() != WL_CONNECTED)
+        return false;
 
     String msg = "{\"type\":\"rfid\",\"uid\":\"" + uid + "\",\"timestamp\":" + String(timestamp) + "}";
     ws.sendTXT(msg);
-    Serial.println("RFID sended to api")
+    Serial.println("RFID sended to api");
+    return true;
 }
 
-void led(String type = "solid", int duration = 200, int count = 1, uint32_t color = (30, 188, 0))
+void led(String type = "solid", int duration = 200, int count = 1, uint32_t color = 0)
 {
+    if (color == 0)
+    {
+        color = pixels.Color(30, 188, 0);
+    }
+
     for (int i = 0; i < count; i++)
     {
         pixels.clear();
@@ -283,4 +337,30 @@ void led(String type = "solid", int duration = 200, int count = 1, uint32_t colo
 void loop()
 {
     ws.loop();
+
+    if (WiFi.getMode() == WIFI_AP)
+    {
+        dnsServer.processNextRequest();
+        server.handleClient();
+    }
+
+    if (rfid.PICC_IsNewCardPresent() && rfid.PICC_ReadCardSerial())
+    {
+        String uid = "";
+        for (byte i = 0; i < rfid.uid.size; i++)
+        {
+            uid += String(rfid.uid.uidByte[i], HEX);
+        }
+        uid.toUpperCase();
+
+        unsigned long timestamp = getCurrentTime();
+
+        Serial.println("RFID gelezen: " + uid);
+        sendRfidToApi(uid, timestamp);
+
+        led("blink", 200, 3, pixels.Color(30, 188, 0));
+
+        rfid.PICC_HaltA();
+        rfid.PCD_StopCrypto1();
+    }
 }
