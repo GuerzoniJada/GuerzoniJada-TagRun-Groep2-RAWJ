@@ -8,33 +8,38 @@ WebSocketsClient ws;
 String wifi_ssid = "Tagrun ESP";
 String wifi_pass = "Tagrun2026";
 
-const char* WS_HOST = "tagrun.local";
+const char *WS_HOST = "tagrun.local";
 const int WS_PORT = 5000;
-const char* WS_PATH = "/api/checkpoint/ws";
+const char *WS_PATH = "/api/checkpoint/ws";
 
-bool loadConfig() {
-    if (!LittleFS.exists("/config.json")) return false;
+bool loadConfig()
+{
+    if (!LittleFS.exists("/config.json"))
+        return false;
 
     File f = LittleFS.open("/config.json", "r");
     DynamicJsonDocument doc(512);
     deserializeJson(doc, f);
     f.close();
-    
+
     wifi_ssid = doc["wifi"]["ssid"].as<String>();
     wifi_pass = doc["wifi"]["pass"].as<String>();
 
     return true;
 }
 
-bool saveConfig(const DynamicJsonDocument &doc) {
+bool saveConfig(const DynamicJsonDocument &doc)
+{
     File f = LittleFS.open("/config.json", "w");
-    if (!f) return false;
+    if (!f)
+        return false;
     serializeJson(doc, f);
     f.close();
     return true;
 }
 
-void saveConfigWifi(String ssid, String pass) {
+void saveConfigWifi(String ssid, String pass)
+{
     DynamicJsonDocument doc(512);
 
     loadConfig(doc);
@@ -50,13 +55,12 @@ void saveConfigTime(unsigned long time)
     DynamicJsonDocument doc(512);
 
     loadConfig(doc);
-    
+
     doc["time"]["epoch"] = time;
     doc["time"]["savedAtMillis"] = millis();
 
     saveConfig(doc);
 }
-
 
 void setup()
 {
@@ -76,15 +80,46 @@ void setup()
     ws.setReconnectInterval(5000);
 }
 
-void onWsEvent(WStype_t type, uint8_t * payload, size_t length)
+void onWsEvent(WStype_t type, uint8_t *payload, size_t length)
 {
-    switch(type) {
-        case WSType_GetTime:
-            Serial.println("Get Time");
-            break;
-        case WSType_Blink:
-            Serial.println("Blink");
-            break;
+    switch (type)
+    {
+    case WStype_CONNECTED:
+
+        Serial.println("Websocket verbonden!");
+        break;
+
+    case WStype_TEXT:
+    {
+        Serial.printf("Websocket bericht ontvangen: %s\n", payload);
+        StaticJsonDocument<512> doc;
+        deserializeJson(doc, payload);
+
+        String msgType = doc["type"].as<String>();
+        if (msgType == "confirm")
+        {
+            sendConfirmToApi("connected");
+            // led();
+            return;
+        }
+        if (msgType == "time")
+        {
+            unsigned long epoch = doc["epoch"];
+            saveConfigTime(epoch);
+            Serial.println("Tijd gesynchroniseerd: " + String(epoch));
+        }
+
+        if (msgType == "locate")
+        {
+            // led();
+            return;
+        }
+        break;
+    }
+    case WStype_DISCONNECTED:
+
+        Serial.println("Websocket verbroken!");
+        break;
     }
 }
 
@@ -108,6 +143,7 @@ bool sendRfidToApi(const String &uid)
     Serial.println("RFID sended to api")
 }
 
-void loop() {
+void loop()
+{
     ws.loop();
 }
