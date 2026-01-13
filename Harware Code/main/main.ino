@@ -68,6 +68,47 @@ void saveConfigTime(unsigned long time)
     saveConfig(doc);
 }
 
+String buildPage() {
+  String page = R"rawliteral(
+  <html>
+  <head>
+    <style>
+      body { font-family: Arial; background:#f2f2f2; padding:20px; }
+      .card { background:white; padding:20px; border-radius:10px; max-width:400px; margin: auto; }
+      input, select { width:100%; padding:10px; margin-top:10px; border-radius:5px; border:1px solid #ccc; margin-bottom:5px }
+      button { width:100%; padding:10px; background:#396bc5; color:white; border:none; border-radius:10px; margin-top:20px; }
+      svg {margin: 20px auto; display:block;}
+    </style>
+  </head>
+  <body>
+    <div class='card'>
+      <h2>WiFi Configuratie</h2>
+      <form action='/save' method='POST'>
+        <label>Netwerk</label>
+        <select name='ssid'>
+  )rawliteral";
+
+  int n = WiFi.scanNetworks();
+  for (int i = 0; i < n; i++) {
+    page += "<option>" + WiFi.SSID(i) + "</option>";
+  }
+
+  page += R"rawliteral(
+        </select>
+        <label>Wachtwoord</label>
+        <input type='password' name='pass'>
+        <button type='submit'>Opslaan</button>
+      </form>
+    </div>
+  </body>
+  </html>
+  )rawliteral";
+
+  return page;
+}
+
+
+
 void setup()
 {
     Serial.begin(115200);
