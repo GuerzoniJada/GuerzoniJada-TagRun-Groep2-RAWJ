@@ -68,25 +68,95 @@ void saveConfigTime(unsigned long time)
     saveConfig(doc);
 }
 
+String buildPage()
+{
+    String page = R"rawliteral(
+  <html>
+  <head>
+    <style>
+      body { font-family: Arial; background:#f2f2f2; padding:20px; }
+      .card { background:white; padding:20px; border-radius:10px; max-width:400px; margin: auto; }
+      input, select { width:100%; padding:10px; margin-top:10px; border-radius:5px; border:1px solid #ccc; margin-bottom:5px }
+      button { width:100%; padding:10px; background:#396bc5; color:white; border:none; border-radius:10px; margin-top:20px; }
+      svg {margin: 20px auto; display:block;}
+    </style>
+  </head>
+  <body>
+    <div class='card'>
+      <h2>WiFi Configuratie</h2>
+      <form action='/save' method='POST'>
+        <label>Netwerk</label>
+        <select name='ssid'>
+  )rawliteral";
+
+    int n = WiFi.scanNetworks();
+    for (int i = 0; i < n; i++)
+    {
+        page += "<option>" + WiFi.SSID(i) + "</option>";
+    }
+
+    page += R"rawliteral(
+        </select>
+        <label>Wachtwoord</label>
+        <input type='password' name='pass'>
+        <button type='submit'>Opslaan</button>
+      </form>
+    </div>
+  </body>
+  </html>
+  )rawliteral";
+
+    return page;
+}
+
+void startCaptivePortal()
+{
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP("Tagrun-Config", "MCT12345");
+
+    dnsServer.start(53, "*", WiFi.softAPIP());
+
+    server.on("/", HTTP_GET, []()
+              { server.send(200, "text/html", buildPage()); });
+
+    server.on("/save", HTTP_POST, []()
+              {
+        String ssid = server.arg("ssid");
+        String pass = server.arg("pass");
+
+        saveConfigWifi(ssid, pass);
+
+        server.send(200, "text/html", "<h2>Configuratie opgeslagen. Apparaat wordt herstart...</h2>");
+        delay(2000);
+        ESP.restart(); });
+    server.onNotFound([]()
+                      { server.send(404, "text/plain", "Hier is niks te zien!"); });
+    server.begin();
+}
+
 void setup()
 {
     Serial.begin(115200);
     pixels.begin();
     pixels.clear();
     pixels.show();
-    LittleFS.begin();
+    LittleFS.begin(true);
 
-    loadConfig();
-
-    WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str());
-    if (WiFi.waitForConnectResult() == WL_CONNECTED)
+    if (loadConfig())
     {
-        Serial.println("Verbonden met " + wifi_ssid);
-    }
+        WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str());
+        if (WiFi.waitForConnectResult() == WL_CONNECTED)
+        {
+            Serial.println("Verbonden met " + wifi_ssid);
+            return;
+        }
 
     ws.begin(WS_HOST, WS_PORT, WS_PATH);
     ws.onEvent(onWsEvent);
     ws.setReconnectInterval(5000);
+    }
+
+    startCaptivePortal();
 }
 
 void onWsEvent(WStype_t type, uint8_t *payload, size_t length)
@@ -157,7 +227,7 @@ void led(String type = "solid", int duration = 200, int count = 1, uint32_t colo
     {
         pixels.clear();
         pixels.show();
-        
+
         if (type == "blink")
         {
             for (int j = 0; j < LED_COUNT; j++)
