@@ -2,8 +2,18 @@
 #include <WebSocketsClient.h>
 #include <ArduinoJson.h>
 #include <LittleFS.h>
+#include <WebServer.h>
+#include <DNSServer.h>
 
 #include <Adafruit_NeoPixel.h>
+
+#include <SPI.h>
+#include <MFRC522.h>
+
+#define SS_PIN 8
+#define RST_PIN 0
+
+MFRC522 rfid(SS_PIN, RST_PIN);
 
 WebSocketsClient ws;
 
@@ -142,6 +152,8 @@ void setup()
     pixels.show();
     LittleFS.begin(true);
 
+    SPI.begin(9, 5, 6, SS_PIN);
+    rfid.PCD_Init();
     if (loadConfig())
     {
         WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str());
@@ -283,4 +295,6 @@ void led(String type = "solid", int duration = 200, int count = 1, uint32_t colo
 void loop()
 {
     ws.loop();
+
+    
 }
