@@ -7,6 +7,7 @@ import { Pencil } from 'lucide-react';
 import BasicButton from './components/Buttons/BasicButton/BasicButton';
 import BasicNav from './components/navbars/navbar/BasicNav';
 import './app.css';
+import InputField from './components/Fields/InputFields/InputField';
 
 // Voeg fonts of extra styles toe via <Links> als dat nodig is
 export const links: Route.LinksFunction = () => [
@@ -46,8 +47,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <div>
-      <Outlet />
-      <BasicCard Name="Emma W." Band="12Kl" IconAvatar={<img src={avatar1EmmaW} alt="Avatar1" className='Avatar'/>} ActionIcon={<Pencil />} />
     </div>
   );
 }
