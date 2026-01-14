@@ -10,7 +10,7 @@
   --light-grey-layer1: hsl(0 0 96%);
   --light-grey-layer3: hsl(0 0 96%);
   --primary-color: hsl(209 90% 42%);
-  --primary-color-fill-lighter: hsl(209 90% 42% / 0.7);
+  --primary-color-fill-lighter: hsla(209, 90%, 42%, 0.25);
   --secondary-color: hsl(0 1% 44%);
   --succes-color: hsl(151 75% 39%);
   --warning-color: hsl(46 91% 62%);
@@ -22,6 +22,14 @@
   font-family: 'Inter', system-ui,  sans-serif;
   margin: 0;
   padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow-x: hidden;
 }
 
 h1{

@@ -4,6 +4,8 @@ import type { Route } from './+types/root';
 import BasicCard from './components/Card/BaseCard/BaseCard';
 import avatar1EmmaW from '../images/avatars/avatar1-EmmaW.jpg';
 import { Pencil } from 'lucide-react';
+import BasicButton from './components/Buttons/BasicButton/BasicButton';
+import BasicNav from './components/navbars/navbar/BasicNav';
 import './app.css';
 
 // Voeg fonts of extra styles toe via <Links> als dat nodig is
