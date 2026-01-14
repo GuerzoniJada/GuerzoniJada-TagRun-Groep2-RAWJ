@@ -53,16 +53,18 @@ h4{
 }
 
 h5{
+  font-size: 18px;
+  font-weight: 600;
+}
+
+h6{
   font-size: 14px;
   font-weight: 550;
 }
 
 p{
-  font-size: 14px;
-  font-weight: 500;
-}
-
-h6{
   font-size: 12px;
   font-weight: 500;
 }
+
+

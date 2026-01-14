@@ -3,9 +3,13 @@ import type { Route } from './+types/root';
 
 import BasicCard from './components/Card/BaseCard/BaseCard';
 import avatar1EmmaW from '../images/avatars/avatar1-EmmaW.jpg';
-import { Pencil } from 'lucide-react';
+import { Pencil} from 'lucide-react';
 import BasicButton from './components/Buttons/BasicButton/BasicButton';
 import BasicNav from './components/navbars/navbar/BasicNav';
+import PlayCard from './components/Card/PlayCard/PlayCard';
+import NavCard from './components/Card/NavCard/NavCard';
+import { Gamepad2, ChartNoAxesColumn, Users, MapPin } from 'lucide-react';
+
 import './app.css';
 
 // Voeg fonts of extra styles toe via <Links> als dat nodig is
@@ -47,7 +51,10 @@ export default function App() {
   return (
     <div>
       <Outlet />
-      <BasicCard Name="Emma W." Band="12Kl" IconAvatar={<img src={avatar1EmmaW} alt="Avatar1" className='Avatar'/>} ActionIcon={<Pencil />} />
+      <NavCard Icon={<Gamepad2/>} Color='Blue' Name='Spelvarianten' Subtext='6 varinaten'  />
+      <PlayCard Icon={<ChartNoAxesColumn/>} Color='Blue' Name='Statistieken' Subtext='Bekijk je voortgang'  />
+
     </div>
   );
 }
+

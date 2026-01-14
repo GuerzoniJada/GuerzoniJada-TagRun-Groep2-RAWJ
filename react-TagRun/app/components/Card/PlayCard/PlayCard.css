@@ -1,0 +1,72 @@
+.play-card-container{
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	height: 192px;
+	padding: 1rem 1rem 0.75rem 1rem;
+	background-color: var(--white-layer2);
+	border: 2px solid var(--primary-color);
+	border-radius: 1.5rem;
+	box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.play-card-header{
+	display: flex;
+	align-items: flex-start;
+}
+
+.check-icon{
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	width: 28px;
+	height: 28px;
+	padding: 4px;
+	border-radius: 50%;
+	background-color: var(--primary-color);
+	color: var(--white-layer2);
+	box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+}
+
+.nav-card-text{
+	display: flex;
+	flex-direction: column;
+	gap: .25rem;
+	margin-top: .75rem;
+}
+
+.nav-card-text h5{
+	font-size: 22px;
+	font-weight: 700;
+	color: #000;
+	margin: 0;
+}
+
+.subtext-navcard{
+	color: var(--secondary-color);
+	font-size: 15px;
+	line-height: 1.35;
+}
+
+.edit-card{
+	margin-top: .75rem;
+	padding-top: .75rem;
+	border-top: 1px solid var(--blue-grey-stroke-color);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: .5rem;
+}
+
+.edit-card-icon{
+	width: 18px;
+	height: 18px;
+	color: var(--primary-color);
+}
+
+.edit-card-text{
+	color: var(--primary-color);
+	font-size: 18px;
+	font-weight: 500;
+}

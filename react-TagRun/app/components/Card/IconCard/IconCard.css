@@ -1,0 +1,36 @@
+.icon-box{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: .375rem;
+    border-radius: 1rem;
+    width: 3rem;
+    height: 3rem;
+    
+}
+
+.Icon{
+    width: 2rem;
+    height: 2rem;  
+}
+
+
+.icon-box.Blue{
+    background-color: var(--primary-color-fill-lighter);
+    color: var(--primary-color);
+}
+
+.icon-box.Orange{
+    background-color: rgba(249, 115, 22, 25%);
+    color: rgb(249, 115, 22);
+}
+
+.icon-box.Green{
+    background-color:rgba(25, 275, 102, 25%);
+    color: var(--succes-color);
+}
+
+.icon-box.Yellow{
+    background-color: rgba(234, 179, 7, 25%);
+    color: rgb(234, 179, 7);
+}
