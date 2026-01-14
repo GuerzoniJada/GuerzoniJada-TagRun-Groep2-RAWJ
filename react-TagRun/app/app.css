@@ -23,13 +23,15 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-}
+  background-color: var(--blue-grey-color);
+} 
 
 html, body {
   margin: 0;
-  padding: 0;
-  width: 100%;
+  padding: 1.5rem;
+  width: 100%;  
   overflow-x: hidden;
+
 }
 
 h1{
