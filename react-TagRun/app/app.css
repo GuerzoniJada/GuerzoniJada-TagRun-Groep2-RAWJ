@@ -1,15 +1,60 @@
-@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+:root{
+  /* Colors */
+  /* Mode 1 */
+  /* color */
+  --blue-grey-color: hsl(207 100% 99%);
+  --blue-grey-stroke-color: hsl(214 15% 91%);
+  --error-color: hsl(3 65% 52%);
+  --light-grey-layer1: hsl(0 0 96%);
+  --light-grey-layer3: hsl(0 0 96%);
+  --primary-color: hsl(209 90% 42%);
+  --primary-color-fill-lighter: hsl(209 90% 42% / 0.7);
+  --secondary-color: hsl(0 1% 44%);
+  --succes-color: hsl(151 75% 39%);
+  --warning-color: hsl(46 91% 62%);
+  --white-layer2: hsl(0 0 100%);
 }
 
-html,
-body {
-  @apply bg-white dark:bg-gray-950;
 
-  @media (prefers-color-scheme: dark) {
-    color-scheme: dark;
-  }
+* {
+  font-family: 'Inter', system-ui,  sans-serif;
+  margin: 0;
+  padding: 0;
+}
+
+h1{
+  font-size: 43px;
+  font-weight: 600;
+}
+
+h2{
+  font-size: 34px;
+  font-weight: 600;
+}
+
+h3{
+  font-size: 27px;
+  font-weight: 600;
+}
+
+h4{
+  font-size: 22px;
+  font-weight: 600;
+}
+
+h5{
+  font-size: 14px;
+  font-weight: 550;
+}
+
+p{
+  font-size: 14px;
+  font-weight: 500;
+}
+
+h6{
+  font-size: 12px;
+  font-weight: 500;
 }
