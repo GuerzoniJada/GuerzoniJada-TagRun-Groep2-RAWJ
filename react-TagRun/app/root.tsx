@@ -1,7 +1,9 @@
 import { Outlet, Links, Meta, ScrollRestoration, Scripts } from 'react-router';
 import type { Route } from './+types/root';
 
-import BasicButton from './components/Buttons/BasicButton/BasicButton';
+import BasicCard from './components/Card/BaseCard/BaseCard';
+import avatar1EmmaW from '../images/avatars/avatar1-EmmaW.jpg';
+import { Pencil } from 'lucide-react';
 import './app.css';
 
 // Voeg fonts of extra styles toe via <Links> als dat nodig is
@@ -43,7 +45,7 @@ export default function App() {
   return (
     <div>
       <Outlet />
-      
+      <BasicCard Name="Emma W." Band="12Kl" IconAvatar={<img src={avatar1EmmaW} alt="Avatar1" className='Avatar'/>} ActionIcon={<Pencil />} />
     </div>
   );
 }
