@@ -43,7 +43,7 @@ export default function App() {
   return (
     <div>
       <Outlet />
-      <BasicButton Text="Opslaan" />
+      
     </div>
   );
 }
