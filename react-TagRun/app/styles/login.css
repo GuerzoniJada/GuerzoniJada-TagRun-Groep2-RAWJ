@@ -1,0 +1,42 @@
+.home-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.login-container {
+  background-color: transparent;
+  border-radius: 0;
+  padding: 0;
+  max-width: 100%;
+  width: 100%;
+  box-shadow: none;
+}
+
+.logo-container {
+  display: flex;
+  justify-content: center;  
+  margin-bottom: 3rem;
+}
+
+
+
+.login-title {
+  color: var(--secondary-color);
+  text-align: center;
+  margin-bottom: 2rem;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  margin-bottom: 5rem;
+  max-width: 100%;
+}
+
+
