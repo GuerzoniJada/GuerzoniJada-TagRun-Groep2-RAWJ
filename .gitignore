@@ -1,13 +1,11 @@
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-!.vscode/*.code-snippets
-!*.code-workspace
+# Node dependencies
+node_modules/
 
-# Built Visual Studio Code Extensions
-*.vsix
+# Build output
+/dist
+/build
+/out
+/lib
 
 # Virtualenv
 # https://realpython.com/python-virtual-environments-a-primer/#the-virtualenv-project

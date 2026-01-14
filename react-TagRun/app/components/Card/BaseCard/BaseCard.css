@@ -1,0 +1,47 @@
+
+
+.basic-card-container{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: var(--white-layer2);
+    padding: 1rem;
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    position: relative;
+    overflow: hidden;
+}
+
+.basic-card-container::before {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background-color: var(--primary-color);
+    border-radius: 1rem
+}
+
+.basic-card-start-container{
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+
+.Avatar{
+    max-width: 2.5rem;
+    max-height: 2.5rem;
+    border-radius: 100%;
+}
+
+.Band{
+    color: var(--secondary-color);
+}
+
+.action-icon{
+    color: var(--secondary-color);
+    max-width: 24px;
+    max-height: 24px;
+}
+
