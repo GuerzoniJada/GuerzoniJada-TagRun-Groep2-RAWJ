@@ -31,25 +31,24 @@ const char *WS_PATH = "/api/checkpoint/ws";
 #define LED_COUNT 10
 Adafruit_NeoPixel pixels(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
 
-
 bool loadConfig(DynamicJsonDocument &doc)
 {
     if (!LittleFS.exists("/config.json"))
-    return false;
-    
+        return false;
+
     File f = LittleFS.open("/config.json", "r");
     DeserializationError err = deserializeJson(doc, f);
     f.close();
-    
+
     if (err)
-    return false;
-    
+        return false;
+
     if (doc["wifi"]["ssid"].is<String>())
-    wifi_ssid = doc["wifi"]["ssid"].as<String>();
-    
+        wifi_ssid = doc["wifi"]["ssid"].as<String>();
+
     if (doc["wifi"]["pass"].is<String>())
-    wifi_pass = doc["wifi"]["pass"].as<String>();
-    
+        wifi_pass = doc["wifi"]["pass"].as<String>();
+
     return true;
 }
 
@@ -69,7 +68,7 @@ bool saveConfig(const DynamicJsonDocument &doc)
     return true;
 }
 
-void saveConfigWifi(String ssid, String pass)
+void saveConfigWifi(String ssid, String pass, String device_name)
 {
     DynamicJsonDocument doc(512);
 
@@ -80,6 +79,7 @@ void saveConfigWifi(String ssid, String pass)
 
     doc["wifi"]["ssid"] = ssid;
     doc["wifi"]["pass"] = pass;
+    doc["device"]["name"] = device_name;
 
     saveConfig(doc);
 }
@@ -110,12 +110,27 @@ String buildPage()
       input, select { width:100%; padding:10px; margin-top:10px; border-radius:5px; border:1px solid #ccc; margin-bottom:5px }
       button { width:100%; padding:10px; background:#396bc5; color:white; border:none; border-radius:10px; margin-top:20px; }
       svg {margin: 20px auto; display:block;}
+      button:disabled {background: #999;cursor: not-allowed;}
     </style>
   </head>
   <body>
+    <script>
+        function checkName() {
+          const input = document.querySelector("input[name='device_name']");
+          const button = document.querySelector("button[type='submit']");
+          button.disabled = (input.value === "tagrun_checkpoint_0");
+        }
+
+        window.onload = checkName;
+
+        document.addEventListener("input", checkName);
+    </script>
+
     <div class='card'>
-      <h2>WiFi Configuratie</h2>
+      <h2>Configuratie</h2>
       <form action='/save' method='POST'>
+        <label>Device Name</label>
+        <input type='text' name='device_name' value='tagrun_checkpoint_0'>
         <label>Netwerk</label>
         <select name='ssid'>
   )rawliteral";
@@ -130,7 +145,7 @@ String buildPage()
         </select>
         <label>Wachtwoord</label>
         <input type='password' name='pass'>
-        <button type='submit'>Opslaan</button>
+        <button type='submit' disabled>Opslaan</button>
       </form>
     </div>
   </body>
@@ -138,6 +153,11 @@ String buildPage()
   )rawliteral";
 
     return page;
+}
+
+String getLocalIP()
+{
+    return WiFi.localIP().toString();
 }
 
 void startCaptivePortal()
@@ -154,8 +174,9 @@ void startCaptivePortal()
               {
         String ssid = server.arg("ssid");
         String pass = server.arg("pass");
+        String device_name = server.arg("device_name");
 
-        saveConfigWifi(ssid, pass);
+        saveConfigWifi(ssid, pass, device_name);
 
         server.send(200, "text/html", "<h2>Configuratie opgeslagen. Apparaat wordt herstart...</h2>");
         delay(2000);
@@ -212,7 +233,10 @@ void onWsEvent(WStype_t type, uint8_t *payload, size_t length)
     case WStype_CONNECTED:
 
         Serial.println("Websocket verbonden!");
-        ws.sendTXT("{\"type\":\"confirm\",\"code\":\"connected\",\"command\":\"sync_time\"}");
+        DynamicJsonDocument doc(512);
+        loadConfig(doc);
+        String deviceName = doc["device"]["name"].as<String>();
+        ws.sendTXT("{\"type\":\"confirm\",\"code\":\"connected\",\"command\":\"sync_time\",\"device\":\"" + deviceName + "\",\"ip\":\"" + getLocalIP() + "\"}");
         break;
 
     case WStype_TEXT:
@@ -252,8 +276,12 @@ bool sendConfirmToApi(const String &confirmCode)
 {
     if (WiFi.status() != WL_CONNECTED)
         return false;
+    StaticJsonDocument<512> doc;
+    deserializeJson(doc, payload);
 
-    String msg = "{\"type\":\"confirm\",\"code\":\"" + confirmCode + "\"}";
+    loadConfig(doc);
+    String deviceName = doc["device"]["name"].as<String>();
+    String msg = "{\"type\":\"confirm\",\"code\":\"" + confirmCode + "\",\"device\":\"" + deviceName + "\",\"ip\":\"" + getLocalIP() + "\"}";
     ws.sendTXT(msg);
     Serial.println("Confirm sended to api");
     return true;
@@ -263,8 +291,12 @@ bool sendRfidToApi(const String &uid, unsigned long timestamp)
 {
     if (WiFi.status() != WL_CONNECTED)
         return false;
-
-    String msg = "{\"type\":\"rfid\",\"uid\":\"" + uid + "\",\"timestamp\":" + String(timestamp) + "}";
+    StaticJsonDocument<512> doc;
+    deserializeJson(doc, payload);
+    
+    loadConfig(doc);
+    String deviceName = doc["device"]["name"].as<String>();
+    String msg = "{\"type\":\"rfid\",\"uid\":\"" + uid + "\",\"timestamp\":" + String(timestamp) + ",\"device\":\"" + deviceName + "\",\"ip\":\"" + getLocalIP() + "\"}";
     ws.sendTXT(msg);
     Serial.println("RFID sended to api");
     return true;
