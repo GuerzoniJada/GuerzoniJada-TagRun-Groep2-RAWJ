@@ -2,6 +2,7 @@ import { Outlet, Links, Meta, ScrollRestoration, Scripts } from 'react-router';
 import type { Route } from './+types/root';
 
 import BasicButton from './components/Buttons/BasicButton/BasicButton';
+import BasicNav from './components/navbars/navbar/BasicNav';
 import './app.css';
 
 // Voeg fonts of extra styles toe via <Links> als dat nodig is
@@ -42,8 +43,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <div>
-      <Outlet />
-      
     </div>
   );
 }
