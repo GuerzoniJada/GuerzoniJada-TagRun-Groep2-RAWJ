@@ -44,3 +44,19 @@
 .input-field:hover:not(:disabled) {
     border-color: #ccc;
 }
+
+.input-field-error {
+    border-color: var(--error-color) !important;
+}
+
+.input-field-error:focus {
+    border-color: var(--error-color) !important;
+}
+
+.input-field-error-message {
+    color: var(--error-color);
+    font-size: 0.875rem;
+    margin: 0;
+    margin-top: 0.25rem;
+    font-weight: 500;
+}
