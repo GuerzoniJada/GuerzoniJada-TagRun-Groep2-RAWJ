@@ -19,10 +19,16 @@ class DataRepository:
     
     @staticmethod
     def get_runs_by_user(user_id):
-        Query = "SELECT * FROM runs WHERE user_id = %s"
+        Query = "SELECT * FROM runs WHERE userid = %s ORDER BY runid desc"
         params = [user_id]
         return Database.get_rows(Query, params)
     
+    @staticmethod
+    def get_best_run_by_user(user_id):
+        Query = "SELECT *, (stoptime - starttime) AS duration FROM tagrun.runs WHERE userid = %s ORDER BY duration ASC LIMIT 1;"
+        params = [user_id]
+        return Database.get_one_row(Query, params)
+
     @staticmethod
     def get_parcour_by_id(parcour_id):
         Query = "SELECT * FROM parcours WHERE parcourid = %s"
@@ -58,6 +64,17 @@ class DataRepository:
         return Database.get_one_row(Query, params)
     
     @staticmethod
+    def get_logs_per_run_per_user(user_id, run_id):
+        Query = "SELECT L.*, U.name FROM timelogs as L INNER JOIN runs as R ON R.runid = L.runid INNER JOIN users AS U ON U.userid = R.userid WHERE U.userid = %s AND R.runid = %s;"
+        params = [user_id, run_id]
+        return Database.get_rows(Query, params)
+
+    @staticmethod
+    def get_all_bracelets():
+        Query = "SELECT bracelet_id, name FROM users WHERE bracelet_id IS NOT NULL"
+        return Database.get_rows(Query)
+
+    @staticmethod
     def update_user_info(user_id, name, email, avatar_path):
         Query = "UPDATE users SET name = %s, email = %s, avatar_path = %s WHERE userid = %s"
         params = [name, email, avatar_path, user_id]
@@ -84,6 +101,23 @@ class DataRepository:
     
     @staticmethod
     def add_log(runid, checkpointid, bracelet_id):
-        Query = "INSERT INTO logs (runid, checkpointid, bracelet_id) VALUES (%s, %s, %s)"
+        Query = "INSERT INTO timelogs (runid, checkpointid, bracelet_id) VALUES (%s, %s, %s)"
         params = [runid, checkpointid, bracelet_id]
         return Database.execute_sql(Query, params)
+    
+    @staticmethod
+    def remove_user(user_id):
+        Query = "DELETE FROM users WHERE userid = %s"
+        params = [user_id]
+        return Database.execute_sql(Query, params)
+    
+    @staticmethod
+    def remove_bracelet_from_user(bracelet_id):
+        Query = "UPDATE users SET bracelet_id = NULL WHERE bracelet_id = %s"
+        params = [bracelet_id]
+        return Database.execute_sql(Query, params)
+    
+    @staticmethod
+    def set_all_bracelets_to_null():
+        Query = "UPDATE users SET bracelet_id = NULL"
+        return Database.execute_sql(Query)
