@@ -1,0 +1,18 @@
+.scoreboard-container{
+    min-height: 100vh; 
+    min-width: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px;
+    gap: 6rem;
+}
+
+
+.Avatar{
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
