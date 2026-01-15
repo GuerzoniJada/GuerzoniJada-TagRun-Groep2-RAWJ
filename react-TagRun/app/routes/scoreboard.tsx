@@ -1,4 +1,6 @@
 import type { Route } from "./+types/scoreboard";
+import { Link } from "react-router";
+import "../styles/scoreboard.css";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -12,6 +14,7 @@ export default function Scoreboard() {
     <div style={{ padding: "2rem" }}>
       <h1>Scoreboard</h1>
       <p>Welkom op de scoreboard pagina!</p>
-    </div>
+      
+      </div>
   );
 }

@@ -1,42 +1,42 @@
 import "./BasicNav.css";
-import { Gamepad2, ChartNoAxesColumn, Home, Users, MapPin, BarChart3 } from "lucide-react";
-import { useState } from "react";
+import { Gamepad2, ChartNoAxesColumn, Home, Users, MapPin } from "lucide-react";
+import { Link, useLocation } from "react-router";
 
 const BasicNav = () => {
-    const [activeIcon, setActiveIcon] = useState("home");
+    const location = useLocation();
 
     return (
         <nav className="basic-nav">
-            <button 
-                className={`nav-icon ${activeIcon === "game" ? "active" : ""}`}
-                onClick={() => setActiveIcon("game")}
+            <Link 
+                to="/admin/games"
+                className={`nav-icon ${location.pathname === "/admin/games" ? "active" : ""}`}
             >
                 <Gamepad2 />
-            </button>
-            <button 
-                className={`nav-icon ${activeIcon === "stats" ? "active" : ""}`}
-                onClick={() => setActiveIcon("stats")}
+            </Link>
+            <Link 
+                to="/admin/scoreboard"
+                className={`nav-icon ${location.pathname === "/admin/scoreboard" ? "active" : ""}`}
             >
                 <ChartNoAxesColumn />
-            </button>
-            <button 
-                className={`nav-icon ${activeIcon === "home" ? "active" : ""}`}
-                onClick={() => setActiveIcon("home")}
+            </Link>
+            <Link 
+                to="/admin/view"
+                className={`nav-icon ${location.pathname === "/admin/view" ? "active" : ""}`}
             >
                 <Home />
-            </button>
-            <button 
-                className={`nav-icon ${activeIcon === "users" ? "active" : ""}`}
-                onClick={() => setActiveIcon("users")}
+            </Link>
+            <Link 
+                to="/admin/management-users"
+                className={`nav-icon ${location.pathname === "/admin/management-users" ? "active" : ""}`}
             >
                 <Users />
-            </button>
-            <button 
-                className={`nav-icon ${activeIcon === "map" ? "active" : ""}`}
-                onClick={() => setActiveIcon("map")}
+            </Link>
+            <Link 
+                to="/admin/checkpoints"
+                className={`nav-icon ${location.pathname === "/admin/checkpoints" ? "active" : ""}`}
             >
                 <MapPin />
-            </button>
+            </Link>
         </nav>
     )
 }

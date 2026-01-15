@@ -4,4 +4,14 @@ export default [
   index("routes/login.tsx"),
   route("profile", "routes/profile.tsx"),
   route("scoreboard", "routes/scoreboard.tsx"),
+  
+  // Admin routes
+  route("admin/scoreboard", "routes/adminscoreboard.tsx"),
+  route("admin/view", "routes/adminview.tsx"),
+  route("admin/checkpoints", "routes/checkpoints.tsx"),
+  route("admin/custom", "routes/custom.tsx"),
+  route("admin/games", "routes/games.tsx"),
+  route("admin/management-brace", "routes/management-brace.tsx"),
+  route("admin/management-users", "routes/management-users.tsx"),
+  route("admin/tvt", "routes/tvt.tsx"),
 ] satisfies RouteConfig;
