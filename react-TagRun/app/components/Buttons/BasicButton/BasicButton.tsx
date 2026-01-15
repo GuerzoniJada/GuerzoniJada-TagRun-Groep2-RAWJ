@@ -1,9 +1,14 @@
 import "./BasicButton.css";
 
-const BasicButton = ({Text}: {Text: string} ) => {
+interface BasicButtonProps {
+  Text: string;
+  onClick?: () => void;
+}
+
+const BasicButton = ({Text, onClick}: BasicButtonProps) => {
     return (
       <div className="basic-button-container">
-        <button className="basic-button">
+        <button type="button" className="basic-button" onClick={onClick}>
           <h4>{Text}</h4>
         </button>
       </div>

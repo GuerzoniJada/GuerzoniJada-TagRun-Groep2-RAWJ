@@ -1,13 +1,8 @@
 import { Outlet, Links, Meta, ScrollRestoration, Scripts } from 'react-router';
 import type { Route } from './+types/root';
 
-import BasicCard from './components/Card/BaseCard/BaseCard';
-import avatar1EmmaW from '../images/avatars/avatar1-EmmaW.jpg';
-import { Pencil } from 'lucide-react';
-import BasicButton from './components/Buttons/BasicButton/BasicButton';
-import BasicNav from './components/navbars/navbar/BasicNav';
+
 import './app.css';
-import InputField from './components/Fields/InputFields/InputField';
 
 // Voeg fonts of extra styles toe via <Links> als dat nodig is
 export const links: Route.LinksFunction = () => [
@@ -24,7 +19,6 @@ export const links: Route.LinksFunction = () => [
     href: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap',
   },
 ];
-
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -45,8 +39,5 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return (
-    <div>
-    </div>
-  );
+  return <Outlet />;
 }

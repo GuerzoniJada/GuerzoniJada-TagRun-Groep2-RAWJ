@@ -1,0 +1,14 @@
+.small-button-container{
+    background-color: var(--primary-color);
+    border: none;
+    border-radius: .5rem;
+    padding-bottom: .5rem;
+    padding-top: .5rem;
+    padding-left: .5rem;
+    padding-right: .5rem;
+
+}
+
+.small-button-text{
+    color: var(--white-layer2);
+}
