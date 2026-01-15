@@ -1,0 +1,98 @@
+.play-card-container{
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-start;
+	height: 12rem;
+	padding: 1rem;
+	background-color: var(--light-grey-layer1);
+	border-radius: 1rem;
+	cursor: pointer;
+	pointer-events: auto;
+}
+
+.play-card-container.active {
+	background-color: var(--white-layer2);
+	border: .125rem solid var(--primary-color);
+}
+
+.play-card-container.inactive {
+	border: none;
+}
+
+
+.play-card-header{
+	display: flex;
+	align-items: flex-start;
+}
+
+.check-icon {
+	position: absolute;
+	top: .75rem;
+	right: .75rem;
+	width: 1.75rem;
+	height: 1.75rem;
+	padding: .25rem;
+	border-radius: 50%;
+	background-color: var(--primary-color);
+	color: var(--white-layer2);
+}
+.check-icon.hidden {
+	display: none;
+}
+.check-icon.visible {
+	display: block;
+}
+
+.nav-card-text{
+	display: flex;
+	flex-direction: column;
+	gap: .25rem;
+	margin-top: 1rem;
+}
+
+
+
+.subtext-navcard{
+	color: var(--secondary-color);
+}
+
+
+.edit-card.visible {
+	margin-top: 1rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--blue-grey-stroke-color);
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: .5rem;
+}
+.edit-card.hidden {
+	display: none;
+}
+
+
+.edit-card-icon.visible {
+	width: 1rem;
+	height: 1rem;
+	color: var(--primary-color);
+}
+.edit-card-icon.hidden {
+	display: none;
+}
+
+
+.edit-card-text.visible {
+	color: var(--primary-color);
+}
+.edit-card-text.hidden {
+	display: none;
+	color: var(--light-grey-layer1);
+}
+
+
+.check-icon,
+.edit-card,
+.edit-card-icon {
+  pointer-events: none;
+}

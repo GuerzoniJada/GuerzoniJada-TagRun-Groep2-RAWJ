@@ -7,8 +7,8 @@ const BasicCard = ({ Name, Band, IconAvatar, ActionIcon }: { Name: string; Band:
       <div className='basic-card-start-container'>
         <div className="icon-avatar">{IconAvatar}</div>
         <div className="text-group">
-          <p className="Name">{Name}</p>
-          <h6 className="Band">{Band}</h6>
+          <h6 className="Name">{Name}</h6>
+          <p className="Band">{Band}</p>
         </div>
       </div>
       <div className="action-icon">{ActionIcon}</div>
