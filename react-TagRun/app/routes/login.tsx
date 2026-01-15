@@ -1,0 +1,54 @@
+import type { Route } from "./+types/login";
+import { useState } from "react";
+import { Link } from "react-router";
+import "../styles/login.css";
+import InputField from "../components/Fields/InputFields/InputField";
+import BasicButton from "../components/Buttons/BasicButton/BasicButton";
+
+export function meta({}: Route.MetaArgs) {
+  return [
+    { title: "TagRun - Login" },
+    { name: "description", content: "Geef je naam in om te spelen" },
+  ];
+}
+
+export default function Home() {
+  const [naam, setNaam] = useState("");
+  const [email, setEmail] = useState("");
+
+  return (
+    <div className="home-page">
+      <div className="login-container">
+        {/* Logo */}
+        <div className="logo-container">
+          <img src="/images/logo.svg" alt="TagRun Logo" className="logo" />
+        </div>
+
+        {/* Titel */}
+        <h4 className="login-title">Geef je naam in om te spelen</h4>
+
+        {/* Input Fields */}
+        <div className="login-form">
+          <InputField
+            label="Naam"
+            placeholder="Emma W."
+            value={naam}
+            onChange={(e) => setNaam(e.target.value)}
+          />
+          <InputField
+            label="Email"
+            type="email"
+            placeholder="Emma.walter@gmail.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+
+        {/* Speel Button */}
+        <Link to="/scoreboard" style={{ textDecoration: 'none' }}>
+          <BasicButton Text="Speel" />
+        </Link>
+      </div>
+    </div>
+  );
+}

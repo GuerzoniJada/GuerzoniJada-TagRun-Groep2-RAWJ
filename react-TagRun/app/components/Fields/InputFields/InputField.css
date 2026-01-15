@@ -1,0 +1,46 @@
+.input-field-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.input-field-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--secondary-color);
+    margin: 0;
+}
+
+.input-field {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+    border: 0.125rem solid var(--blue-grey-stroke-color);
+    border-radius: 0.75rem;
+    background-color: var(--white-layer2);
+    color: var(--secondary-color);
+    transition: all 0.2s ease;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.input-field::placeholder {
+    color: var(--secondary-color);
+    opacity: 0.5;
+}
+
+.input-field:focus {
+    border-color: var(--primary-color);
+    background-color: var(--white-layer2);
+}
+
+.input-field:disabled {
+    background-color: #e9ecef;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.input-field:hover:not(:disabled) {
+    border-color: #ccc;
+}
