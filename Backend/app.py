@@ -87,13 +87,22 @@ async def get_checkpoints():
         logger.error(f"Error fetching checkpoints: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
-@app.get("/users/{user_id}")
+@app.get("/users/{user_id}/runs")
 async def get_user_runs(user_id: int):
     try:
         runs = DataRepository.get_runs_by_user(user_id)
         return {"user_runs": runs}
     except Exception as e:
         logger.error(f"Error fetching runs for user {user_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+    
+@app.get("/users/{user_id}/best_run")
+async def get_best_run_by_user(user_id: int):
+    try:
+        best_run = DataRepository.get_best_run_by_user(user_id)
+        return {"best_run": best_run}
+    except Exception as e:
+        logger.error(f"Error fetching best run for user {user_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
     
 @app.get("/parcours/{parcour_id}")
@@ -105,7 +114,7 @@ async def get_parcour_by_id(parcour_id: int):
         logger.error(f"Error fetching parcour {parcour_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
     
-@app.get("/parcours/names")
+@app.get("/parcours_names")
 async def get_parcour_names():
     try:
         names = DataRepository.get_parcour_names()
@@ -149,12 +158,30 @@ async def get_user_by_id(user_id: int):
     except Exception as e:
         logger.error(f"Error fetching user by ID {user_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
+    
+@app.get("/logs/{user_id}/runs/{run_id}")
+async def get_logs_per_run_per_user(user_id: int, run_id: int):
+    try:
+        logs = DataRepository.get_logs_per_run_per_user(user_id, run_id)
+        return {"logs": logs}
+    except Exception as e:
+        logger.error(f"Error fetching logs for user {user_id} and run {run_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+    
+@app.get("/bracelets")
+async def get_all_bracelets():
+    try:
+        bracelets = DataRepository.get_all_bracelets()
+        return {"bracelets": bracelets}
+    except Exception as e:
+        logger.error(f"Error fetching all bracelets: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
 
 @app.put("/users/{user_id}")
 async def update_user(user_id: int, user_data: dict):
     try:
-        updated_user = DataRepository.update_user(user_id, user_data)
-        return {"updated_user": updated_user}
+        updated_user = DataRepository.update_user_info(user_id, user_data.get('name'), user_data.get('email'), user_data.get('avatar_path'))
+        return {"updated_user": user_id}
     except Exception as e:
         logger.error(f"Error updating user {user_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
@@ -162,8 +189,8 @@ async def update_user(user_id: int, user_data: dict):
 @app.put("/parcours/{parcour_id}")
 async def update_parcour(parcour_id: int, parcour_data: dict):
     try:
-        updated_parcour = DataRepository.update_parcour(parcour_id, parcour_data)
-        return {"updated_parcour": updated_parcour}
+        updated_parcour = DataRepository.update_parcour_info(parcour_data.get('name'), parcour_data.get('max_time'), parcour_data.get('max_persons'), parcour_data.get('checkpoint_order'), parcour_id)
+        return {"updated_parcour": parcour_id}
     except Exception as e:
         logger.error(f"Error updating parcour {parcour_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
@@ -171,7 +198,7 @@ async def update_parcour(parcour_id: int, parcour_data: dict):
 @app.post("/parcours")
 async def create_parcour(parcour_data: dict):
     try:
-        new_parcour = DataRepository.add_parcour(parcour_data)
+        new_parcour = DataRepository.add_parcour(parcour_data.get('name'), parcour_data.get('max_time'), parcour_data.get('max_persons'), parcour_data.get('checkpoint_order'))
         return {"new_parcour": new_parcour}
     except Exception as e:
         logger.error(f"Error creating parcour: {e}")
@@ -180,7 +207,7 @@ async def create_parcour(parcour_data: dict):
 @app.post("/users")
 async def create_user(user_data: dict):
     try:
-        new_user = DataRepository.add_user(user_data)
+        new_user = DataRepository.add_user(user_data.get('email'), user_data.get('name'), user_data.get('avatar_path'))
         return {"new_user": new_user}
     except Exception as e:
         logger.error(f"Error creating user: {e}")
@@ -189,12 +216,29 @@ async def create_user(user_data: dict):
 @app.post("/logs")
 async def create_log(log_data: dict):
     try:
-        new_log = DataRepository.add_log(log_data)
+        new_log = DataRepository.add_log(log_data.get('runid'), log_data.get('checkpointid'), log_data.get('bracelet_id'))
         return {"new_log": new_log}
     except Exception as e:
         logger.error(f"Error creating log: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
+@app.put("/bracelets/{bracelet_id}")
+async def update_bracelet_status(bracelet_id: str):
+    try:
+        updated_bracelet = DataRepository.remove_bracelet_from_user(bracelet_id)
+        return {"deleted_bracelet": bracelet_id}
+    except Exception as e:
+        logger.error(f"Error updating bracelet {bracelet_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+    
+@app.put("/bracelets_reset")
+async def reset_all_bracelets():
+    try:
+        result = DataRepository.set_all_bracelets_to_null()
+        return {"result": result}
+    except Exception as e:
+        logger.error(f"Error resetting all bracelets: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
  
 # Socket.IO Handlers
 @sio.event
