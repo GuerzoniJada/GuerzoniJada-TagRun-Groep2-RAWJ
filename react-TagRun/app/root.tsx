@@ -1,6 +1,7 @@
 import { Outlet, Links, Meta, ScrollRestoration, Scripts } from 'react-router';
 import type { Route } from './+types/root';
 
+
 import './app.css';
 
 // Voeg fonts of extra styles toe via <Links> als dat nodig is
