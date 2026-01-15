@@ -80,13 +80,18 @@ class DataRepository:
         params = [name, email, avatar_path, user_id]
         return Database.execute_sql(Query, params)
     
-    
     @staticmethod
     def update_parcour_info(name, max_time, max_persons, checkpoint_order, parcour_id):
         Query = "UPDATE parcours SET name = %s, max_time = %s, max_persons = %s, checkpoint_order = %s WHERE parcourid = %s"
         params = [name, max_time, max_persons, checkpoint_order, parcour_id]
         return Database.execute_sql(Query, params)
     
+    @staticmethod
+    def update_checkpoints(checkpoint_ip, checkpoint_name):
+        Query = "UPDATE checkpoints SET checkpoint_ip = %s WHERE checkpoint_name = %s"
+        params = [checkpoint_ip, checkpoint_name]
+        return Database.execute_sql(Query, params)
+
     @staticmethod
     def add_parcour(name, max_time, max_persons, checkpoint_order):
         Query = "INSERT INTO parcours (name, max_time, max_persons, checkpoint_order) VALUES (%s, %s, %s, %s)"
