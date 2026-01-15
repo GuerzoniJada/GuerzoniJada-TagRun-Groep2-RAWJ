@@ -1,0 +1,33 @@
+.header-bar-container{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    margin-left: 24px;
+    margin-right: 24px;
+
+}
+
+.header-icon-arrow{
+    width: 3rem;
+    height: 3rem;
+
+}
+
+.avatar-container{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    
+
+}
+
+.Avatar {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    padding: .15rem;
+    border-width: .125rem;
+    border-color: var(--primary-color);
+    border-style: solid; 
+}
