@@ -1,9 +1,10 @@
 import type { Route } from "./+types/login";
 import { useState } from "react";
-import { Link } from "react-router";
+import { useNavigate } from "react-router";
 import "../styles/login.css";
 import InputField from "../components/Fields/InputFields/InputField";
 import BasicButton from "../components/Buttons/BasicButton/BasicButton";
+import { createUser } from "../services/api";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -13,11 +14,40 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Home() {
+  const navigate = useNavigate();
+  
   const [naam, setNaam] = useState("");
   const [email, setEmail] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const isEmailValid = email.includes("@") && email.includes(".");
   const isFormValid = naam.trim() !== "" && email.trim() !== "" && isEmailValid;
+
+  // Functie die wordt aangeroepen wanneer op "Speel" wordt geklikt
+  const handleSubmit = async () => {
+    if (!isFormValid) return;
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      console.log('[Login] User aanmaken:', { naam, email });
+      
+      // Roep de API aan om user aan te maken
+      const userId = await createUser(naam, email);
+      
+      console.log('[Login] User succesvol aangemaakt met ID:', userId);
+      
+      // Navigeer naar scoreboard na success
+      navigate('/scoreboard');
+      
+    } catch (err) {
+      console.error('[Login] Fout bij aanmaken user:', err);
+      setError('Kon geen verbinding maken met de server. Probeer het later opnieuw.');
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="home-page">
@@ -49,17 +79,23 @@ export default function Home() {
           />
         </div>
 
-        {/* Speel Button */}
-        {isFormValid ? (
-          <Link to="/scoreboard" style={{ textDecoration: 'none' }}>
-            <BasicButton Text="Speel" />
-          </Link>
-        ) : (
-          <BasicButton Text="Speel" disabled={true} />
+        {/* Error melding */}
+        {error && (
+          <p style={{ color: '#dc3545', textAlign: 'center', marginBottom: '1rem' }}>
+            {error}
+          </p>
         )}
+
+        {/* Speel Button */}
+        <BasicButton 
+          Text={isLoading ? "Laden..." : "Speel"} 
+          onClick={handleSubmit}
+          disabled={!isFormValid || isLoading}
+        />
+        
         <div className="logo-howest-container">
           <img src="/images/howest-hogeschool-logo-poweredby 2.svg" alt="TagRun Logo" className="logo" />
-      </div>
+        </div>
       </div>
     </div>
   );
