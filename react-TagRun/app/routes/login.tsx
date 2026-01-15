@@ -48,6 +48,9 @@ export default function Home() {
         <Link to="/scoreboard" style={{ textDecoration: 'none' }}>
           <BasicButton Text="Speel" />
         </Link>
+        <div className="logo-howest-container">
+          <img src="/images/howest-hogeschool-logo-poweredby 2.svg" alt="TagRun Logo" className="logo" />
+      </div>
       </div>
     </div>
   );

@@ -1,15 +1,6 @@
 import { Outlet, Links, Meta, ScrollRestoration, Scripts } from 'react-router';
 import type { Route } from './+types/root';
 
-import BasicCard from './components/Card/BaseCard/BaseCard';
-import avatar1EmmaW from '../images/avatars/avatar1-EmmaW.jpg';
-import { Pencil } from 'lucide-react';
-import BasicButton from './components/Buttons/BasicButton/BasicButton';
-import BasicNav from './components/navbars/navbar/BasicNav';
-import PlayCard from './components/Card/PlayCard/PlayCard';
-import NavCard from './components/Card/NavCard/NavCard';
-import { Gamepad2, ChartNoAxesColumn, Users, MapPin } from 'lucide-react';
-import LiveMatch from './components/Card/LiveMatch/LiveMatch';
 import './app.css';
 
 // Voeg fonts of extra styles toe via <Links> als dat nodig is
