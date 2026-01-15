@@ -3,7 +3,7 @@ import type { Route } from './+types/root';
 
 import BasicCard from './components/Card/BaseCard/BaseCard';
 import avatar1EmmaW from '../images/avatars/avatar1-EmmaW.jpg';
-import { Pencil} from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import BasicButton from './components/Buttons/BasicButton/BasicButton';
 import BasicNav from './components/navbars/navbar/BasicNav';
 import PlayCard from './components/Card/PlayCard/PlayCard';
@@ -28,7 +28,6 @@ export const links: Route.LinksFunction = () => [
   },
 ];
 
-
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
@@ -49,12 +48,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <div>
+    <div onClick={() => alert('Root div clicked!')}>
       <Outlet />
-      <NavCard Icon={<Gamepad2/>} Color='Blue' Name='Spelvarianten' Subtext='6 varinaten'  />
-      <PlayCard Icon={<ChartNoAxesColumn/>} Color='Blue' Name='Statistieken' Subtext='Bekijk je voortgang'  />
-
+      <NavCard Icon={<Gamepad2 />} Color="Blue" Name="Spelvarianten" Subtext="6 varinaten" />
+      <div onClick={() => console.log('Parent div clicked!')}>
+        <PlayCard Icon={<ChartNoAxesColumn />} Color="BlueRed" Name="Statistieken" Subtext="Bekijk je voortgang" />
+        <PlayCard Icon={<span>🎲</span>} Color="Orange" Name="Test Card" Subtext="Klik om te activeren" />
+      </div>
     </div>
   );
 }
-
