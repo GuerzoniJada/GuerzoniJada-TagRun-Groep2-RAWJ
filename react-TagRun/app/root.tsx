@@ -10,9 +10,7 @@ import PlayCard from './components/Card/PlayCard/PlayCard';
 import NavCard from './components/Card/NavCard/NavCard';
 import { Gamepad2, ChartNoAxesColumn, Users, MapPin } from 'lucide-react';
 import LiveMatch from './components/Card/LiveMatch/LiveMatch';
-
 import './app.css';
-import InputField from './components/Fields/InputFields/InputField';
 
 // Voeg fonts of extra styles toe via <Links> als dat nodig is
 export const links: Route.LinksFunction = () => [
@@ -49,16 +47,5 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return (
-    <div onClick={() => alert('Root div clicked!')}>
-      <Outlet />
-      <NavCard Icon={<Gamepad2 />} Color="Blue" Name="Spelvarianten" Subtext="6 varinaten" />
-      <div onClick={() => console.log('Parent div clicked!')}>
-        <PlayCard Icon={<ChartNoAxesColumn />} Color="BlueRed" Name="Statistieken" Subtext="Bekijk je voortgang" />
-        <PlayCard Icon={<span>🎲</span>} Color="Orange" Name="Test Card" Subtext="Klik om te activeren" />
-      </div>
-      <LiveMatch text="Live Match" subtext="Team vs Team - 04:30 " />
-      
-    </div>
-  );
+  return <Outlet />;
 }
