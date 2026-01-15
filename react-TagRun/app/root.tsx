@@ -9,6 +9,7 @@ import BasicNav from './components/navbars/navbar/BasicNav';
 import PlayCard from './components/Card/PlayCard/PlayCard';
 import NavCard from './components/Card/NavCard/NavCard';
 import { Gamepad2, ChartNoAxesColumn, Users, MapPin } from 'lucide-react';
+import LiveMatch from './components/Card/LiveMatch/LiveMatch';
 
 import './app.css';
 import InputField from './components/Fields/InputFields/InputField';
@@ -56,6 +57,8 @@ export default function App() {
         <PlayCard Icon={<ChartNoAxesColumn />} Color="BlueRed" Name="Statistieken" Subtext="Bekijk je voortgang" />
         <PlayCard Icon={<span>🎲</span>} Color="Orange" Name="Test Card" Subtext="Klik om te activeren" />
       </div>
+      <LiveMatch text="Live Match" subtext="Team vs Team - 04:30 " />
+      
     </div>
   );
 }
