@@ -1,6 +1,8 @@
 import './PastCardRun.css';
 import { ChevronRight } from 'lucide-react';
 import React, { useState } from 'react';
+import {Timer} from "lucide-react";
+import "../PersonalCardRun/PersonalCardRun.css"
 
 interface PastRunCardProps {
   Date: string;
@@ -28,22 +30,24 @@ const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTi
       }}
       style={{ userSelect: 'none', cursor: 'pointer' }}
     >
-      <div className="all-text">
-        <div className="Card-header">
-          <h5>{Date}</h5>
-          {bestClassName && (
-            <div className={`Best-Badge ${bestClassName}`}>
-              <h6 className="Best-Badge-Tekst">Beste</h6>
-            </div>
-          )}
+      <div className="past-run-card-header">
+        <div className="all-text">
+          <div className="Card-header">
+            <h5>{Date}</h5>
+            {bestClassName && (
+              <div className={`Best-Badge ${bestClassName}`}>
+                <h6 className="Best-Badge-Tekst">Beste</h6>
+              </div>
+            )}
+          </div>
+          <div className="card-subtext-container">
+            <h6 className="card-subtext">{Time}</h6>
+            <div className="BreakPoint"></div>
+            <h6 className="card-subtext">{ChecpointAmount} Checkpoints</h6>
+          </div>
         </div>
-        <div className="card-subtext-container">
-          <h6 className="card-subtext">{Time}</h6>
-          <div className="BreakPoint"></div>
-          <h6 className="card-subtext">{ChecpointAmount} Checkpoints</h6>
-        </div>
+        <ChevronRight className={`arrow-right${expanded ? ' rotated' : ''}`} />
       </div>
-      <ChevronRight className={`arrow-right${expanded ? ' rotated' : ''}`} />
 
       {expanded && (
         <div className="past-run-details">
@@ -62,7 +66,7 @@ const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTi
               <div className="Checkpoints-All">
                 <div className="Checkpoint-one">
                   <div className="Checkpoint-inner">
-                    <span className="Checkpoint-icon">⏱️</span>
+                    <Timer className="Checkpoint-icon" />
                     <h5 className="checkpoint-numbers">CP1</h5>
                     <h5 className="checkpoint-numbers">&#8594; </h5>
                     <h5 className="checkpoint-numbers">CP2:</h5>
@@ -72,7 +76,7 @@ const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTi
                 </div>
                 <div className="Checkpoint-one">
                   <div className="Checkpoint-inner">
-                    <span className="Checkpoint-icon">⏱️</span>
+                    <Timer className="Checkpoint-icon" />
                     <h5 className="checkpoint-numbers">CP2</h5>
                     <h5 className="checkpoint-numbers">&#8594; </h5>
                     <h5 className="checkpoint-numbers">CP3:</h5>
@@ -82,7 +86,7 @@ const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTi
                 </div>
                 <div className="Checkpoint-one">
                   <div className="Checkpoint-inner">
-                    <span className="Checkpoint-icon">⏱️</span>
+                    <Timer className="Checkpoint-icon" />
                     <h5 className="checkpoint-numbers">CP3</h5>
                     <h5 className="checkpoint-numbers">&#8594; </h5>
                     <h5 className="checkpoint-numbers">CP4:</h5>
@@ -92,7 +96,7 @@ const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTi
                 </div>
                 <div className="Checkpoint-one">
                   <div className="Checkpoint-inner">
-                    <span className="Checkpoint-icon">⏱️</span>
+                    <Timer className="Checkpoint-icon" />
                     <h5 className="checkpoint-numbers">CP4</h5>
                     <h5 className="checkpoint-numbers">&#8594; </h5>
                     <h5 className="checkpoint-numbers">CP5:</h5>
@@ -102,7 +106,7 @@ const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTi
                 </div>
                 <div className="Checkpoint-one">
                   <div className="Checkpoint-inner">
-                    <span className="Checkpoint-icon">⏱️</span>
+                    <Timer className="Checkpoint-icon" />
                     <h5 className="checkpoint-numbers">CP5</h5>
                     <h5 className="checkpoint-numbers">&#8594; </h5>
                     <h5 className="checkpoint-numbers">Stop:</h5>
