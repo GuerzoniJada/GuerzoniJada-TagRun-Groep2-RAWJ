@@ -1,4 +1,4 @@
-import LiveIndicationCard from "../LiveIndicationCard/LiveIndicationCard";
+import LiveIndicationCard from "../../LiveIndicationCard/LiveIndicationCard";
 import {Timer} from "lucide-react";
 import "./PersonalCardRun.css"
 
