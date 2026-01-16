@@ -24,6 +24,12 @@ class DataRepository:
         return Database.get_rows(Query, params)
     
     @staticmethod
+    def get_top_by_parcourid(parcour_id):
+        Query = "SELECT *, (stoptime - starttime) AS duration FROM tagrun.runs WHERE parcourid = %s ORDER BY duration ASC LIMIT 10;"
+        params = [parcour_id]
+        return Database.get_rows(Query, params)
+    
+    @staticmethod
     def get_best_run_by_user(user_id):
         Query = "SELECT *, (stoptime - starttime) AS duration FROM tagrun.runs WHERE userid = %s ORDER BY duration ASC LIMIT 1;"
         params = [user_id]
@@ -64,6 +70,15 @@ class DataRepository:
         return Database.get_one_row(Query, params)
     
     @staticmethod
+    def get_checkpoint_ip_by_id(checkpoint_id):
+        Query = "SELECT checkpoint_ip FROM checkpoints WHERE checkpointid = %s"
+        params = [checkpoint_id]
+        result = Database.get_one_row(Query, params)
+        if result:
+            return result['checkpoint_ip']
+        return None
+    
+    @staticmethod
     def get_user_by_id(user_id):
         Query = "SELECT * FROM users WHERE userid = %s"
         params = [user_id]
@@ -71,7 +86,7 @@ class DataRepository:
     
     @staticmethod
     def get_logs_per_run_per_user(user_id, run_id):
-        Query = "SELECT L.*, U.name FROM timelogs as L INNER JOIN runs as R ON R.runid = L.runid INNER JOIN users AS U ON U.userid = R.userid WHERE U.userid = %s AND R.runid = %s;"
+        Query = "SELECT L.*, U.name, T.type_run_name FROM timelogs as L INNER JOIN runs as R ON R.runid = L.runid INNER JOIN users AS U ON U.userid = R.userid INNER JOIN type_runs as T ON T.type_run_id = R.parcourid WHERE U.userid = %s AND R.runid = %s;"
         params = [user_id, run_id]
         return Database.get_rows(Query, params)
 
