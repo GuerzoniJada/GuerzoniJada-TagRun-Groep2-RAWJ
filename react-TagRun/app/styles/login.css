@@ -39,7 +39,15 @@
   max-width: 100%;
 }
 
-.logo-howest-container{
+.logo-howest-container {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
   display: flex;
+}
+
+.logo-howest-container .logo {
+  width: 9.375rem;
+  height: auto;
 }
 

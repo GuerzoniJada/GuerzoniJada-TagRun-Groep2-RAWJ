@@ -20,6 +20,12 @@
     cursor: pointer;
 }
 
+.basic-button:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
 .basic-button h4 {
     margin: 0;
     padding: 0;

@@ -1,0 +1,66 @@
+.ranking-card{
+    display: flex;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-bottom: 0.0625rem solid var(--blue-grey-stroke-color);
+    width: 100%;
+}
+
+.rank-number{
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--secondary-color);
+}
+
+.avatar-circle{
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-left: .625rem;
+    margin-right: 1.3125rem;
+}
+
+.avatar-circle img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ranking-card .player-name{
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--secondary-color);
+    margin-top: 0rem;
+}
+
+.trend-icon{
+    color: var(--succes-color);
+    display: flex;
+    align-items: center;
+    font-size: 1.5rem;
+    margin-left: auto;
+    margin-right: .5rem;
+}
+
+.trend-down{
+    color: var(--error-color);
+}
+
+.trend-neutral{
+    color: var(--secondary-color);
+}
+
+.ranking-card .player-time{
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--secondary-color);
+}
+
+.ranking-card:last-child{
+    border-bottom: none;
+}

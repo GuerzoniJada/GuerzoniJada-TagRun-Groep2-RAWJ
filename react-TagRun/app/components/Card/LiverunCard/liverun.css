@@ -1,0 +1,60 @@
+.liverun-card{
+    display: flex;
+    flex-direction: column;
+    background-color: var(--white-layer2);
+    border-radius: 1rem;
+    min-width: 100%;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+    border: 0.0625rem solid var(--blue-grey-stroke-color);
+    gap: 1rem;
+}
+
+.liverun-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.runprofile{
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.runnerinfo{
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.runname h5{
+    margin: 0;
+}
+
+.runtime h4{
+    margin: 0;
+}
+
+.checkpoints p{
+    color: var(--secondary-color);
+    margin: 0;
+}
+
+.progress-bars{
+    display: flex;
+    gap: 0.5rem;
+}
+
+.progress-bar{
+    flex: 1;
+    height: 0.5rem;
+    background-color: #D9D9D9;
+    border-radius: 0.25rem;
+}
+
+.progress-bar.filled{
+    background-color: var(--primary-color);
+}
