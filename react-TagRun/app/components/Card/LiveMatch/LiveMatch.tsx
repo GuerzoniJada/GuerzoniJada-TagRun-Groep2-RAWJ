@@ -6,9 +6,11 @@ const LiveMatch = ({ text, subtext }: { text: String; subtext: String }) => {
     <div className="live-match-container">
       <div className="header-container">
         <div className="Indication-point"></div>
-        <div className='text-container'>
-          <h5>{text}</h5>
-          <p className="subtext-livematch">{subtext}</p>
+        <div className="text-container">
+          <h5>Live Spel</h5>
+          <p className="subtext-livematch">
+            {text} - {subtext} over
+          </p>
         </div>
       </div>
       <SmallButton Text="Bekijken" />

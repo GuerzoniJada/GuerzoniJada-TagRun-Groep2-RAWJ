@@ -1,0 +1,20 @@
+html, body{
+    padding: 1rem;
+}
+
+.big-text-header{
+    display: flex;
+    justify-content: center;
+}
+
+.mid-text{
+    color: var(--secondary-color);
+}
+
+.body-container{
+    margin-bottom: 4.5rem
+}
+
+.Play-cards-div{
+    
+}

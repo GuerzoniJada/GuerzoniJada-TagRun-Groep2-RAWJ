@@ -1,0 +1,22 @@
+.start-button-container{
+    display: flex;
+    justify-content: center;
+    align-items: center;    
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    width: 100%;
+    background-color: var(--succes-color);
+    gap: .5rem;
+    border-radius: 1rem;
+}
+
+.icon-button{
+    color: var(--white-layer2);
+
+
+}
+
+.text-button{
+    color: var(--white-layer2);
+
+}
