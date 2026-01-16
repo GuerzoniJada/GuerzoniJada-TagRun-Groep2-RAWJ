@@ -1,8 +1,10 @@
 import socketio
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+import json
 from repositories.DataRepository import DataRepository
 
 
@@ -16,6 +18,46 @@ sio_app = socketio.ASGIApp(sio, app)
 
 ENDPOINT = ""
 
+active_connections = []
+
+# Websocket Config
+async def ws_connect(websocket: WebSocket):
+    await websocket.accept()
+    active_connections.append(websocket)
+
+async def ws_disconnect(websocket: WebSocket):
+    active_connections.remove(websocket)
+    
+async def ws_broadcast(message: str):
+    for connection in active_connections:
+        await connection.send_text(message)
+        
+async def ws_send_to_ip(ip: str, message: str):
+    ws = active_connections.get(ip)
+    if ws:
+        await ws.send_text(message)
+
+        
+
+# Websocket Routes
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await ws_connect(websocket)
+    try:
+        while True:
+            data = await websocket.receive_text()
+            print(f"Received van ESP: {data}")
+            data = json.loads(data)
+            msg_type = data.get("type")
+            if msg_type == "rfid":
+                await handle_rfid(data)
+            if msg_type == "confirm":
+                await handle_confirm(data)
+            
+            await websocket.send_text(f"ACK: {data}")
+    except WebSocketDisconnect:
+        ws_disconnect(websocket)
+        print("ESP32 disconnected")
 
 # Add logging
 import logging
@@ -67,6 +109,15 @@ async def get_runs():
         return {"runs": runs}
     except Exception as e:
         logger.error(f"Error fetching runs: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+    
+@app.get("/top_parcour/{parcour_id}")
+async def get_top_by_parcourid(parcour_id: int):
+    try:
+        top_runs = DataRepository.get_top_by_parcourid(parcour_id)
+        return {"top_runs": top_runs}
+    except Exception as e:
+        logger.error(f"Error fetching top runs for parcour {parcour_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
     
 @app.get("/active_users")
@@ -273,6 +324,42 @@ async def finish_run(run_id: int, run_data: dict):
     except Exception as e:
         logger.error(f"Error finishing run {run_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
+
+@app.get("/locate/{checkpoint_id}")
+async def locate_checkpoint(checkpoint_id: int):
+    try:
+        ip = DataRepository.get_checkpoint_ip_by_id(checkpoint_id)
+        if not ip:
+            return {"message": f"No IP found for checkpoint {checkpoint_id}"}
+        ws_message = json.dumps({"type": "locate"})
+        
+        await ws_send_to_ip(ip, ws_message)
+        return {"message": f"Locate command sent to checkpoint {checkpoint_id} at IP {ip}"}
+        
+    except Exception as e:
+        logger.error(f"Error sending locate command to checkpoint {checkpoint_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+    finally:
+        return {"message": "Locate command sent"}
+
+
+
+# Functions
+async def handle_rfid(data: dict):
+    rfid_tag = data.get("uid")
+    checkpoint_name = data.get("device")
+    logger.info(f"Handling RFID tag: {rfid_tag}")
+    checkpoint_id = DataRepository.get_checkpoint_by_name(checkpoint_name)
+    DataRepository.add_log(runid=1, checkpointid=checkpoint_id['checkpointid'], bracelet_id=rfid_tag)
+    
+async def handle_confirm(data: dict):
+    ip = data.get("ip")
+    device = data.get("device")
+    DataRepository.update_checkpoints(ip, device)
+    print(f"Checkpoint {device} updated with IP {ip}")
+    return
+    
+ 
  
 # Socket.IO Handlers
 
