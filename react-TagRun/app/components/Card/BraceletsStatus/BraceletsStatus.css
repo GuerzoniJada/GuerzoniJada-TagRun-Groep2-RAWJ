@@ -1,0 +1,100 @@
+.bracelets-status-container{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6rem;
+    padding: 1.5rem;
+    height: 7rem;
+    border: 1px solid var(--blue-grey-stroke-color);
+    border-radius: 1rem;
+    background-color: var(--white-layer2);
+    margin-bottom: 1rem;
+    padding-right: 1rem;
+}
+
+.left-section{
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    flex: 1;
+    min-width: 0;
+}
+
+.header-container{
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.status-indication{
+    display: flex;
+    align-items: center; /* center vertically relative to the text block */
+}
+
+.Indication-point{
+    width: .6rem;
+    height: .6rem;
+    border-radius: 50%;
+    background-color: var(--primary-color);
+    box-shadow: 0 0 6px var(--primary-color);
+    flex-shrink: 0;
+    align-self: center; /* ensure the dot centers between h5 and p */
+}
+
+.text-container{
+    display: flex;
+    flex-direction: column;
+    font-size: .975rem;
+    font-weight: 600;
+}
+
+.text-container h5{
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.text-container p{
+    font-size: .85rem;
+    font-weight: 400;
+}
+
+.subtext-bracelets{
+    color: var(--secondary-color);
+    font-size: .75rem;
+    display: inline-block;
+}
+
+.left-section > button,
+.left-section .small-button{
+    align-self: stretch;
+    width: 100%;
+    margin-left: 1.06rem;
+}
+
+.image-container{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 5rem;
+    height: 5rem;
+    overflow: hidden;
+    border-radius: 0.5rem;
+}
+
+.bracelet-image{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.status-indication{
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}   

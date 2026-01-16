@@ -1,0 +1,85 @@
+.checkpoint-card{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  background-color: var(--white-layer2);
+  border-radius: 1rem;
+  box-shadow: 0 6px 18px rgba(19,23,28,0.06);
+  border-left: 6px solid var(--primary-color);
+}
+
+.checkpoint-content{
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.icon-wrapper{
+  width: 3rem;
+  height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff 0%, #f6f7fb 100%);
+  box-shadow: 0 6px 16px rgba(16,24,40,0.06);
+}
+
+.cp-icon{
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--primary-color);
+}
+
+.text-wrapper h5{
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.checkpoint-actions{
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.status-pill{
+  display: inline-block;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.status-pill.connected{
+  background-color: #1dbf73;
+  color: white;
+}
+.status-pill.disconnected{
+  background-color: #e5e7eb;
+  color: #111827;
+}
+.status-pill.warning{
+  background-color: #f59e0b;
+  color: white;
+}
+
+.action-btn{
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  box-shadow: 0 8px 20px rgba(2,6,23,0.08);
+  cursor: pointer;
+}
+
+.action-icon{
+  width: 1.25rem;
+  height: 1.25rem;
+  color: #111827;
+}
