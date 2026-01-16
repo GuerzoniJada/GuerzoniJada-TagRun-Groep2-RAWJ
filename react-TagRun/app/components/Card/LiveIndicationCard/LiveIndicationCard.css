@@ -1,0 +1,28 @@
+.live-container{
+    background-color: var(--error-color);
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    width: fit-content;
+    border-radius: .8rem;
+    
+
+}
+
+.live-icon{
+    color: var(--white-layer2);
+    height: 1.5rem;
+    width: 1.5rem;
+    
+
+}
+
+.live-text{
+    color: var(--white-layer2);
+    font-size: .875rem;
+
+}
