@@ -1,8 +1,10 @@
 import socketio
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+import json
 from repositories.DataRepository import DataRepository
 
 
@@ -16,6 +18,38 @@ sio_app = socketio.ASGIApp(sio, app)
 
 ENDPOINT = ""
 
+active_connections = []
+
+# Websocket Config
+async def ws_connect(websocket: WebSocket):
+    await websocket.accept()
+    active_connections.append(websocket)
+
+async def ws_disconnect(websocket: WebSocket):
+    active_connections.remove(websocket)
+    
+async def ws_broadcast(message: str):
+    for connection in active_connections:
+        await connection.send_text(message)
+        
+
+# Websocket Routes
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await ws_connect(websocket)
+    try:
+        while True:
+            data = await websocket.receive_text()
+            print(f"Received van ESP: {data}")
+            data = json.loads(data)
+            msg_type = data.get("type")
+            if msg_type == "rfid":
+                await handle_rfid(data)
+            
+            await websocket.send_text(f"ACK: {data}")
+    except WebSocketDisconnect:
+        ws_disconnect(websocket)
+        print("ESP32 disconnected")
 
 # Add logging
 import logging
@@ -239,6 +273,17 @@ async def reset_all_bracelets():
     except Exception as e:
         logger.error(f"Error resetting all bracelets: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
+
+# Functions
+async def handle_rfid(data: dict):
+    rfid_tag = data.get("uid")
+    checkpoint_name = data.get("device")
+    logger.info(f"Handling RFID tag: {rfid_tag}")
+    checkpoint_id = DataRepository.get_checkpoint_by_name(checkpoint_name)
+    DataRepository.add_log(runid=1, checkpointid=checkpoint_id['checkpointid'], bracelet_id=rfid_tag)
+    
+    
+ 
  
 # Socket.IO Handlers
 @sio.event

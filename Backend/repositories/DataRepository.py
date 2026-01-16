@@ -58,6 +58,12 @@ class DataRepository:
         return Database.get_rows(Query)
     
     @staticmethod
+    def get_checkpoint_by_name(name):
+        Query = "SELECT * FROM checkpoints WHERE checkpoint_name = %s"
+        params = [name]
+        return Database.get_one_row(Query, params)
+    
+    @staticmethod
     def get_user_by_id(user_id):
         Query = "SELECT * FROM users WHERE userid = %s"
         params = [user_id]
