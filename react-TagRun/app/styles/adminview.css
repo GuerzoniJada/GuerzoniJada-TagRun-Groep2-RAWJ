@@ -1,0 +1,27 @@
+.adminview-container {
+    padding: 1rem;
+}
+
+.section-title{
+    font-size: 1.125rem;
+    color: var(--secondary-color);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.cards-grid{
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.live-game-section{
+    margin-bottom: 1rem;
+}
+
+.adminview-title{
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1rem;
+}
