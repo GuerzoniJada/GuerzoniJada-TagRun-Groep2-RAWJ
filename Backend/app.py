@@ -277,6 +277,10 @@ async def create_user(user_data: dict):
 async def create_log(log_data: dict):
     try:
         new_log = DataRepository.add_log(log_data.get('runid'), log_data.get('checkpointid'), log_data.get('bracelet_id'))
+        
+        # TODO: Als dit de laatste checkpoint is, broadcast dan een scoreboard update
+        # await broadcast_scoreboard_update()
+        
         return {"new_log": new_log}
     except Exception as e:
         logger.error(f"Error creating log: {e}")
@@ -298,6 +302,27 @@ async def reset_all_bracelets():
         return {"result": result}
     except Exception as e:
         logger.error(f"Error resetting all bracelets: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+
+@app.put("/runs/{run_id}/finish")
+async def finish_run(run_id: int, run_data: dict):
+    """
+    Voltooit een run door de stoptime te zetten
+    Broadcast daarna een scoreboard update naar alle clients
+    """
+    try:
+        import time
+        stoptime = run_data.get('stoptime', time.time())
+        
+        result = DataRepository.finish_run(run_id, stoptime)
+        
+        # Broadcast scoreboard update naar alle clients
+        await broadcast_scoreboard_update()
+        
+        logger.info(f"Run {run_id} voltooid en scoreboard update gebroadcast!")
+        return {"result": result, "run_id": run_id, "stoptime": stoptime}
+    except Exception as e:
+        logger.error(f"Error finishing run {run_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 @app.get("/locate/{checkpoint_id}")
@@ -337,11 +362,140 @@ async def handle_confirm(data: dict):
  
  
 # Socket.IO Handlers
+
+# Helper functie: Formateer tijd van seconden naar MM:SS.mmm formaat
+def format_time(seconds):
+    """
+    Converteert seconden naar MM:SS.mmm formaat
+    Bijvoorbeeld: 185 seconden = "03:05.000"
+    """
+    if seconds is None:
+        return "--:--.---"
+    
+    minutes = int(seconds // 60)
+    remaining_seconds = seconds % 60
+    whole_seconds = int(remaining_seconds)
+    milliseconds = int((remaining_seconds - whole_seconds) * 1000)
+    
+    return f"{minutes:02d}:{whole_seconds:02d}.{milliseconds:03d}"
+
+# Helper functie: Haal scoreboard data op en format het
+async def get_formatted_scoreboard_data():
+    """
+    Haalt alle scoreboard data op en formateert het voor de frontend
+    """
+    try:
+        # Sessie rankings (vandaag)
+        sessie_data = DataRepository.get_scoreboard_sessie()
+        sessie_rankings = []
+        for idx, run in enumerate(sessie_data):
+            sessie_rankings.append({
+                'name': run['name'],
+                'time': format_time(run['duration']),
+                'rank': idx + 1,
+                'avatar': run['avatar_path'] or f"../images/avatars/default.jpg",
+                'trend': 'neutral'  # Kan later uitgebreid worden met trend logica
+            })
+        
+        # Allertijden rankings
+        allertijden_data = DataRepository.get_scoreboard_allertijden()
+        allertijden_rankings = []
+        for idx, run in enumerate(allertijden_data):
+            allertijden_rankings.append({
+                'name': run['name'],
+                'time': format_time(run['duration']),
+                'rank': idx + 1,
+                'avatar': run['avatar_path'] or f"../images/avatars/default.jpg",
+                'trend': 'neutral'
+            })
+        
+        # Live runner (actieve run zonder stoptime)
+        live_data = DataRepository.get_live_runner()
+        live_runner = None
+        is_live = False
+        
+        if live_data:
+            is_live = True
+            # Bereken huidige tijd (dit zou real-time moeten updaten)
+            import time
+            current_time = time.time()
+            elapsed = current_time - live_data['starttime']
+            
+            live_runner = {
+                'name': live_data['name'],
+                'time': format_time(elapsed),
+                'checkpoints': 'Bezig...',  # Dit kan later uitgebreid worden
+                'avatar': live_data['avatar_path'] or f"../images/avatars/default.jpg"
+            }
+        
+        return {
+            'sessie': sessie_rankings,
+            'allertijden': allertijden_rankings,
+            'teams': [],  # Nog niet geïmplementeerd
+            'live_runner': live_runner,
+            'is_live': is_live
+        }
+    
+    except Exception as e:
+        logger.error(f"Error getting scoreboard data: {e}")
+        return {
+            'sessie': [],
+            'allertijden': [],
+            'teams': [],
+            'live_runner': None,
+            'is_live': False
+        }
+
 @sio.event
 async def connect(sid, environ):
-    print(f"[Socket.IO] Client geconnecteerd: {sid}")
-    await sio.emit('B2F_connect', {"hello":"world"}, to=sid)
-    print("B2F_connect from py")
+    logger.info(f"[Socket.IO] Client geconnecteerd: {sid}")
+    await sio.emit('B2F_connect', {"message": "Connected to TagRun backend!"}, to=sid)
+
+@sio.event
+async def disconnect(sid):
+    logger.info(f"[Socket.IO] Client gedisconnecteerd: {sid}")
+
+@sio.event
+async def request_scoreboard_data(sid):
+    """
+    Client vraagt om de huidige scoreboard data
+    Stuurt alle rankings terug
+    """
+    logger.info(f"[Socket.IO] Client {sid} vraagt scoreboard data op")
+    
+    data = await get_formatted_scoreboard_data()
+    
+    # Stuur de data terug naar de client die het vroeg
+    await sio.emit('sessie_ranking_update', {'rankings': data['sessie']}, to=sid)
+    await sio.emit('allertijden_ranking_update', {'rankings': data['allertijden']}, to=sid)
+    await sio.emit('teams_ranking_update', {'rankings': data['teams']}, to=sid)
+    await sio.emit('live_runner_update', {
+        'runner': data['live_runner'],
+        'isLive': data['is_live']
+    }, to=sid)
+    
+    logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
+
+# Helper functie: Broadcast scoreboard updates naar alle clients
+async def broadcast_scoreboard_update():
+    """
+    Broadcast een scoreboard update naar ALLE verbonden clients
+    Gebruik dit wanneer er een nieuwe run voltooid is
+    """
+    logger.info("[Socket.IO] Broadcasting scoreboard update naar alle clients...")
+    
+    data = await get_formatted_scoreboard_data()
+    
+    # Broadcast naar alle verbonden clients
+    await sio.emit('sessie_ranking_update', {'rankings': data['sessie']})
+    await sio.emit('allertijden_ranking_update', {'rankings': data['allertijden']})
+    await sio.emit('teams_ranking_update', {'rankings': data['teams']})
+    await sio.emit('live_runner_update', {
+        'runner': data['live_runner'],
+        'isLive': data['is_live']
+    })
+    
+    logger.info("[Socket.IO] Scoreboard update succesvol gebroadcast!")
 
 
 # Run the app

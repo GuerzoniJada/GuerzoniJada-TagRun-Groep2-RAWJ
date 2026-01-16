@@ -24,6 +24,19 @@
     gap: 0.5rem;
 }
 
+.runnerimg{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.runnerimg .Avatar{
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 .runnerinfo{
     display: flex;
     flex-direction: column;

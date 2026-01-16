@@ -1,12 +1,15 @@
 import type { Route } from "./+types/scoreboard";
-import { Link } from "react-router";
-import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router";
+import { useState, useEffect, useCallback } from "react";
 import "../styles/scoreboard.css";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
+import UserHeaderBar from "~/components/header/UserHeaderBar/UserHeaderBar";
+import LiveIndicationCard from "~/components/Card/LiveIndicationCard/LiveIndicationCard";
 import LiverunCard from "~/components/Card/LiverunCard/liverun";
 import ScoreboardCard from "~/components/Card/Scoreboardcard/scoreboard";  
 import RankingCard from "~/components/Card/RankingCard/rankingcard";
+import useSocket from "~/hooks/useSocket";
 
 
 export function meta({}: Route.MetaArgs) {
@@ -16,10 +19,87 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
+// TypeScript types voor de data
+interface Player {
+  name: string;
+  time: string;
+  rank?: number;
+  avatar: string;
+  checkpoints?: string;
+  trend?: 'up' | 'down' | 'neutral';
+}
+
+interface LiveRunner {
+  name: string;
+  time: string;
+  checkpoints: string;
+  avatar: string;
+}
+
 export default function Scoreboard() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("sessie");
   const [animationDirection, setAnimationDirection] = useState("left");
   const tabOrder = ["sessie", "allertijden", "teams"];
+
+  // State voor live data
+  const [sessieRankings, setSessieRankings] = useState<Player[]>([]);
+  const [allertijdenRankings, setAllertijdenRankings] = useState<Player[]>([]);
+  const [teamsRankings, setTeamsRankings] = useState<Player[]>([]);
+  const [liveRunner, setLiveRunner] = useState<LiveRunner | null>(null);
+  const [isLive, setIsLive] = useState(false);
+
+  // Socket.IO connectie - alleen 1 keer aanroepen!
+  const { isConnected, emit, socket } = useSocket();
+
+  // Socket event listeners
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleLiveRunnerUpdate = (data: any) => {
+      console.log('Live runner update ontvangen:', data);
+      setLiveRunner(data.runner);
+      setIsLive(data.isLive);
+    };
+
+    const handleSessieUpdate = (data: any) => {
+      console.log('Sessie ranking update ontvangen:', data);
+      setSessieRankings(data.rankings);
+    };
+
+    const handleAllertijdenUpdate = (data: any) => {
+      console.log('Allertijden ranking update ontvangen:', data);
+      setAllertijdenRankings(data.rankings);
+    };
+
+    const handleTeamsUpdate = (data: any) => {
+      console.log('Teams ranking update ontvangen:', data);
+      setTeamsRankings(data.rankings);
+    };
+
+    // Registreer alle event listeners
+    socket.on('live_runner_update', handleLiveRunnerUpdate);
+    socket.on('sessie_ranking_update', handleSessieUpdate);
+    socket.on('allertijden_ranking_update', handleAllertijdenUpdate);
+    socket.on('teams_ranking_update', handleTeamsUpdate);
+
+    // Cleanup functie
+    return () => {
+      socket.off('live_runner_update', handleLiveRunnerUpdate);
+      socket.off('sessie_ranking_update', handleSessieUpdate);
+      socket.off('allertijden_ranking_update', handleAllertijdenUpdate);
+      socket.off('teams_ranking_update', handleTeamsUpdate);
+    };
+  }, [socket]);
+
+  // Request initial data wanneer de socket verbindt
+  useEffect(() => {
+    console.log('useEffect triggered - isConnected:', isConnected);
+    if (isConnected && socket) {
+      console.log('Socket verbonden, requesting initial data...');
+      socket.emit('request_scoreboard_data');
+    }
+  }, [isConnected, socket]);
 
   useEffect(() => {
     const currentIndex = tabOrder.indexOf(activeTab);
@@ -36,6 +116,7 @@ export default function Scoreboard() {
   }, [activeTab]);
 
   console.log("Current activeTab:", activeTab);
+  console.log("Socket connected:", isConnected);
 
   const handleTabClick = (tab: string) => {
     const currentIndex = tabOrder.indexOf(activeTab);
@@ -50,14 +131,95 @@ export default function Scoreboard() {
     setActiveTab(tab);
   };
 
+  // Helper functie: Render top 3 rankings
+  const renderTopThree = (rankings: Player[]) => {
+    const topThree = rankings.slice(0, 3);
+    
+    if (topThree.length === 0) {
+      return (
+        <div className="top-three-ranks" style={{ animation: animationDirection === "left" ? "slideIn 0.4s ease-out" : "slideInRight 0.4s ease-out" }}>
+          <p>Nog geen data beschikbaar...</p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="top-three-ranks" style={{ animation: animationDirection === "left" ? "slideIn 0.4s ease-out" : "slideInRight 0.4s ease-out" }}>
+        {topThree.map((player, index) => (
+          <ScoreboardCard 
+            key={`${player.name}-${index}`}
+            name={player.name} 
+            time={player.time} 
+            rank={index + 1} 
+            avatar={<img src={player.avatar} alt={player.name} className="Avatar"/>} 
+          />
+        ))}
+      </div>
+    );
+  };
+
+  // Helper functie: Render overige ranks (4+)
+  const renderOtherRanks = (rankings: Player[]) => {
+    const otherRanks = rankings.slice(3);
+    
+    if (otherRanks.length === 0) {
+      return null;
+    }
+
+    // Helper functie voor trend icon
+    const getTrendIcon = (trend?: string) => {
+      if (trend === 'up') return <TrendingUp />;
+      if (trend === 'down') return <TrendingDown className="trend-down" />;
+      return <Minus className="trend-neutral" />;
+    };
+
+    return (
+      <div className="other-ranks" style={{ animation: animationDirection === "left" ? "slideIn 0.4s ease-out" : "slideInRight 0.4s ease-out" }}>
+        <h4 className="other-ranks-title">Overige ranks</h4>
+        <div className="ranking-cards-container">
+          {otherRanks.map((player, index) => (
+            <RankingCard 
+              key={`${player.name}-${index + 4}`}
+              name={player.name} 
+              time={player.time} 
+              rank={index + 4} 
+              icon={getTrendIcon(player.trend)}
+              avatar={<img src={player.avatar} alt={player.name} className="Avatar"/>} 
+            />
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="scoreboard-container">
-      <LiverunCard 
-        name="Jan K." 
-        time="05:34.023" 
-        checkpoints="4/5 checkpoints" 
-        avatar={<img src="../images/avatars/avatar7-JordyB.jpg" alt="Jan K." className="Avatar"/>} 
+      <UserHeaderBar 
+        text="Scorebord" 
+        onBackClick={() => navigate('/')}
+        onAvatarClick={() => navigate('/profile')}
+        avatar={<img src="../images/avatars/avatar7-JordyB.jpg" alt="User" className="Avatar"/>} 
       />
+      
+      <div className="live-section">
+        <div className="live-section-header">
+          <h3 className="section-title">Aan het spelen</h3>
+          <LiveIndicationCard />
+        </div>
+        {isLive && liveRunner ? (
+          <LiverunCard 
+            name={liveRunner.name} 
+            time={liveRunner.time} 
+            checkpoints={liveRunner.checkpoints} 
+            avatar={<img src={liveRunner.avatar} alt={liveRunner.name} className="Avatar"/>} 
+          />
+        ) : (
+          <p style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
+            Niemand aan het spelen
+            {!isConnected && ' (Verbinding maken...)'}
+          </p>
+        )}
+      </div>
       
       <div className="scoreboard-content">
         <div className="tabs-header">
@@ -86,111 +248,28 @@ export default function Scoreboard() {
 
         {activeTab === "sessie" && (
           <>
-            <div className="top-three-ranks" style={{ animation: animationDirection === "left" ? "slideIn 0.4s ease-out" : "slideInRight 0.4s ease-out" }}>
-              <ScoreboardCard 
-                name="John Doe" 
-                time="12:45.032" 
-                rank={1} 
-                avatar={<img src="../images/avatars/avatar5-JohnDoe.jpg" alt="John Doe" className="Avatar"/>} 
-              />
-              <ScoreboardCard 
-                name="Sarah V." 
-                time="12:48.110" 
-                rank={2} 
-                avatar={<img src="../images/avatars/avatar9-JudeE.jpg" alt="Sarah V." className="Avatar"/>} 
-              />
-              <ScoreboardCard 
-                name="Mike T." 
-                time="13:01.442" 
-                rank={3} 
-                avatar={<img src="../images/avatars/avatar7-JordyB.jpg" alt="Mike T." className="Avatar"/>} 
-              />
-            </div>
-
-            <div className="other-ranks" style={{ animation: animationDirection === "left" ? "slideIn 0.4s ease-out" : "slideInRight 0.4s ease-out" }}>
-              <h4 className="other-ranks-title">Overige ranks</h4>
-              <div className="ranking-cards-container">
-                <RankingCard 
-                  name="Emma W." 
-                  time="13:10.005" 
-                  rank={4} 
-                  icon={<TrendingUp />} 
-                  avatar={<img src="../images/avatars/avatar1-EmmaW.jpg" alt="Emma W." className="Avatar"/>} 
-                />
-                <RankingCard 
-                  name="Lucas B." 
-                  time="13:15.220" 
-                  rank={5} 
-                  icon={<Minus className="trend-neutral" />} 
-                  avatar={<img src="../images/avatars/avatar9-JudeE.jpg" alt="Lucas B." className="Avatar"/>} 
-                />
-                <RankingCard 
-                  name="Noah S." 
-                  time="--:--.---" 
-                  rank={6} 
-                  icon={<TrendingDown className="trend-down" />} 
-                  avatar={<img src="../images/avatars/avatar3-NoahS.jpg" alt="Noah S." className="Avatar"/>} 
-                />
-              </div>
-            </div>
+            {renderTopThree(sessieRankings)}
+            {renderOtherRanks(sessieRankings)}
           </>
         )}
 
         {activeTab === "allertijden" && (
           <>
-            <div className="top-three-ranks" style={{ animation: animationDirection === "left" ? "slideIn 0.4s ease-out" : "slideInRight 0.4s ease-out" }}>
-              <ScoreboardCard 
-                name="John Doe" 
-                time="12:45.032" 
-                rank={1} 
-                avatar={<img src="../images/avatars/avatar5-JohnDoe.jpg" alt="John Doe" className="Avatar"/>} 
-              />
-              <ScoreboardCard 
-                name="Sarah V." 
-                time="12:48.110" 
-                rank={2} 
-                avatar={<img src="../images/avatars/avatar9-JudeE.jpg" alt="Sarah V." className="Avatar"/>} 
-              />
-              <ScoreboardCard 
-                name="Mike T." 
-                time="13:01.442" 
-                rank={3} 
-                avatar={<img src="../images/avatars/avatar7-JordyB.jpg" alt="Mike T." className="Avatar"/>} 
-              />
-            </div>
-
-            <div className="other-ranks" style={{ animation: animationDirection === "left" ? "slideIn 0.4s ease-out" : "slideInRight 0.4s ease-out" }}>
-              <h4 className="other-ranks-title">Overige ranks</h4>
-              <div className="ranking-cards-container">
-                <RankingCard 
-                  name="Emma W." 
-                  time="13:10.005" 
-                  rank={4} 
-                  icon={<TrendingUp />} 
-                  avatar={<img src="../images/avatars/avatar1-EmmaW.jpg" alt="Emma W." className="Avatar"/>} 
-                />
-                <RankingCard 
-                  name="Lucas B." 
-                  time="13:15.220" 
-                  rank={5} 
-                  icon={<Minus className="trend-neutral" />} 
-                  avatar={<img src="../images/avatars/avatar9-JudeE.jpg" alt="Lucas B." className="Avatar"/>} 
-                />
-                <RankingCard 
-                  name="Noah S." 
-                  time="--:--.---" 
-                  rank={6} 
-                  icon={<TrendingDown className="trend-down" />} 
-                  avatar={<img src="../images/avatars/avatar3-NoahS.jpg" alt="Noah S." className="Avatar"/>} 
-                />
-              </div>
-            </div>
+            {renderTopThree(allertijdenRankings)}
+            {renderOtherRanks(allertijdenRankings)}
           </>
         )}
 
         {activeTab === "teams" && (
           <div className="teams-content" style={{ animation: animationDirection === "left" ? "slideIn 0.4s ease-out" : "slideInRight 0.4s ease-out" }}>
-            <p>Teams content komt hier</p>
+            {teamsRankings.length > 0 ? (
+              <>
+                {renderTopThree(teamsRankings)}
+                {renderOtherRanks(teamsRankings)}
+              </>
+            ) : (
+              <p>Geen Teamspel bezig</p>
+            )}
           </div>
         )}
       </div>
