@@ -2,33 +2,37 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 1rem;
-    margin-left: 1.5rem;
-    margin-right: 1.5rem;
-    margin-bottom: 1rem;
+    width: 100%;
+    padding: 1rem 1.5rem;
+    box-sizing: border-box;
+}
 
+.header-bar-container h3 {
+    margin: 0;
+    flex: 1;
+    text-align: center;
+    font-size: 1.25rem;
+    font-weight: 600;
 }
 
 .header-icon-arrow{
-    width: 3rem;
-    height: 3rem;
-
+    width: 2rem;
+    height: 2rem;
 }
 
-.avatar-container{
+.avatar-container-img{
     display: flex;
     align-items: center;
     justify-content: center;
-    
-
 }
 
-.Avatar {
-    width: 3.5rem;
-    height: 3.5rem;
+.header-bar-container .Avatar {
+    width: 2.5rem;
+    height: 2.5rem;
     border-radius: 50%;
-    padding: .15rem;
-    border-width: .125rem;
+    padding: 0.125rem;
+    border-width: 0.125rem;
     border-color: var(--primary-color);
-    border-style: solid; 
+    border-style: solid;
+    object-fit: cover;
 }

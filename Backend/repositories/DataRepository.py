@@ -126,3 +126,74 @@ class DataRepository:
     def set_all_bracelets_to_null():
         Query = "UPDATE users SET bracelet_id = NULL"
         return Database.execute_sql(Query)
+
+    # ===== SCOREBOARD QUERIES =====
+    
+    @staticmethod
+    def get_scoreboard_sessie():
+        """
+        Haalt alle runs van vandaag op, gesorteerd op tijd (snelste eerst)
+        Alleen voltooide runs (met stoptime)
+        """
+        Query = """
+            SELECT 
+                users.name, 
+                users.avatar_path, 
+                (runs.stoptime - runs.starttime) as duration,
+                runs.runid,
+                runs.date
+            FROM runs 
+            INNER JOIN users ON runs.userid = users.userid
+            WHERE DATE(runs.date) = CURDATE() AND runs.stoptime IS NOT NULL
+            ORDER BY duration ASC
+        """
+        return Database.get_rows(Query)
+    
+    @staticmethod
+    def get_scoreboard_allertijden():
+        """
+        Haalt de beste run per user op (all-time)
+        Groepeert per user en neemt de snelste tijd
+        """
+        Query = """
+            SELECT 
+                users.name, 
+                users.avatar_path, 
+                MIN(runs.stoptime - runs.starttime) as duration
+            FROM runs 
+            INNER JOIN users ON runs.userid = users.userid
+            WHERE runs.stoptime IS NOT NULL
+            GROUP BY users.userid, users.name, users.avatar_path
+            ORDER BY duration ASC
+        """
+        return Database.get_rows(Query)
+    
+    @staticmethod
+    def get_live_runner():
+        """
+        Haalt de actieve runner op die nu aan het spelen is
+        Een run zonder stoptime is een actieve run
+        """
+        Query = """
+            SELECT 
+                users.name, 
+                users.avatar_path, 
+                runs.starttime,
+                runs.runid,
+                users.bracelet_id
+            FROM runs 
+            INNER JOIN users ON runs.userid = users.userid
+            WHERE runs.stoptime IS NULL
+            ORDER BY runs.starttime DESC 
+            LIMIT 1
+        """
+        return Database.get_one_row(Query)
+    
+    @staticmethod
+    def finish_run(run_id, stoptime):
+        """
+        Zet de stoptime van een run (voltooit de run)
+        """
+        Query = "UPDATE runs SET stoptime = %s WHERE runid = %s"
+        params = [stoptime, run_id]
+        return Database.execute_sql(Query, params)
