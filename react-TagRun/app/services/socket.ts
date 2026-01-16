@@ -1,14 +1,8 @@
 // Socket.IO Service voor real-time communicatie met de backend
 import { io, Socket } from 'socket.io-client';
 
-// Backend URLs - dezelfde als in api.ts
-const SOCKET_URLS = [
-  'http://localhost:8000',
-  'http://172.30.11.35:8000'
-];
-
-// Probeer eerst localhost, anders de externe URL
-const SOCKET_URL = SOCKET_URLS[0];
+// Backend URL - moet hetzelfde zijn als in api.ts
+const SOCKET_URL = 'http://172.30.248.104:8000';
 
 /**
  * Socket.IO client instance
@@ -23,6 +17,11 @@ export const socket: Socket = io(SOCKET_URL, {
   timeout: 10000, // 10 seconden timeout
 });
 
+// Maak socket beschikbaar in de browser console voor debugging
+if (typeof window !== 'undefined') {
+  (window as any).socket = socket;
+}
+
 // Event listeners voor debugging en monitoring
 socket.on('connect', () => {
   console.log('[Socket.IO] ✅ Verbonden met backend!', socket.id);
@@ -34,11 +33,6 @@ socket.on('disconnect', (reason) => {
 
 socket.on('connect_error', (error) => {
   console.error('[Socket.IO] ⚠️ Connectie fout:', error.message);
-  // Probeer de andere URL als localhost niet werkt
-  if (socket.io.uri === SOCKET_URLS[0]) {
-    console.log('[Socket.IO] Probeer externe URL:', SOCKET_URLS[1]);
-    socket.io.uri = SOCKET_URLS[1];
-  }
 });
 
 socket.on('reconnect', (attemptNumber) => {

@@ -1,6 +1,6 @@
 import type { Route } from "./+types/scoreboard";
 import { Link, useNavigate } from "react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import "../styles/scoreboard.css";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 
@@ -49,41 +49,57 @@ export default function Scoreboard() {
   const [liveRunner, setLiveRunner] = useState<LiveRunner | null>(null);
   const [isLive, setIsLive] = useState(false);
 
-  // Socket.IO connectie en event listeners
-  const { isConnected, emit } = useSocket();
+  // Socket.IO connectie - alleen 1 keer aanroepen!
+  const { isConnected, emit, socket } = useSocket();
 
-  // Luister naar live runner updates
-  useSocket('live_runner_update', (data) => {
-    console.log('Live runner update ontvangen:', data);
-    setLiveRunner(data.runner);
-    setIsLive(data.isLive);
-  });
+  // Socket event listeners
+  useEffect(() => {
+    if (!socket) return;
 
-  // Luister naar sessie ranking updates
-  useSocket('sessie_ranking_update', (data) => {
-    console.log('Sessie ranking update ontvangen:', data);
-    setSessieRankings(data.rankings);
-  });
+    const handleLiveRunnerUpdate = (data: any) => {
+      console.log('Live runner update ontvangen:', data);
+      setLiveRunner(data.runner);
+      setIsLive(data.isLive);
+    };
 
-  // Luister naar allertijden ranking updates
-  useSocket('allertijden_ranking_update', (data) => {
-    console.log('Allertijden ranking update ontvangen:', data);
-    setAllertijdenRankings(data.rankings);
-  });
+    const handleSessieUpdate = (data: any) => {
+      console.log('Sessie ranking update ontvangen:', data);
+      setSessieRankings(data.rankings);
+    };
 
-  // Luister naar teams ranking updates
-  useSocket('teams_ranking_update', (data) => {
-    console.log('Teams ranking update ontvangen:', data);
-    setTeamsRankings(data.rankings);
-  });
+    const handleAllertijdenUpdate = (data: any) => {
+      console.log('Allertijden ranking update ontvangen:', data);
+      setAllertijdenRankings(data.rankings);
+    };
+
+    const handleTeamsUpdate = (data: any) => {
+      console.log('Teams ranking update ontvangen:', data);
+      setTeamsRankings(data.rankings);
+    };
+
+    // Registreer alle event listeners
+    socket.on('live_runner_update', handleLiveRunnerUpdate);
+    socket.on('sessie_ranking_update', handleSessieUpdate);
+    socket.on('allertijden_ranking_update', handleAllertijdenUpdate);
+    socket.on('teams_ranking_update', handleTeamsUpdate);
+
+    // Cleanup functie
+    return () => {
+      socket.off('live_runner_update', handleLiveRunnerUpdate);
+      socket.off('sessie_ranking_update', handleSessieUpdate);
+      socket.off('allertijden_ranking_update', handleAllertijdenUpdate);
+      socket.off('teams_ranking_update', handleTeamsUpdate);
+    };
+  }, [socket]);
 
   // Request initial data wanneer de socket verbindt
   useEffect(() => {
-    if (isConnected) {
+    console.log('useEffect triggered - isConnected:', isConnected);
+    if (isConnected && socket) {
       console.log('Socket verbonden, requesting initial data...');
-      emit('request_scoreboard_data');
+      socket.emit('request_scoreboard_data');
     }
-  }, [isConnected, emit]);
+  }, [isConnected, socket]);
 
   useEffect(() => {
     const currentIndex = tabOrder.indexOf(activeTab);
