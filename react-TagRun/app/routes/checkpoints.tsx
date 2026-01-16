@@ -13,7 +13,7 @@ export function meta({}: Route.MetaArgs) {
 export default function Checkpoints() {
   return (
     <div>
-      <div style={{ padding: "2rem", paddingBottom: "5rem" }}>
+      <div className="checkpoints-container">
         <h1>Checkpoints</h1>
         <p>Welkom op de checkpoints pagina!</p>
 
