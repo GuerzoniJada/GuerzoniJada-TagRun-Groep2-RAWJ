@@ -55,6 +55,19 @@
     border: 0.125rem solid white;
 }
 
+.rank-badge.badge-gold{
+    background-color: #FFD700;
+}
+
+.rank-badge.badge-silver{
+    background-color: #C0C0C0;
+    color: #333;
+}
+
+.rank-badge.badge-bronze{
+    background-color: #CD7F32;
+}
+
 .player-name{
     font-size: 18px;
     font-weight: 600;
