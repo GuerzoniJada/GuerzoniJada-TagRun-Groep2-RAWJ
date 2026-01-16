@@ -14,7 +14,8 @@ export interface UserResponse {
 // API URLs
 const API_URLS = [
   'http://localhost:8000',
-  'http://172.30.11.15:8000'
+  'http://172.30.11.35:8000'
+
 ];
 
 /**
