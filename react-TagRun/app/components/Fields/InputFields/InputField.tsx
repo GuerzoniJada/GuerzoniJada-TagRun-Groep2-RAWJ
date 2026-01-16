@@ -11,6 +11,8 @@ interface InputFieldProps {
     required?: boolean;
     disabled?: boolean;
     className?: string;
+    error?: boolean;
+    errorMessage?: string;
 }
 
 const InputField = ({
@@ -23,7 +25,9 @@ const InputField = ({
     id,
     required = false,
     disabled = false,
-    className = ""
+    className = "",
+    error = false,
+    errorMessage
 }: InputFieldProps) => {
     return (
         <div className={`input-field-container ${className}`}>
@@ -31,6 +35,9 @@ const InputField = ({
                 <label htmlFor={id} className="input-field-label">
                     {label}
                 </label>
+            )}
+            {error && errorMessage && (
+                <p className="input-field-error-message">{errorMessage}</p>
             )}
             <input
                 type={type}
@@ -41,7 +48,7 @@ const InputField = ({
                 id={id}
                 required={required}
                 disabled={disabled}
-                className="input-field"
+                className={`input-field ${error ? "input-field-error" : ""}`}
             />
         </div>
     );

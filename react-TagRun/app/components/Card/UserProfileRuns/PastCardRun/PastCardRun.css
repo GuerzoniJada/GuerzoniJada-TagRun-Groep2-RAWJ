@@ -1,0 +1,109 @@
+.past-run-card-container {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    background-color: var(--white-layer2);
+    border-left: 4px solid var(--primary-color);
+    border-radius: 1rem;
+    margin-left: 1.5rem;
+    margin-right: 1.5rem;
+    margin-bottom: 1rem;
+    margin-top: 8px;
+    position: relative;
+    transition: box-shadow 0.3s;
+}
+
+.past-run-card-container.expanded {
+    box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+    flex-direction: column;
+    align-items: stretch;
+    padding-bottom: 0;
+}
+
+.past-run-card-header{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    cursor: pointer;
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+
+.all-text{
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.25rem;
+}
+
+.Card-header{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    gap: 1rem;
+}
+
+.Best-Badge{
+    background-color: var(--primary-color);
+    border-radius: 1rem;
+
+}
+
+.Best-Badge-Tekst{
+    color: var(--white-layer2);
+    padding:0.25rem 0.5rem;
+}
+
+.card-subtext-container{
+    display: flex;
+    flex-direction: row;
+    gap: 0.25rem;
+    align-items: center;
+}
+
+.card-subtext{
+    color:var(--secondary-color);
+
+}
+
+.BreakPoint{
+    width: .25rem;
+    height: .25rem;
+    border-radius: 50%;
+    background-color: var(--secondary-color);
+}
+
+.arrow-right {
+    color: var(--secondary-color);
+    transition: transform 0.3s;
+}
+.arrow-right.rotated {
+    transform: rotate(90deg);
+}
+
+.past-run-details {
+    width: 100%;
+    animation: fadeIn 0.3s;
+    
+}
+
+
+.past-personal-style {
+    background: var(--white-layer2);
+    box-shadow: none;
+    margin: 0;
+    border-radius: 1rem;
+    padding: 0.5rem 0 0.5rem 0;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}

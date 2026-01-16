@@ -210,6 +210,15 @@ async def get_all_bracelets():
     except Exception as e:
         logger.error(f"Error fetching all bracelets: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
+    
+@app.put("/checkpoint_update")
+async def update_checkpoints(checkpoint_data: dict):
+    try:
+        updated_checkpoint = DataRepository.update_checkpoints(checkpoint_data.get('checkpoint_ip'), checkpoint_data.get('checkpoint_name'))
+        return {"updated_checkpoint": checkpoint_data.get('checkpoint_name')}
+    except Exception as e:
+        logger.error(f"Error updating checkpoint {checkpoint_data.get('checkpoint_name')}: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
 
 @app.put("/users/{user_id}")
 async def update_user(user_id: int, user_data: dict):
