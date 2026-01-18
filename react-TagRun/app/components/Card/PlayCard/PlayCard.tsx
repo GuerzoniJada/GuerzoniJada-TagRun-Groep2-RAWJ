@@ -1,6 +1,4 @@
 import { Settings } from 'lucide-react';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import './PlayCard.css';
 import '../IconCard/IconCard.css';
 
@@ -11,15 +9,14 @@ type PlayCardProps = {
   Subtext: string;
   isActive: boolean;
   onSelect: () => void;
+  onEdit?: () => void;
 };
 
-const PlayCard = ({ Icon, Color, Name, Subtext, isActive, onSelect }: PlayCardProps) => {
-  const navigate = useNavigate();
-
+const PlayCard = ({ Icon, Color, Name, Subtext, isActive, onSelect, onEdit }: PlayCardProps) => {
   const handleEditClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    if (Name === 'Team vs Team') {
-      navigate('/tvt');
+    if (onEdit) {
+      onEdit();
     }
   };
 
