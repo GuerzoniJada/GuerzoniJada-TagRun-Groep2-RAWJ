@@ -3,6 +3,8 @@ import "../styles/checkpoints.css";
 import BasicNav from "../components/navbars/navbar/BasicNav";
 import CheckpointCard from "~/components/Card/CheckpointCard/CheckpointCard";
 import { Info } from 'lucide-react';
+import { useState } from 'react';
+import InfoModal from '../components/Modal/InfoModal';
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -12,12 +14,13 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Checkpoints() {
+  const [infoOpen, setInfoOpen] = useState(false);
   return (
     <div>
       <div className="checkpoints-container">
         <div className="page-header">
           <h3 className="page-title">Checkpoints</h3>
-          <button className="info-btn" aria-label="informatie">
+          <button className="info-btn" aria-label="informatie" onClick={() => setInfoOpen(true)}>
             <Info />
           </button>
         </div>
@@ -29,6 +32,7 @@ export default function Checkpoints() {
           <CheckpointCard title="Checkpoint 5" status="Verbonden" statusVariant="connected" />
         </div>
       </div>
+      <InfoModal open={infoOpen} onClose={() => setInfoOpen(false)} />
       <BasicNav />
     </div>
   );

@@ -1,10 +1,7 @@
-body{
-    padding: 1rem;
-}
-
 .scroll-container{
     overflow-y: auto;
     height: calc(100vh - 7.0625rem);
+    padding: 1rem;
 }
 
 .big-text-header{
