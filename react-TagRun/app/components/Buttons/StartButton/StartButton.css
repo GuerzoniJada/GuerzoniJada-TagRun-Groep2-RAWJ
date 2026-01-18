@@ -10,13 +10,38 @@
     border-radius: 1rem;
 }
 
+.start-button-container.active{
+    background-color: var(--error-color);
+}
+
 .icon-button{
     color: var(--white-layer2);
 
 
 }
 
+.icon-button.Pauze.hidden{
+    display: none;
+}
+
+.icon-button.Play.visible{
+    display: none;
+}
+
+
+
 .text-button{
     color: var(--white-layer2);
 
 }
+
+.text-button.Stop.hidden{
+    display: none;
+}
+
+.text-button.Start.visible{
+    display: none;
+}
+
+
+
