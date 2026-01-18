@@ -1,0 +1,14 @@
+body{
+    padding: 1rem;
+}
+
+.Title-page {
+    display: flex;
+    justify-content: center;
+}
+
+.bands-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}

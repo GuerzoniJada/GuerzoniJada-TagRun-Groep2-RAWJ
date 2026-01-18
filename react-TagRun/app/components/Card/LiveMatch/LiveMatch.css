@@ -7,6 +7,7 @@
     border: 1px solid var(--blue-grey-stroke-color);
     border-radius: 1rem;
     background-color: var(--white-layer2);
+    margin-top: 1rem;
 }
 .header-container{
     display: flex;
