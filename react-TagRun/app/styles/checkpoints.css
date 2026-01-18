@@ -1,3 +1,42 @@
 .checkpoints-container{
   padding: 1rem;
 }
+
+.checkpoints-cards{
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.page-title{
+  font-size: 1.25rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.page-header{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 3.813rem;
+}
+
+.info-btn{
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-color);
+  cursor: pointer;
+  width: 2rem;
+  height: 2rem;
+}
+
+.info-btn svg{
+  width: 1.375rem;
+  height: 1.375rem;
+}

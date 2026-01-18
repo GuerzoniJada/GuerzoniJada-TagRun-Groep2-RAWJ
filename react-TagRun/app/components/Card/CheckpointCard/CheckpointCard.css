@@ -14,6 +14,7 @@
 .checkpoint-content{
   display: flex;
   align-items: center;
+  gap: 1rem;
 }
 
 .icon-wrapper{
@@ -25,8 +26,8 @@
 }   
 
 .cp-icon{
-  width: 1rem;
-  height: 1rem;
+  width: 2rem;
+  height: 2rem;
   color: var(--primary-color);
 }
 
@@ -50,12 +51,12 @@
   font-size: .75rem;
 }
 .status-pill.connected{
-  background-color: #1dbf73;
+  background-color: var(--succes-color);
   color: white;
 }
 .status-pill.disconnected{
-  background-color: #e5e7eb;
-  color: #111827;
+  background-color: var(--error-color);
+  color: white;
 }
 .status-pill.warning{
   background-color: #f59e0b;
@@ -70,7 +71,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: white;
+  background: #ededed;
   box-shadow: 0 8px 20px rgba(2,6,23,0.08);
   cursor: pointer;
 }
