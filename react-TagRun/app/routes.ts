@@ -9,6 +9,7 @@ export default [
   route("admin/scoreboard", "routes/adminscoreboard.tsx"),
   route("admin/view", "routes/adminview.tsx"),
   route("admin/checkpoints", "routes/checkpoints.tsx"),
+  route("admin/login", "routes/admin/login.tsx"),
   route("admin/custom", "routes/custom.tsx"),
   route("admin/games", "routes/games.tsx"),
   route("admin/management-brace", "routes/management-brace.tsx"),
