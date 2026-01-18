@@ -10,6 +10,7 @@
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     position: relative;
     overflow: hidden;
+    border-left: 4px solid var(--primary-color);
 }
 
 .basic-card-container::before {
@@ -30,9 +31,15 @@
 
 
 .Avatar{
-    max-width: 2.5rem;
-    max-height: 2.5rem;
+    max-width: 3rem;
+    max-height: 3rem;
     border-radius: 100%;
+}
+
+.text-group{
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
 }
 
 .Band{
