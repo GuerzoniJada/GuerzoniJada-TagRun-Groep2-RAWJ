@@ -1,6 +1,6 @@
 import type { Route } from "./+types/team-vs-team";
 import "../../styles/team-vs-team.css";
-import { ArrowLeft, Shuffle, Plus, Users, Minus } from "lucide-react";
+import { ChevronLeft , Shuffle, Plus, Users, Minus } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useState } from "react";
 
@@ -110,12 +110,13 @@ export default function TeamVsTeam() {
     <div className="tvt-page">
       <header className="tvt-header">
         <button className="back" onClick={() => navigate(-1)} aria-label="Terug">
-          <ArrowLeft size={22} />
+          <ChevronLeft className="icon-back" />
         </button>
-        <h2>Team vs Team</h2>
+        <h3>Team vs Team</h3>
       </header>
 
       <main className="tvt-content">
+        
         <div className="shuffle-row">
           <button className="shuffle-button" onClick={handleShuffle} aria-label="Shuffle teams">
             <Shuffle size={18} />
@@ -126,10 +127,12 @@ export default function TeamVsTeam() {
         {/* Team Blauw */}
         <div className="team-card blue">
           <div className="team-header">
-            <span className="team-count">{teamBlue.length}/5 <Users size={16} /></span>
-             <h3 className="team-name">Team Blauw</h3>
+            <span className="team-count">
+              {teamBlue.length}/5 <Users size={16} />
+            </span>
+            <h3 className="team-name">Team Blauw</h3>
           </div>
-         
+
           <div className="team-players">
             {teamBlue.map((player) => (
               <div key={player.id} className="player-avatar">
@@ -162,17 +165,21 @@ export default function TeamVsTeam() {
         {/* Timer */}
         <div className="timer-container">
           <div className="timer-display">
-            <h1>{String(timeMinutes).padStart(2, '0')}:{String(timeSeconds).padStart(2, '0')}</h1>
+            <h1>
+              {String(timeMinutes).padStart(2, '0')}:{String(timeSeconds).padStart(2, '0')}
+            </h1>
           </div>
         </div>
 
         {/* Team Rood */}
         <div className="team-card red">
           <div className="team-header">
-            <span className="team-count">{teamRed.length}/5 <Users size={16} /></span>
+            <span className="team-count">
+              {teamRed.length}/5 <Users size={16} />
+            </span>
             <h3 className="team-name">Team Rood</h3>
           </div>
-          
+
           <div className="team-players">
             {teamRed.map((player) => (
               <div key={player.id} className="player-avatar">
@@ -201,7 +208,7 @@ export default function TeamVsTeam() {
             )}
           </div>
         </div>
-        
+
         {/* Add player modal */}
         {addModal.open && (
           <div className="add-modal" role="dialog" aria-modal="true">
@@ -213,14 +220,7 @@ export default function TeamVsTeam() {
                   const assigned = [...teamBlue, ...teamRed].some((t) => t.id === p.id);
                   const teamFull = (addModal.team === 'blue' && teamBlue.length >= 5) || (addModal.team === 'red' && teamRed.length >= 5);
                   return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className={`session-player ${assigned ? 'assigned' : ''}`}
-                      onClick={() => addExistingPlayer(p)}
-                      disabled={assigned || teamFull}
-                      title={assigned ? 'Al in een team' : teamFull ? 'Team is vol' : `Voeg ${p.name} toe`}
-                    >
+                    <button key={p.id} type="button" className={`session-player ${assigned ? 'assigned' : ''}`} onClick={() => addExistingPlayer(p)} disabled={assigned || teamFull} title={assigned ? 'Al in een team' : teamFull ? 'Team is vol' : `Voeg ${p.name} toe`}>
                       <img src={p.avatar} alt={p.name} />
                       <span>{p.name}</span>
                     </button>
@@ -229,7 +229,9 @@ export default function TeamVsTeam() {
               </div>
 
               <div className="modal-actions">
-                <button className="save-button-tvt" style={{ background: '#cccccc', color: '#111' }} onClick={closeAddModal}>Sluiten</button>
+                <button className="save-button-tvt" style={{ background: '#cccccc', color: '#111' }} onClick={closeAddModal}>
+                  Sluiten
+                </button>
               </div>
             </div>
           </div>
@@ -238,7 +240,7 @@ export default function TeamVsTeam() {
 
       <div className="tvt-save-bar">
         <button className="save-button-tvt" onClick={handleSave}>
-          Opslaan
+          <h4 className="save-button-text">Opslaan</h4>
         </button>
       </div>
     </div>
