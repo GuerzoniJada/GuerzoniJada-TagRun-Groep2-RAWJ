@@ -2,7 +2,7 @@ import type { Route } from "./+types/management-users-edit";
 import "../../styles/management-users-edit.css";
 import { ArrowLeft, Camera } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -16,21 +16,143 @@ export default function ManagementUsersEdit() {
   const [searchParams] = useSearchParams();
   const userName = searchParams.get("name") || "";
 
-  // Temporary user data - in de toekomst kan dit van een API komen
+  // user data (fetched)
+  const [userid, setUserId] = useState<number | null>(null);
   const [name, setName] = useState(userName);
-  const [email, setEmail] = useState("Emma.walter@gmail.com");
+  const [email, setEmail] = useState("");
+  const [avatar, setAvatar] = useState<string>("/images/avatars/avatar1-EmmaW.jpg");
+  const [braceletId, setBraceletId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      if (!userName) return;
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch("http://172.30.248.104:8000/active_users");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const users = json.active_users || [];
+        const decoded = decodeURIComponent(userName).toLowerCase();
+        const found = users.find((u: any) => (u.name || "").toLowerCase() === decoded);
+        if (found) {
+          setUserId(found.userid);
+          setName(found.name || decoded);
+          setEmail(found.email || "");
+          setAvatar(found.avatar_path || "/images/avatars/avatar1-EmmaW.jpg");
+          setBraceletId(found.bracelet_id || null);
+        } else {
+          setError("Gebruiker niet gevonden in actieve sessie.");
+        }
+      } catch (e: any) {
+        setError(e.message || "Fout bij ophalen gebruiker");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchUser();
+  }, [userName]);
   
   const handleSave = () => {
     // Hier komt later de save functionaliteit
-    console.log("Saving user:", { name, email });
-    navigate("/admin/management-users");
+    console.log("Saving user:", { userid, name, email, avatar });
+    // Example: PUT to backend /users/{userid}
+    if (userid) {
+      fetch(`http://172.30.248.104:8000/users/${userid}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, avatar_path: avatar }),
+      }).then(() => navigate("/admin/management-users")).catch(() => navigate("/admin/management-users"));
+    } else {
+      navigate("/admin/management-users");
+    }
   };
 
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+
   const handleDelete = () => {
-    // Hier komt later de delete functionaliteit
-    if (confirm("Weet je zeker dat je deze speler wilt verwijderen?")) {
-      console.log("Deleting user:", name);
+    setShowConfirm(true);
+  };
+
+  const confirmDelete = async () => {
+    setShowConfirm(false);
+    try {
+      if (braceletId) {
+        const res = await fetch(`http://172.30.248.104:8000/bracelets/${braceletId}`, { method: "PUT" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      } else {
+        console.warn("No bracelet id for user, skipping session removal");
+      }
+
+      // short pause for UX
+      await new Promise((r) => setTimeout(r, 600));
+
+      // fetch active users and navigate to next one if available
+      try {
+        const listRes = await fetch("http://172.30.248.104:8000/active_users");
+        if (listRes.ok) {
+          const json = await listRes.json();
+          const users = json.active_users || [];
+          // find next user that is not the removed bracelet (by braceletId) or not the current userid
+          const next = users.find((u: any) => {
+            if (braceletId && u.bracelet_id && u.bracelet_id === braceletId) return false;
+            if (userid && u.userid && u.userid === userid) return false;
+            return true;
+          });
+          if (next) {
+            navigate(`/admin/management-users-edit?name=${encodeURIComponent(next.name)}`);
+            return;
+          }
+        }
+      } catch (e) {
+        // ignore fetch errors and fallback to list
+        console.warn("Could not fetch next user", e);
+      }
+
       navigate("/admin/management-users");
+    } catch (e: any) {
+      alert("Fout bij het verwijderen uit sessie: " + (e.message || e));
+    }
+  };
+
+  const availableAvatars = [
+    '/images/avatars/avatar-1.jpg',
+    '/images/avatars/avatar-2.jpg',
+    '/images/avatars/avatar-3.jpg',
+    '/images/avatars/avatar-4.jpg',
+    '/images/avatars/avatar-5.jpg',
+    '/images/avatars/avatar-6.jpg',
+    '/images/avatars/avatar-7.jpg',
+    '/images/avatars/avatar-8.jpg',
+    '/images/avatars/avatar-9.jpg',
+  ];
+
+  const openAvatarPicker = () => {
+    if (!userid) {
+      alert('Geen gebruiker geselecteerd om avatar te wijzigen.');
+      return;
+    }
+    setShowAvatarPicker(true);
+  };
+
+  const pickAvatar = async (path: string) => {
+    if (!userid) return;
+    try {
+      // Update on server
+      const res = await fetch(`http://172.30.248.104:8000/users/${userid}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, avatar_path: path }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      // update local state
+      setAvatar(path);
+      setShowAvatarPicker(false);
+    } catch (e: any) {
+      alert('Fout bij updaten avatar: ' + (e.message || e));
     }
   };
 
@@ -45,15 +167,25 @@ export default function ManagementUsersEdit() {
 
       <div className="edit-user-content">
         <div className="avatar-section">
-          <div className="avatar-wrapper">
-            <img 
-              src="/images/avatars/avatar1-EmmaW.jpg" 
-              alt="User Avatar" 
-              className="edit-avatar"
-            />
-            <div className="avatar-edit-icon">
+          <div className="avatar-wrapper-edit">
+            {loading ? (
+              <div className="edit-avatar loading" />
+            ) : (
+              <img
+                src={avatar}
+                alt="User Avatar"
+                className="edit-avatar"
+                onClick={openAvatarPicker}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e: any) => {
+                  if (e.key === "Enter" || e.key === " ") openAvatarPicker();
+                }}
+              />
+            )}
+            <button type="button" className="avatar-edit-icon" onClick={openAvatarPicker} aria-label="Wijzig avatar">
               <Camera size={16} />
-            </div>
+            </button>
           </div>
         </div>
 
@@ -93,7 +225,7 @@ export default function ManagementUsersEdit() {
           </div>
         </div>
 
-        <div className="button-section">
+          <div className="button-section">
           <button onClick={handleDelete} className="delete-button">
             Verwijderen
           </button>
@@ -101,6 +233,36 @@ export default function ManagementUsersEdit() {
             Opslaan
           </button>
         </div>
+
+        {showConfirm && (
+          <div className="confirm-modal" role="dialog" aria-modal="true">
+            <div className="confirm-card">
+              <h4>Speler uit actieve sessie verwijderen?</h4>
+              <p>De speler wordt niet verwijderd uit de database, alleen uit de huidige actieve sessie. Weet je het zeker?</p>
+              <div className="confirm-actions">
+                <button className="confirm-cancel" onClick={() => setShowConfirm(false)}>Annuleren</button>
+                <button className="confirm-ok" onClick={confirmDelete}>Verwijder</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {showAvatarPicker && (
+          <div className="avatar-picker-modal" role="dialog" aria-modal="true">
+            <div className="avatar-picker-card">
+              <h4>Kies een avatar</h4>
+              <div className="avatar-options">
+                {availableAvatars.map((p) => (
+                  <button key={p} type="button" className="avatar-option" onClick={() => pickAvatar(p)}>
+                    <img src={p} alt="avatar optie" />
+                  </button>
+                ))}
+              </div>
+              <div className="avatar-picker-actions">
+                <button className="confirm-cancel" onClick={() => setShowAvatarPicker(false)}>Annuleren</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
