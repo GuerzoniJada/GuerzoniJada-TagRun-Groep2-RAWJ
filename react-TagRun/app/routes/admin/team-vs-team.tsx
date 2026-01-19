@@ -151,7 +151,7 @@ export default function TeamVsTeam() {
         {/* Team Blauw */}
         <div className="team-card blue">
           <div className="team-header">
-            <span className="team-count">{teamBlue.length}/5 <Users size={16} /></span>
+            <span className="team-count">{teamBlue.length}/3 <Users size={16} /></span>
              <h3 className="team-name">Team Blauw</h3>
           </div>
          
@@ -173,7 +173,7 @@ export default function TeamVsTeam() {
                 <span>{player.name}</span>
               </div>
             ))}
-            {teamBlue.length < 5 && (
+            {teamBlue.length < 3 && (
               <div className="add-player" onClick={() => handleAddPlayer('blue')}>
                 <div className="add-player-circle">
                   <Plus size={24} strokeWidth={3} />
@@ -194,7 +194,7 @@ export default function TeamVsTeam() {
         {/* Team Rood */}
         <div className="team-card red">
           <div className="team-header">
-            <span className="team-count">{teamRed.length}/5 <Users size={16} /></span>
+            <span className="team-count">{teamRed.length}/3 <Users size={16} /></span>
             <h3 className="team-name">Team Rood</h3>
           </div>
           
@@ -216,7 +216,7 @@ export default function TeamVsTeam() {
                 <span>{player.name}</span>
               </div>
             ))}
-            {teamRed.length < 5 && (
+            {teamRed.length < 3 && (
               <div className="add-player" onClick={() => handleAddPlayer('red')}>
                 <div className="add-player-circle">
                   <Plus size={24} strokeWidth={3} />

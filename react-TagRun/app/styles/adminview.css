@@ -1,13 +1,31 @@
+.adminview-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.adminview-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+
 .adminview-container{
     padding: 1rem;
-    
+    padding-bottom: 100px;
 }
 
 .section-title{
     font-size: 1.125rem;
     color: var(--secondary-color);
     font-weight: 600;
-    margin-bottom: 0.5rem;
+    margin-bottom: 1rem;
     margin-top: 2rem;
 }
 
@@ -26,4 +44,11 @@
     display: flex;
     justify-content: center;
     margin-bottom: 1rem;
+}
+
+/* Small spinner for bracelets loading */
+.bracelets-error {
+    margin-top: 0.5rem;
+    color: var(--error-color);
+    font-size: 0.9rem;
 }
