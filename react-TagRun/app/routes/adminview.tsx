@@ -3,6 +3,9 @@ import "../styles/adminview.css";
 import BasicNav from "../components/navbars/navbar/BasicNav";
 import BraceletsStatus from "../components/Card/BraceletsStatus/BraceletsStatus";
 import LiveGameCard from "../components/Card/LiveGameCard/LiveGameCard";
+import useSocket from "~/hooks/useSocket";
+import { useEffect, useState, useRef, useCallback } from "react";
+import { useNavigate } from "react-router";
 import { Gamepad, Users, BarChart2, MapPin, Gamepad2 } from 'lucide-react';
 import PlainPlayCard from "~/components/Card/PlainPlayCard/PlainPlayCard";
 
@@ -14,36 +17,155 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function AdminView() {
+  const { socket, isConnected } = useSocket();
+  const navigate = useNavigate();
+  const [braceletsCount, setBraceletsCount] = useState<number>(0);
+  const [checkpointsCount, setCheckpointsCount] = useState<number>(0);
+  const [lastUpdate, setLastUpdate] = useState<string>("—");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isLiveRun, setIsLiveRun] = useState(false);
+  const [liveRunnerName, setLiveRunnerName] = useState<string | null>(null);
+  const [liveRunnerTime, setLiveRunnerTime] = useState<string>("--:--");
+
+  const fetchBracelets = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("http://172.30.248.104:8000/bracelets");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const list = json.bracelets || [];
+      setBraceletsCount(list.length);
+      setLastUpdate(new Date().toLocaleTimeString());
+      setError(null);
+    } catch (e) {
+      console.warn("Failed to fetch bracelets", e);
+      setError("Fout bij ophalen bandjes");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchCheckpoints = useCallback(async () => {
+    try {
+      const res = await fetch('http://172.30.248.104:8000/checkpoints');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const cps = json.checkpoints || [];
+      // count connected/available checkpoints
+      const connected = cps.filter((c: any) => Number(c.available) === 1).length;
+      setCheckpointsCount(connected);
+    } catch (e) {
+      console.warn('Failed to fetch checkpoints', e);
+    }
+  }, []);
+
+  const debounceRef = useRef<number | null>(null);
+  const debouncedFetch = useCallback(() => {
+    if (debounceRef.current) {
+      window.clearTimeout(debounceRef.current);
+    }
+    // debounce 500ms
+    debounceRef.current = window.setTimeout(() => {
+      fetchBracelets();
+      fetchCheckpoints();
+      debounceRef.current = null;
+    }, 500) as unknown as number;
+  }, [fetchBracelets, fetchCheckpoints]);
+
+  useEffect(() => {
+    fetchBracelets();
+    fetchCheckpoints();
+
+    // refresh when relevant socket events arrive (debounced)
+    if (socket) {
+      socket.on('B2F_connect', debouncedFetch);
+      socket.on('sessie_ranking_update', debouncedFetch);
+      socket.on('connect', debouncedFetch);
+
+      // live_runner_update contains runner info { runner, isLive }
+      const handleLive = (data: any) => {
+        debouncedFetch();
+        const runner = data?.runner;
+        setIsLiveRun(Boolean(data?.isLive));
+        if (runner) {
+          setLiveRunnerName(runner.name || null);
+          setLiveRunnerTime(runner.time || "--:--");
+        } else {
+          setLiveRunnerName(null);
+          setLiveRunnerTime("--:--");
+        }
+      };
+
+      socket.on('live_runner_update', handleLive);
+
+      return () => {
+        socket.off('B2F_connect', debouncedFetch);
+        socket.off('sessie_ranking_update', debouncedFetch);
+        socket.off('connect', debouncedFetch);
+        socket.off('live_runner_update', handleLive);
+      };
+    }
+  }, [socket, debouncedFetch]);
+
+  // polling fallback every second for more realtime updates
+  useEffect(() => {
+    const id = setInterval(fetchBracelets, 60000);
+    return () => clearInterval(id);
+  }, [fetchBracelets]);
+
   return (
-    <div>
-      <div className="adminview-container">
+    <div className="adminview-wrapper">
+      <div className="adminview-scroll">
+        <div className="adminview-container">
         <h3 className="adminview-title">Overzicht</h3>
         <div style={{ marginTop: '2rem' }} className="bracelets-status-card">
-          <BraceletsStatus 
-            count={7}
-            lastUpdate="2m geleden"
-            onManage={() => {}}
-            image="/images/Background-pictures/3d-rendering-hand-holding-bracelet.jpg"
-          />
+          <div style={{ position: 'relative' }}>
+            <BraceletsStatus 
+              count={braceletsCount}
+              lastUpdate={loading ? 'Laden...' : lastUpdate}
+              onManage={() => navigate('/admin/management-brace')}
+              image="/images/Background-pictures/3d-rendering-hand-holding-bracelet.jpg"
+            />
+            {loading && <div className="av-spinner" aria-hidden="true" />}
+            {error && <div className="bracelets-error">{error}</div>}
+          </div>
         </div>
         <h5 className="section-title">Live Spel</h5>
         <div className="live-game-section">
           <LiveGameCard 
-            teamScore="Blauw 14 - Rood 12"
-            time="04:30"
+            isLive={isLiveRun}
+            teamScore={isLiveRun ? `Speler: ${liveRunnerName || 'Onbekend'}` : 'Geen live spel'}
+            time={isLiveRun ? liveRunnerTime : '--:--'}
             backgroundImage="/images/Background-pictures/Running-person.jpg"
-            onView={() => {}}
+            onView={() => navigate('/admin/scoreboard')}
           />
         </div>
         <h5 className="section-title">Overzicht</h5>
         <div className="cards-grid">
           <PlainPlayCard to="/admin/games" Icon={<Gamepad2 className="Icon" />} Color="Blue" Name="Spelvarianten" Subtext="6 varianten" />
-          <PlainPlayCard to="/admin/management-users" Icon={<Users className="Icon" />} Color="Green" Name="Beheer" Subtext="8 geconnecteerd" />
-          <PlainPlayCard to="/admin/scoreboard" Icon={<BarChart2 className="Icon" />} Color="Orange" Name="Scorebord" Subtext="Sessie bezig" />
-          <PlainPlayCard to="/admin/checkpoints" Icon={<MapPin className="Icon" />} Color="Yellow" Name="Checkpoints" Subtext="3 gekoppeld" />
+          <PlainPlayCard to="/admin/management-users" Icon={<Users className="Icon" />} Color="Green" Name="Beheer" Subtext={`${braceletsCount} geconnecteerd`} />
+          <PlainPlayCard
+            to="/admin/scoreboard"
+            Icon={<BarChart2 className="Icon" />}
+            Color="Orange"
+            Name="Scorebord"
+            Subtext={
+              isLiveRun ? (
+                <>
+                  <div className="subtext-live">Live update</div>
+                  <div className="subtext-detail">Speler: {liveRunnerName || 'Onbekend'}</div>
+                </>
+              ) : (
+                'Geen live spel'
+              )
+            }
+          />
+          <PlainPlayCard to="/admin/checkpoints" Icon={<MapPin className="Icon" />} Color="Yellow" Name="Checkpoints" Subtext={`${checkpointsCount} gekoppeld`} />
         </div>
+      </div>
+      </div>
       <BasicNav />
-    </div>
     </div>
   );
 }

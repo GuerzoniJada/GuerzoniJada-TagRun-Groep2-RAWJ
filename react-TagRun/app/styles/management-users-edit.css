@@ -114,7 +114,7 @@
   display: flex;
   align-items: center;
   background: #ffffff;
-  border-radius: 8px;
+  border-radius: 1rem;
   padding: 0.75rem 1rem;
   border: 1px solid #e0e0e0;
 }
@@ -157,14 +157,14 @@
   cursor: pointer;
   font-weight: 500;
   border: solid 1px var(--error-color);
-  border-radius: 8px;
+  border-radius: 1rem;
 }
 
 .save-button {
   background: var(--primary-color)  ;
   border: none;
   padding: 1rem;
-  border-radius: 8px;
+  border-radius: 1rem;
   font-size: 1rem;
   color: white;
   cursor: pointer;
@@ -205,7 +205,7 @@
   background: #f0f0f0;
   border: none;
   padding: 0.5rem 0.75rem;
-  border-radius: 8px;
+  border-radius: 1rem;
   cursor: pointer;
 }
 

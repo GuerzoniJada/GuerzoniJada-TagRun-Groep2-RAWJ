@@ -3,8 +3,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 16px;
-  height: 72px;
+  padding: 1rem;
+  height: 4.5rem;
   background-color: var(--white-layer2);
   border-radius: 1rem;
   box-shadow: 0 6px 18px rgba(19,23,28,0.06);
@@ -39,16 +39,16 @@
 .checkpoint-actions{
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
 .status-pill{
   display: inline-block;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
-  font-weight: 600;
+  font-weight: 500;
   font-size: 0.8rem;
-  font-size: .75rem;
+  
 }
 .status-pill.connected{
   background-color: var(--succes-color);
@@ -77,7 +77,5 @@
 }
 
 .action-icon{
-  width: 1rem;
-  height: 1rem;
   color: #111827;
 }

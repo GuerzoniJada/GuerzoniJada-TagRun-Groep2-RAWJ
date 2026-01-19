@@ -43,16 +43,16 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #0b66c3;
+  background: var(--primary-color);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 1.25rem;
+  
 }
 .modal-status{
-  color: #d13b3b;
+  color: var(--error-color);
   font-weight: 700;
   margin-top: 0.5rem;
 }
@@ -101,8 +101,7 @@
 
 
 .page-title{
-  font-size: 1.25rem;
-  font-weight: 700;
+  
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -120,6 +119,7 @@
   align-items: center;
   margin-bottom: 3.813rem;
   position: relative;
+  height: fit-content;
 }
 
 .info-btn{
@@ -131,8 +131,7 @@
   justify-content: center;
   color: var(--primary-color);
   cursor: pointer;
-  width: 4rem;
-  height: 4rem;
+  
   position: relative;
   z-index: 3;
 }

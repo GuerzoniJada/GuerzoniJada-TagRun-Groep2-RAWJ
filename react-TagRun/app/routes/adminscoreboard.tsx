@@ -177,7 +177,8 @@ export default function AdminScoreboard() {
   };
 
   return (
-    <div>
+    <div className="adminscoreboard-wrapper">
+      <div className="adminscoreboard-scroll">
       <h3 className='Title-page'>Scorebord</h3>
 
       <div className="live-section">
@@ -238,7 +239,7 @@ export default function AdminScoreboard() {
           </div>
         )}
       </div>
-
+      </div>
       <BasicNav />
     </div>
   );

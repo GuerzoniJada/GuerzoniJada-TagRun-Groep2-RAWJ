@@ -7,7 +7,7 @@ type PlayCardProps = {
   Icon?: React.ReactNode;
   Color: string;
   Name: string;
-  Subtext: string;
+  Subtext?: React.ReactNode;
   to?: string;
 };
 
@@ -25,7 +25,7 @@ const PlainPlayCard = ({ Icon, Color, Name, Subtext, to }: PlayCardProps) => {
 
       <div className="nav-card-text">
         <h5>{Name}</h5>
-        <p className="subtext-navcard">{Subtext}</p>
+        <div className="subtext-navcard">{Subtext}</div>
       </div>
 
       <div className="edit-card hidden">
