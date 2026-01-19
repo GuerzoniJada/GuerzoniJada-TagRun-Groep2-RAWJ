@@ -137,6 +137,12 @@ class DataRepository:
         return Database.execute_sql(Query, params)
     
     @staticmethod
+    def add_run(starttime, stoptime, userid, parcourid, type_run_id):
+        Query = "INSERT INTO runs (starttime, stoptime, userid, parcourid, type_run_id) VALUES (%s, %s, %s, %s, %s)"
+        params = [starttime, stoptime, userid, parcourid, type_run_id]
+        return Database.execute_sql(Query, params)
+    
+    @staticmethod
     def remove_user(user_id):
         Query = "DELETE FROM users WHERE userid = %s"
         params = [user_id]
