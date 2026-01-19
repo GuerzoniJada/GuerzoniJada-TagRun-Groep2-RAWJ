@@ -14,5 +14,6 @@ export default [
   route("admin/games", "routes/games.tsx"),
   route("admin/management-brace", "routes/management-brace.tsx"),
   route("admin/management-users", "routes/management-users.tsx"),
+  route("admin/management-users-edit", "routes/admin/management-users-edit.tsx"),
   route("admin/tvt", "routes/tvt.tsx"),
 ] satisfies RouteConfig;
