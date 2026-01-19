@@ -2,6 +2,7 @@ import UserHeaderBar from '~/components/header/UserHeaderBar/UserHeaderBar';
 import PersonalCardRun from '~/components/Card/UserProfileRuns/PersonalCardRun/PersonalCardRun';
 import PastRunCard from '~/components/Card/UserProfileRuns/PastCardRun/PastCardRun';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { getAllUserRuns, getLogsByRunId, getBestRun } from '../services/api';
 import '../styles/profile.css';
 
@@ -11,29 +12,44 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bestRun, setBestRun] = useState<any | null>(null);
+  const [currentUser, setCurrentUser] = useState<{ id: number; name: string; email?: string; avatar?: string } | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    async function fetchData() {
-      try {
-        const userId = 1; // TODO: dynamisch maken
-        const [allRuns, best] = await Promise.all([getAllUserRuns(userId), getBestRun(userId)]);
-        setRuns(allRuns);
-        setBestRun(best);
-        // Haal logs op voor elke run
-        const logsPerRun: { [runid: number]: any[] } = {};
-        for (const run of allRuns) {
-          const logs = await getLogsByRunId(userId, run.runid);
-          logsPerRun[run.runid] = logs.sort((a, b) => a.logid - b.logid);
-        }
-        setRunLogs(logsPerRun);
-        setLoading(false);
-      } catch (err: any) {
-        setError(err.message);
-        setLoading(false);
-      }
+    if (typeof window === 'undefined') return;
+    const raw = localStorage.getItem('tagrunUser');
+    if (!raw) {
+      navigate('/');
+      return;
     }
-    fetchData();
-  }, []);
+    try {
+      const user = JSON.parse(raw);
+      console.log('[Profile] Ingelogde user ID:', user.id);
+      setCurrentUser(user);
+      fetchData(user.id);
+    } catch {
+      navigate('/');
+    }
+  }, [navigate]);
+
+  async function fetchData(userId: number) {
+    try {
+      const [allRuns, best] = await Promise.all([getAllUserRuns(userId), getBestRun(userId)]);
+      setRuns(allRuns);
+      setBestRun(best);
+      // Haal logs op voor elke run
+      const logsPerRun: { [runid: number]: any[] } = {};
+      for (const run of allRuns) {
+        const logs = await getLogsByRunId(userId, run.runid);
+        logsPerRun[run.runid] = logs.sort((a, b) => a.logid - b.logid);
+      }
+      setRunLogs(logsPerRun);
+      setLoading(false);
+    } catch (err: any) {
+      setError(err.message);
+      setLoading(false);
+    }
+  }
 
   // Helper: bereken tijden tussen checkpoints
   function berekenTijden(logs: any[]) {
@@ -71,21 +87,39 @@ export default function Profile() {
   const tijdenLaatste = berekenTijden(latestRunLogs);
   const totalTimeLaatste = berekenTotalTime(latestRunLogs);
 
+  const avatarSrc = currentUser?.avatar || '/images/avatars/avatar1-EmmaW.jpg';
+
   return (
     <div className="profile-container">
-      <UserHeaderBar text="Profiel" avatar={<img src="/images/avatars/avatar1-EmmaW.jpg" alt="Avatar1" className="Avatar" />} />
-      <h5 className="Mid-Title">Laatste Prestatie</h5>
-      {loading && <div>Loading...</div>}
-      {error && <div style={{ color: 'red' }}>Fout: {error}</div>}
-      {latestRun && latestRunLogs.length > 0 && <PersonalCardRun Text={latestRunLogs[0].type_run_name ? `Laatste run - ${latestRunLogs[0].type_run_name}` : `Laatste run - ${latestRunLogs[0].name || latestRun.name}`} TotalTime={totalTimeLaatste} Date={latestRunLogs[0].logged_at ? new Date(latestRunLogs[0].logged_at).toLocaleDateString('nl-BE') : '-'} TimeChechpoint1={tijdenLaatste[0]} TimeChechpoint2={tijdenLaatste[1]} TimeChechpoint3={tijdenLaatste[2]} TimeChechpoint4={tijdenLaatste[3]} TimeChechpoint5={tijdenLaatste[4]} />}
-      <h5 className="Mid-Title">Vorige Prestatie</h5>
-      {sortedRuns.slice(1).map((run) => {
-        const logs = runLogs[run.runid] || [];
-        const tijden = berekenTijden(logs);
-        const totalTime = berekenTotalTime(logs);
-        const isBest = bestRun && bestRun.runid === run.runid;
-        return <PastRunCard key={run.runid} Date={logs[0]?.logged_at ? new Date(logs[0].logged_at).toLocaleDateString('nl-BE') : '-'} Time={totalTime} ChecpointAmount={logs.length} Text={logs[0]?.type_run_name ? `Run - ${logs[0].type_run_name}` : `Run - ${logs[0]?.name || run.name}`} TotalTime={totalTime} TimeChechpoint1={tijden[0]} TimeChechpoint2={tijden[1]} TimeChechpoint3={tijden[2]} TimeChechpoint4={tijden[3]} TimeChechpoint5={tijden[4]} bestClassName={isBest ? 'best' : undefined} />;
-      })}
+      <UserHeaderBar text="Profiel" avatar={<img src={avatarSrc} alt="Avatar" className="Avatar" />} />
+
+      {loading && <div style={{ textAlign: 'center', padding: '2rem' }}>Loading...</div>}
+      {error && <div style={{ color: 'red', textAlign: 'center', padding: '2rem' }}>Fout: {error}</div>}
+
+      {!loading && !error && runs.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '3rem 2rem', color: '#666' }}>
+          <p style={{ fontSize: '1.1rem', fontWeight: '500' }}>Nog geen prestaties</p>
+          <p style={{ marginTop: '0.5rem', fontSize: '0.9rem' }}>Start je eerste run om prestaties te zien</p>
+        </div>
+      ) : (
+        <>
+          <h5 className="Mid-Title">Laatste Prestatie</h5>
+          {latestRun && latestRunLogs.length > 0 && <PersonalCardRun Text={latestRunLogs[0].type_run_name ? `Laatste run - ${latestRunLogs[0].type_run_name}` : `Laatste run - ${latestRunLogs[0].name || latestRun.name}`} TotalTime={totalTimeLaatste} Date={latestRunLogs[0].logged_at ? new Date(latestRunLogs[0].logged_at).toLocaleDateString('nl-BE') : '-'} TimeChechpoint1={tijdenLaatste[0]} TimeChechpoint2={tijdenLaatste[1]} TimeChechpoint3={tijdenLaatste[2]} TimeChechpoint4={tijdenLaatste[3]} TimeChechpoint5={tijdenLaatste[4]} />}
+
+          <h5 className="Mid-Title">Vorige Prestatie</h5>
+          {sortedRuns.slice(1).length > 0 ? (
+            sortedRuns.slice(1).map((run) => {
+              const logs = runLogs[run.runid] || [];
+              const tijden = berekenTijden(logs);
+              const totalTime = berekenTotalTime(logs);
+              const isBest = bestRun && bestRun.runid === run.runid;
+              return <PastRunCard key={run.runid} Date={logs[0]?.logged_at ? new Date(logs[0].logged_at).toLocaleDateString('nl-BE') : '-'} Time={totalTime} ChecpointAmount={logs.length} Text={logs[0]?.type_run_name ? `Run - ${logs[0].type_run_name}` : `Run - ${logs[0]?.name || run.name}`} TotalTime={totalTime} TimeChechpoint1={tijden[0]} TimeChechpoint2={tijden[1]} TimeChechpoint3={tijden[2]} TimeChechpoint4={tijden[3]} TimeChechpoint5={tijden[4]} bestClassName={isBest ? 'best' : undefined} />;
+            })
+          ) : (
+            <p style={{ textAlign: 'center', padding: '2rem', color: '#999' }}>Geen vorige prestaties</p>
+          )}
+        </>
+      )}
     </div>
   );
 }
