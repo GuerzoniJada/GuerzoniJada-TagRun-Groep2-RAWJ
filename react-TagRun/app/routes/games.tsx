@@ -24,7 +24,15 @@ export default function Games() {
         <div className="body-container">
           <div className="Play-cards-div">
             <div className="PlayCard1">
-              <PlayCard Icon={<Users />} Color={'BlueRed'} Name="Team vs Team" Subtext="2 teams strijden tegen elkaar" isActive={selected === 'Team vs Team'} onSelect={() => setSelected('Team vs Team')} />
+              <PlayCard
+                Icon={<Users />}
+                Color={'BlueRed'}
+                Name="Team vs Team"
+                Subtext="2 teams strijden tegen elkaar"
+                isActive={selected === 'Team vs Team'}
+                onSelect={() => setSelected('Team vs Team')}
+                onEdit={() => navigate('/admin/team-vs-team')}
+              />
             </div>
             <div className="PlayCard2">
               <PlayCard Icon={<Footprints />} Color={'Orange'} Name="Reverse Run" Subtext="Loop een parkour omgekeerd " isActive={selected === 'Reverse Run'} onSelect={() => setSelected('Reverse Run')} />
