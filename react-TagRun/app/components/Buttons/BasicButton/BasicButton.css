@@ -20,6 +20,18 @@
     cursor: pointer;
 }
 
+/* lighter variant for use where button should be subtle */
+.basic-button.light {
+    background-color: var(--primary-color-fill-lighter);
+    color: var(--primary-color);
+}
+
+/* filled/active variant uses the normal primary color */
+.basic-button.filled {
+    background-color: var(--primary-color);
+    color: white;
+}
+
 .basic-button:disabled {
     background-color: #cccccc;
     cursor: not-allowed;
