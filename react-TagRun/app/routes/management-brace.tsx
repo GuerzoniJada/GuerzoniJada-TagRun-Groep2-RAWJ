@@ -2,7 +2,6 @@ import type { Route } from './+types/management-brace';
 import '../styles/management-brace.css';
 import BasicNav from '../components/navbars/navbar/BasicNav';
 import NavLine from '~/components/navbars/navLine/navLine';
-import ResetButton from '~/components/Buttons/ResetButton/ResetButton';
 import BandCard from '~/components/Card/BandCard/BandCard';
 import { useEffect, useState } from 'react';
 
@@ -56,6 +55,23 @@ export default function ManagementBrace() {
     }
   };
 
+  const resetAllBracelets = async () => {
+    try {
+      const response = await fetch('http://172.30.248.104:8000/bracelets_reset', {
+        method: 'PUT',
+      });
+
+      if (response.ok) {
+        setBracelets([]);
+        setNotification({ id: 'Alle', name: 'Alle gebruikers' });
+      } else {
+        console.error('Failed to reset all bracelets');
+      }
+    } catch (error) {
+      console.error('Error resetting all bracelets:', error);
+    }
+  };
+
   return (
     <div>
       <div className="Scroll-Container">
@@ -63,7 +79,9 @@ export default function ManagementBrace() {
         <NavLine />
         <div className="rest-title-bar">
           <h5 className="Mid-Title">Spelers beheren</h5>
-          <ResetButton />
+          <button className="Reset-Button" onClick={resetAllBracelets}>
+            Reset alles
+          </button>
         </div>
         <div className="bands-container">
           {bracelets.map((bracelet) => (
