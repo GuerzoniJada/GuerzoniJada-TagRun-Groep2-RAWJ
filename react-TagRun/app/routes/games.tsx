@@ -8,12 +8,47 @@ import { useNavigate } from 'react-router';
 import StartButton from '~/components/Buttons/StartButton/StartButton';
 import { Users, Footprints, Dice5, MapPin, Timer, CirclePlus } from 'lucide-react';
 import useSocket from '~/hooks/useSocket';
+import { useRef } from 'react';
+
+
+function CustomSelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    function onDoc(e: MouseEvent) {
+      if (!ref.current) return;
+      if (!(e.target instanceof Node)) return;
+      if (!ref.current.contains(e.target)) setOpen(false);
+    }
+    document.addEventListener("click", onDoc);
+    return () => document.removeEventListener("click", onDoc);
+  }, []);
+
+  return (
+    <div className="custom-select" ref={ref}>
+      <button type="button" className={`custom-select-trigger ${open ? "open" : ""}`} onClick={() => setOpen((v) => !v)}>
+        <span className="custom-select-value">{value}</span>
+      </button>
+      {open && (
+        <ul className="custom-select-list" role="listbox">
+          {options.map((opt, i) => (
+            <li key={i} role="option" className={`custom-select-item ${opt === value ? "selected" : ""}`} onClick={() => { onChange(opt); setOpen(false); }}>
+              {opt}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: 'Games - TagRun' }, { name: 'description', content: 'Admin Games' }];
 }
 
 export default function Games() {
+  const [parkourType, setParkourType] = useState('Er op en er over');
   const [selected, setSelected] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -47,6 +82,11 @@ export default function Games() {
       <div className="scroll-container-games">
         <h3 className="big-text-header">Spelvormen</h3>
         <LiveMatch text={matchMode} subtext={timeLeft} isActive={isMatchLive} onViewClick={() => navigate('/admin/scoreboard')} />
+        <section className="field">
+          <h5 className="mid-text">Kies een parkour</h5>
+          <CustomSelect value={parkourType} onChange={(v) => setParkourType(v)} options={['Er op en er over', 'Loop en keer terug', 'Willekeurig']} />
+        </section>
+
         <h5 className="mid-text">Kies een speltype</h5>
         <div className="body-container">
           <div className="Play-cards-div">
