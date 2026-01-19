@@ -51,7 +51,7 @@
 
 .action-icon{
     color: var(--secondary-color);
-    max-width: 24px;
-    max-height: 24px;
+    width: 1.5rem;
+    height: 1.5rem;
 }
 
