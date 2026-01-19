@@ -20,6 +20,7 @@ export default function AdminView() {
   const { socket, isConnected } = useSocket();
   const navigate = useNavigate();
   const [braceletsCount, setBraceletsCount] = useState<number>(0);
+  const [checkpointsCount, setCheckpointsCount] = useState<number>(0);
   const [lastUpdate, setLastUpdate] = useState<string>("—");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +46,20 @@ export default function AdminView() {
     }
   }, []);
 
+  const fetchCheckpoints = useCallback(async () => {
+    try {
+      const res = await fetch('http://172.30.248.104:8000/checkpoints');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const cps = json.checkpoints || [];
+      // count connected/available checkpoints
+      const connected = cps.filter((c: any) => Number(c.available) === 1).length;
+      setCheckpointsCount(connected);
+    } catch (e) {
+      console.warn('Failed to fetch checkpoints', e);
+    }
+  }, []);
+
   const debounceRef = useRef<number | null>(null);
   const debouncedFetch = useCallback(() => {
     if (debounceRef.current) {
@@ -53,12 +68,14 @@ export default function AdminView() {
     // debounce 500ms
     debounceRef.current = window.setTimeout(() => {
       fetchBracelets();
+      fetchCheckpoints();
       debounceRef.current = null;
     }, 500) as unknown as number;
-  }, [fetchBracelets]);
+  }, [fetchBracelets, fetchCheckpoints]);
 
   useEffect(() => {
     fetchBracelets();
+    fetchCheckpoints();
 
     // refresh when relevant socket events arrive (debounced)
     if (socket) {
@@ -93,7 +110,7 @@ export default function AdminView() {
 
   // polling fallback every second for more realtime updates
   useEffect(() => {
-    const id = setInterval(fetchBracelets, 10000);
+    const id = setInterval(fetchBracelets, 60000);
     return () => clearInterval(id);
   }, [fetchBracelets]);
 
@@ -144,7 +161,7 @@ export default function AdminView() {
               )
             }
           />
-          <PlainPlayCard to="/admin/checkpoints" Icon={<MapPin className="Icon" />} Color="Yellow" Name="Checkpoints" Subtext="3 gekoppeld" />
+          <PlainPlayCard to="/admin/checkpoints" Icon={<MapPin className="Icon" />} Color="Yellow" Name="Checkpoints" Subtext={`${checkpointsCount} gekoppeld`} />
         </div>
       </div>
       </div>
