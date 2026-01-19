@@ -2,7 +2,7 @@ import type { Route } from "./+types/team-vs-team";
 import "../../styles/team-vs-team.css";
 import { ArrowLeft, Shuffle, Plus, Users, Minus } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -19,25 +19,32 @@ interface Player {
 
 export default function TeamVsTeam() {
   const navigate = useNavigate();
-  const [teamBlue, setTeamBlue] = useState<Player[]>([
-    { id: 1, name: "cas", avatar: "/images/avatars/avatar6-TimV.jpg" },
-    { id: 2, name: "Sophie", avatar: "/images/avatars/avatar4-SophieB.jpg" },
-    { id: 3, name: "Triple R.", avatar: "/images/avatars/avatar8-HarryB.jpg" },
-  ]);
-  const [teamRed, setTeamRed] = useState<Player[]>([
-    { id: 4, name: "Emma W.", avatar: "/images/avatars/avatar1-EmmaW.jpg" },
-    { id: 5, name: "Lucas", avatar: "/images/avatars/avatar3-NoahS.jpg" },
-    { id: 6, name: "Sophie", avatar: "/images/avatars/avatar4-SophieB.jpg" },
-    { id: 7, name: "Triple", avatar: "/images/avatars/avatar8-HarryB.jpg" },
-  ]);
+  const [teamBlue, setTeamBlue] = useState<Player[]>([]);
+  const [teamRed, setTeamRed] = useState<Player[]>([]);
+  const [sessionPlayers, setSessionPlayers] = useState<Player[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [timeMinutes, setTimeMinutes] = useState(4);
   const [timeSeconds, setTimeSeconds] = useState(30);
 
   const handleShuffle = () => {
-    // Combine players from both teams
-    const all = [...teamBlue, ...teamRed];
+    // If no players manually assigned yet, distribute sessionPlayers randomly
+    if (teamBlue.length === 0 && teamRed.length === 0 && sessionPlayers.length > 0) {
+      const all = [...sessionPlayers];
+      for (let i = all.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = all[i];
+        all[i] = all[j];
+        all[j] = tmp;
+      }
+      const half = Math.ceil(all.length / 2);
+      setTeamBlue(all.slice(0, half));
+      setTeamRed(all.slice(half));
+      return;
+    }
 
-    // Fisher-Yates shuffle
+    // Otherwise shuffle current team members while preserving sizes
+    const all = [...teamBlue, ...teamRed];
     for (let i = all.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       const tmp = all[i];
@@ -45,13 +52,10 @@ export default function TeamVsTeam() {
       all[j] = tmp;
     }
 
-    // Keep original team sizes
     const blueSize = teamBlue.length;
     const redSize = teamRed.length;
-
     const newBlue = all.slice(0, blueSize);
     const newRed = all.slice(blueSize, blueSize + redSize);
-
     setTeamBlue(newBlue);
     setTeamRed(newRed);
   };
@@ -64,17 +68,38 @@ export default function TeamVsTeam() {
   // Add player modal state
   const [addModal, setAddModal] = useState<{ open: boolean; team: 'blue' | 'red' | null }>({ open: false, team: null });
 
-  // Mock: players currently in the session (show their avatars)
-  const sessionPlayers: Player[] = [
-    { id: 1, name: 'cas', avatar: '/images/avatars/avatar6-TimV.jpg' },
-    { id: 2, name: 'Sophie', avatar: '/images/avatars/avatar4-SophieB.jpg' },
-    { id: 3, name: 'Triple R.', avatar: '/images/avatars/avatar8-HarryB.jpg' },
-    { id: 4, name: 'Emma W.', avatar: '/images/avatars/avatar1-EmmaW.jpg' },
-    { id: 5, name: 'Lucas', avatar: '/images/avatars/avatar3-NoahS.jpg' },
-    { id: 6, name: 'John', avatar: '/images/avatars/avatar5-JohnDoe.jpg' },
-    { id: 7, name: 'Jordy', avatar: '/images/avatars/avatar7-JordyB.jpg' },
-    { id: 8, name: 'Jude', avatar: '/images/avatars/avatar9-JudeE(1).jpg' },
-  ];
+  
+  // Fetch active users and populate sessionPlayers + initial teams
+  useEffect(() => {
+    const fetchActive = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch("http://172.30.248.104:8000/active_users");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const users = (json.active_users || []).map((u: any) => ({
+          id: u.userid,
+          name: u.name || `User ${u.userid}`,
+          avatar: u.avatar_path || "/images/avatars/avatar1-EmmaW.jpg",
+        }));
+        setSessionPlayers(users);
+
+        // initialize teams if empty: split users evenly
+        if (users.length > 0 && teamBlue.length === 0 && teamRed.length === 0) {
+          const half = Math.ceil(users.length / 2);
+          setTeamBlue(users.slice(0, half));
+          setTeamRed(users.slice(half, half + (users.length - half)));
+        }
+      } catch (e: any) {
+        setError(e.message || "Fout bij ophalen actieve gebruikers");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchActive();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const closeAddModal = () => {
     setAddModal({ open: false, team: null });
