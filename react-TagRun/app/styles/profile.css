@@ -5,4 +5,5 @@ html, body {
 .Mid-Title{
     margin-left: 1.5rem;
     margin-right: 1.5rem;
+    color: var(--secondary-color);
 }

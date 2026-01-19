@@ -4,6 +4,7 @@ import type { Route } from './+types/root';
 import './app.css';
 
 // Voeg fonts of extra styles toe via <Links> als dat nodig is
+
 export const links: Route.LinksFunction = () => [
   // app.css blijft geladen
   { rel: 'stylesheet', href: '/app/app.css' },

@@ -1,3 +1,59 @@
+// Haal de beste run op van een user
+export async function getBestRun(userId: number): Promise<any | null> {
+  let lastError: Error | null = null;
+  for (const baseUrl of API_URLS) {
+    try {
+      const response = await fetch(`${baseUrl}/users/${userId}/best_run`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      return data.best_run || null;
+    } catch (error) {
+      lastError = error as Error;
+    }
+  }
+  throw new Error(`Kon beste run niet ophalen. Laatste fout: ${lastError?.message}`);
+}
+// Haal alle runs op van een user
+export async function getAllUserRuns(userId: number): Promise<any[]> {
+  let lastError: Error | null = null;
+  for (const baseUrl of API_URLS) {
+    try {
+      const response = await fetch(`${baseUrl}/users/${userId}/runs`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      return data.user_runs || [];
+    } catch (error) {
+      lastError = error as Error;
+    }
+  }
+  throw new Error(`Kon geen runs ophalen. Laatste fout: ${lastError?.message}`);
+}
+
+// Haal logs op van een specifieke run (correcte URL)
+export async function getLogsByRunId(userId: number, runId: number): Promise<any[]> {
+  let lastError: Error | null = null;
+  for (const baseUrl of API_URLS) {
+    try {
+      const response = await fetch(`${baseUrl}/logs/${userId}/runs/${runId}`);
+      if (response.status === 404) {
+        return [];
+      }
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      return data.logs || [];
+    } catch (error) {
+      lastError = error as Error;
+    }
+  }
+  throw new Error(`Kon geen logs ophalen. Laatste fout: ${lastError?.message}`);
+}
+
 // API Service voor communicatie met de backend
 
 // TypeScript types
@@ -15,7 +71,7 @@ export interface UserResponse {
 const API_URLS = [
   // 'http://localhost:8000',
   // 'http://172.30.11.35:8000'
-  'http://172.30.248.104:8000'
+  'http://172.30.248.104:8000' 
 
 ];
 
