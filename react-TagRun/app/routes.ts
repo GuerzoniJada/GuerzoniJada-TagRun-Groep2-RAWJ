@@ -11,8 +11,11 @@ export default [
   route("admin/checkpoints", "routes/checkpoints.tsx"),
   route("admin/login", "routes/admin/login.tsx"),
   route("admin/custom", "routes/custom.tsx"),
+  route("admin/custom-edit", "routes/admin/custom-edit.tsx"),
+  route("admin/team-vs-team", "routes/admin/team-vs-team.tsx"),
   route("admin/games", "routes/games.tsx"),
   route("admin/management-brace", "routes/management-brace.tsx"),
   route("admin/management-users", "routes/management-users.tsx"),
+  route("admin/management-users-edit", "routes/admin/management-users-edit.tsx"),
   route("admin/tvt", "routes/tvt.tsx"),
 ] satisfies RouteConfig;

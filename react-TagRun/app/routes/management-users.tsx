@@ -4,6 +4,16 @@ import BasicNav from "../components/navbars/navbar/BasicNav";
 import NavLine from "~/components/navbars/navLine/navLine";
 import ResetButton from "~/components/Buttons/ResetButton/ResetButton";
 import BaseCard from "~/components/Card/UserCard/UserCard";
+import { useEffect, useState } from "react";
+
+type ActiveUser = {
+  userid: number;
+  email: string;
+  sign_up_date: string;
+  bracelet_id: string;
+  name: string;
+  avatar_path: string;
+};
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -13,9 +23,31 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function ManagementUsers() {
+  const [users, setUsers] = useState<ActiveUser[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchUsers = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch("http://172.30.248.104:8000/active_users");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        setUsers(json.active_users || []);
+      } catch (e: any) {
+        setError(e.message || "Failed to fetch users");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchUsers();
+  }, []);
+
   return (
     <div>
-      <div className="scroll-container">
+      <div className="Scroll-container">
         <h3 className="title-page">Beheer</h3>
         <NavLine />
         <div className="rest-title-bar">
@@ -23,14 +55,17 @@ export default function ManagementUsers() {
           <ResetButton />
         </div>
         <div className="users-container">
-          <BaseCard Name="Jordy B" Band="1" IconAvatar={<img src="../images/avatars/avatar7-JordyB.jpg" alt="User" className="Avatar" />} />
-          <BaseCard Name="Tim V" Band="2" IconAvatar={<img src="../images/avatars/avatar6-TimV.jpg" alt="User" className="Avatar" />} />
-          <BaseCard Name="Emma W" Band="3" IconAvatar={<img src="../images/avatars/avatar1-EmmaW.jpg" alt="User" className="Avatar" />} />
-          <BaseCard Name="Sophie B" Band="4" IconAvatar={<img src="../images/avatars/avatar4-SophieB.jpg" alt="User" className="Avatar" />} />
-          <BaseCard Name="Jan K" Band="5" IconAvatar={<img src="../images/avatars/avatar2-JanK.jpg" alt="User" className="Avatar" />} />
-          <BaseCard Name="Noah S" Band="6" IconAvatar={<img src="../images/avatars/avatar3-NoahS.jpg" alt="User" className="Avatar" />} />
-          <BaseCard Name="Jude E" Band="7" IconAvatar={<img src="../images/avatars/avatar9-JudeE(1).jpg" alt="User" className="Avatar" />} />
-          <BaseCard Name="Harry B" Band="8" IconAvatar={<img src="../images/avatars/avatar8-HarryB.jpg" alt="User" className="Avatar" />} />
+          {loading && <p>Loading users…</p>}
+          {error && <p className="error">{error}</p>}
+          {!loading && !error && users.length === 0 && <p>Geen actieve gebruikers gevonden.</p>}
+          {!loading && !error && users.map((u) => (
+            <BaseCard
+              key={u.userid}
+              Name={u.name}
+              Band={String(u.bracelet_id)}
+              IconAvatar={<img src={u.avatar_path} alt={u.name} className="Avatar" />}
+            />
+          ))}
         </div>
       </div>
       <BasicNav />

@@ -18,7 +18,7 @@ export default function AdminView() {
     <div>
       <div className="adminview-container">
         <h3 className="adminview-title">Overzicht</h3>
-        <div style={{ marginTop: '1.25rem' }} className="bracelets-status-card">
+        <div style={{ marginTop: '2rem' }} className="bracelets-status-card">
           <BraceletsStatus 
             count={7}
             lastUpdate="2m geleden"

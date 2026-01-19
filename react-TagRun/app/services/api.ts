@@ -1,3 +1,59 @@
+// Haal de beste run op van een user
+export async function getBestRun(userId: number): Promise<any | null> {
+  let lastError: Error | null = null;
+  for (const baseUrl of API_URLS) {
+    try {
+      const response = await fetch(`${baseUrl}/users/${userId}/best_run`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      return data.best_run || null;
+    } catch (error) {
+      lastError = error as Error;
+    }
+  }
+  throw new Error(`Kon beste run niet ophalen. Laatste fout: ${lastError?.message}`);
+}
+// Haal alle runs op van een user
+export async function getAllUserRuns(userId: number): Promise<any[]> {
+  let lastError: Error | null = null;
+  for (const baseUrl of API_URLS) {
+    try {
+      const response = await fetch(`${baseUrl}/users/${userId}/runs`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      return data.user_runs || [];
+    } catch (error) {
+      lastError = error as Error;
+    }
+  }
+  throw new Error(`Kon geen runs ophalen. Laatste fout: ${lastError?.message}`);
+}
+
+// Haal logs op van een specifieke run (correcte URL)
+export async function getLogsByRunId(userId: number, runId: number): Promise<any[]> {
+  let lastError: Error | null = null;
+  for (const baseUrl of API_URLS) {
+    try {
+      const response = await fetch(`${baseUrl}/logs/${userId}/runs/${runId}`);
+      if (response.status === 404) {
+        return [];
+      }
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      return data.logs || [];
+    } catch (error) {
+      lastError = error as Error;
+    }
+  }
+  throw new Error(`Kon geen logs ophalen. Laatste fout: ${lastError?.message}`);
+}
+
 // API Service voor communicatie met de backend
 
 // TypeScript types
@@ -15,9 +71,26 @@ export interface UserResponse {
 const API_URLS = [
   // 'http://localhost:8000',
   // 'http://172.30.11.35:8000'
-  'http://172.30.248.104:8000'
+  'http://172.30.248.104:8000' 
 
 ];
+
+const AVATAR_BASE_PATH = '/images/avatars';
+const AVATAR_FILES = [
+  'avatar-13-MarieK.jpg', 'avatar-14.jpg', 'avatar-15.jpg', 'avatar-16.jpg',
+  'avatar-18.jpg', 'avatar-19.jpg', 'avatar-20.jpg', 'avatar-21.jpg',
+  'avatar-22.jpg', 'avatar-23.jpg', 'avatar-24.jpg', 'avatar-25.jpg',
+  'avatar-26.jpg', 'avatar-27.jpg', 'avatar-28.jpg', 'avatar-29.jpg',
+  'avatar-30.jpg', 'avatar1-EmmaW.jpg', 'avatar11-LucG.jpg', 'avatar12-Dog.jpg',
+  'avatar2-JanK.jpg', 'avatar3-NoahS.jpg', 'avatar4-SophieB.jpg',
+  'avatar5-JohnDoe.jpg', 'avatar6-TimV.jpg', 'avatar7-JordyB.jpg',
+  'avatar8-HarryB.jpg', 'avatar9-JudeE(1).jpg',
+];
+
+export function pickRandomAvatarPath(): string {
+  const randomFile = AVATAR_FILES[Math.floor(Math.random() * AVATAR_FILES.length)];
+  return `${AVATAR_BASE_PATH}/${randomFile}`;
+}
 
 /**
  * Maakt een nieuwe user aan in de database
@@ -27,11 +100,11 @@ const API_URLS = [
  * @param email - Email van de gebruiker
  * @returns Promise met de nieuwe user ID
  */
-export async function createUser(name: string, email: string): Promise<number> {
+export async function createUser(name: string, email: string, avatarPath?: string): Promise<number> {
   const userData: User = {
-    email: email,
-    name: name,
-    avatar_path: null // voorlopig null, later kunnen we avatars toevoegen
+    email,
+    name,
+    avatar_path: avatarPath ?? pickRandomAvatarPath(),
   };
 
   let lastError: Error | null = null;
@@ -66,4 +139,41 @@ export async function createUser(name: string, email: string): Promise<number> {
 
   // Als alle URLs gefaald hebben
   throw new Error(`Kon geen verbinding maken met de backend. Laatste fout: ${lastError?.message}`);
+}
+
+// Haal alle users op
+export async function getAllUsers(): Promise<any[]> {
+  let lastError: Error | null = null;
+  for (const baseUrl of API_URLS) {
+    try {
+      console.log(`[API] Proberen gebruikers op te halen van ${baseUrl}/users`);
+      const response = await fetch(`${baseUrl}/users`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      console.log(`[API] ${data.users?.length || 0} gebruikers opgehaald`);
+      return data.users || [];
+    } catch (error) {
+      lastError = error as Error;
+    }
+  }
+  throw new Error(`Kon gebruikers niet ophalen. Laatste fout: ${lastError?.message}`);
+}
+
+// Zoek user op basis van email
+export async function findUserByEmail(email: string): Promise<any | null> {
+  try {
+    const users = await getAllUsers();
+    const user = users.find((u: any) => u.email.toLowerCase() === email.toLowerCase());
+    if (user) {
+      console.log(`[API] User gevonden met email ${email}:`, user);
+    } else {
+      console.log(`[API] Geen user gevonden met email ${email}`);
+    }
+    return user || null;
+  } catch (error) {
+    console.error('[API] Fout bij zoeken user:', error);
+    return null;
+  }
 }

@@ -1,5 +1,6 @@
-.adminview-container {
+.adminview-container{
     padding: 1rem;
+    
 }
 
 .section-title{
@@ -7,6 +8,7 @@
     color: var(--secondary-color);
     font-weight: 600;
     margin-bottom: 0.5rem;
+    margin-top: 2rem;
 }
 
 .cards-grid{

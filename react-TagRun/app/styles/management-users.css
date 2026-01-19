@@ -4,14 +4,13 @@
 
 }
 
-.scroll-container{
+.Scroll-container{
     overflow-y: auto;
-    height: calc(100vh - 7.125rem);
-}
-
-.scroll-container{
+    height: calc(100vh - 5.125rem);
     padding: 1rem;
 }
+
+
 
 .rest-title-bar{
     display: flex;
@@ -23,5 +22,5 @@
 .users-container{
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    
 }
