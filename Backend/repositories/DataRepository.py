@@ -53,6 +53,11 @@ class DataRepository:
         return Database.get_one_row(Query, params)
     
     @staticmethod
+    def get_users():
+        Query = "SELECT * FROM users"
+        return Database.get_rows(Query)
+    
+    @staticmethod
     def get_runs_by_date(date):
         Query = "SELECT * FROM runs WHERE DATE(date) = %s"
         params = [date]
