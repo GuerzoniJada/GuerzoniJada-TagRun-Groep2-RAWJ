@@ -6,7 +6,8 @@
 
 .Scroll-container{
     overflow-y: auto;
-    height: calc(100vh - 7.125rem);
+    height: calc(100vh - 5.125rem);
+    padding: 1rem;
 }
 
 

@@ -3,7 +3,7 @@
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    padding: 1rem 1.5rem;
+    padding: 1.5rem 1.5rem;
     box-sizing: border-box;
 }
 
@@ -27,8 +27,8 @@
 }
 
 .header-bar-container .Avatar {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 3rem;
+    height: 3rem;
     border-radius: 50%;
     padding: 0.125rem;
     border-width: 0.125rem;
