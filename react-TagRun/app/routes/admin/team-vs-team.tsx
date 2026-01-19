@@ -26,6 +26,8 @@ export default function TeamVsTeam() {
   const [error, setError] = useState<string | null>(null);
   const [timeMinutes, setTimeMinutes] = useState(4);
   const [timeSeconds, setTimeSeconds] = useState(30);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const [showSavedModal, setShowSavedModal] = useState(false);
 
   const handleShuffle = () => {
     // If no players manually assigned yet, distribute sessionPlayers randomly
@@ -126,9 +128,42 @@ export default function TeamVsTeam() {
     else setTeamRed((prev) => prev.filter((p) => p.id !== id));
   };
 
-  const handleSave = () => {
-    console.log("Save Team vs Team configuration");
-    navigate(-1);
+  const handleSave = async () => {
+    setLoading(true);
+    setSaveStatus(null);
+    try {
+      // Build payload matching requested format: team names as bracketed string
+      const team1Names = `[${teamBlue.map((p) => p.name).join(', ')}]`;
+      const team2Names = `[${teamRed.map((p) => p.name).join(', ')}]`;
+      const payload = {
+        team_1: team1Names,
+        team_2: team2Names,
+        parcour_id: 1,
+      };
+
+      const res = await fetch('http://172.30.248.104:8000/game/teams', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`HTTP ${res.status} - ${text}`);
+      }
+
+      setSaveStatus('Opgeslagen');
+      setShowSavedModal(true);
+      // show modal briefly then navigate back
+      setTimeout(() => {
+        setShowSavedModal(false);
+        navigate(-1);
+      }, 1200);
+    } catch (e: any) {
+      setSaveStatus(`Fout bij opslaan: ${e.message || e}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -250,19 +285,34 @@ export default function TeamVsTeam() {
               </div>
 
               <div className="modal-actions">
-                <button className="save-button-tvt" style={{ background: '#cccccc', color: '#111' }} onClick={closeAddModal}>
+                <button className="save-button-tvt secondary" onClick={closeAddModal}>
                   Sluiten
                 </button>
               </div>
             </div>
           </div>
         )}
+        {/* Success modal */}
+        {showSavedModal && (
+          <div className="save-modal" role="dialog" aria-modal="true" onClick={() => { setShowSavedModal(false); navigate(-1); }}>
+            <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
+              <div className="save-modal-icon">✓</div>
+              <h4>Opgeslagen</h4>
+              <p>Teams succesvol opgeslagen</p>
+              <button className="save-modal-close" onClick={() => { setShowSavedModal(false); navigate(-1); }}>Sluiten</button>
+            </div>
+          </div>
+        )}
       </main>
 
       <div className="tvt-save-bar">
-        <button className="save-button-tvt" onClick={handleSave}>
-          <h4 className="save-button-text">Opslaan</h4>
-        </button>
+        <div className="tvt-save-actions">
+          <div className="tvt-spacer" />
+          <button className="save-button-tvt" onClick={handleSave} disabled={loading}>
+            <h4 className="save-button-text">{loading ? 'Bezig...' : 'Opslaan'}</h4>
+          </button>
+        </div>
+        {saveStatus && <div className={saveStatus.startsWith('Fout') ? 'save-status error' : 'save-status ok'}>{saveStatus}</div>}
       </div>
     </div>
   );
