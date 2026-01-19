@@ -101,8 +101,10 @@ button{
 }
 
 
-.check-icon,
+.check-icon {
+	pointer-events: none;
+}
 .edit-card,
 .edit-card-icon {
-  pointer-events: none;
+	pointer-events: auto;
 }

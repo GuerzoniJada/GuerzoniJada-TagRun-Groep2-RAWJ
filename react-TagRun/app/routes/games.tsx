@@ -4,6 +4,7 @@ import BasicNav from '../components/navbars/navbar/BasicNav';
 import LiveMatch from '~/components/Card/LiveMatch/LiveMatch';
 import PlayCard from '~/components/Card/PlayCard/PlayCard';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import StartButton from '~/components/Buttons/StartButton/StartButton';
 import { Users, Footprints, Dice5, MapPin, Timer, CirclePlus } from 'lucide-react';
 
@@ -13,6 +14,7 @@ export function meta({}: Route.MetaArgs) {
 
 export default function Games() {
   const [selected, setSelected] = useState<string | null>(null);
+  const navigate = useNavigate();
   return (
     <div>
       <div className="scroll-container">
@@ -37,7 +39,15 @@ export default function Games() {
               <PlayCard Icon={<Timer />} Color={'Pink'} Name="Time Trial" Subtext="Verbeter je persoonlijke record" isActive={selected === 'Time Trial'} onSelect={() => setSelected('Time Trial')} />
             </div>
             <div className="PlayCard6">
-              <PlayCard Icon={<CirclePlus />} Color={'Grey'} Name="Custom parkour" Subtext="Pas de volgorde aan en kies je eigen naam." isActive={selected === 'Custom parkour'} onSelect={() => setSelected('Custom parkour')} />
+              <PlayCard
+                Icon={<CirclePlus />}
+                Color={'Grey'}
+                Name="Custom parkour"
+                Subtext="Pas de volgorde aan en kies je eigen naam."
+                isActive={selected === 'Custom parkour'}
+                onSelect={() => setSelected('Custom parkour')}
+                onEdit={() => navigate('/admin/custom-edit')}
+              />
             </div>
           </div>
         </div>
