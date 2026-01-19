@@ -1,6 +1,6 @@
 .scroll-container-games{
     overflow-y: auto;
-    height: calc(100vh - 7.0625rem);
+    height: calc(100vh - 6.0625rem);
     padding: 1rem;
     
 }
