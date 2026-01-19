@@ -8,7 +8,7 @@
   background-color: var(--white-layer2);
   border-radius: 1rem;
   box-shadow: 0 6px 18px rgba(19,23,28,0.06);
-  border-left: 6px solid var(--primary-color);
+  border-left: 4px solid var(--primary-color);
 }
 
 .checkpoint-content{

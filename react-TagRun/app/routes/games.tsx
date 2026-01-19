@@ -17,7 +17,7 @@ export default function Games() {
   const navigate = useNavigate();
   return (
     <div>
-      <div className="scroll-container">
+      <div className="scroll-container-games">
         <h3 className="big-text-header">Spelvormen</h3>
         <LiveMatch text={'Team vs Team'} subtext={'04:30'} />
         <h5 className="mid-text">Kies een speltype</h5>

@@ -131,13 +131,13 @@
   justify-content: center;
   color: var(--primary-color);
   cursor: pointer;
-  width: 2rem;
-  height: 2rem;
+  width: 4rem;
+  height: 4rem;
   position: relative;
   z-index: 3;
 }
 
 .info-btn svg{
-  width: 1.375rem;
-  height: 1.375rem;
+  width: 2rem;
+  height: 2rem;
 }
