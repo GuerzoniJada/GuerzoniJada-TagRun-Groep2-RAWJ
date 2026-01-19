@@ -1,39 +1,87 @@
-import type { Route } from "./+types/management-brace";
-import "../styles/management-brace.css";
-import BasicNav from "../components/navbars/navbar/BasicNav";
+import type { Route } from './+types/management-brace';
+import '../styles/management-brace.css';
+import BasicNav from '../components/navbars/navbar/BasicNav';
 import NavLine from '~/components/navbars/navLine/navLine';
 import ResetButton from '~/components/Buttons/ResetButton/ResetButton';
-import BandCard from "~/components/Card/BandCard/BandCard";
+import BandCard from '~/components/Card/BandCard/BandCard';
+import { useEffect, useState } from 'react';
+
+type Bracelet = { bracelet_id: string; name: string };
 
 export function meta({}: Route.MetaArgs) {
-  return [
-    { title: "Management Brace - TagRun" },
-    { name: "description", content: "Admin Management Brace" },
-  ];
+  return [{ title: 'Management Brace - TagRun' }, { name: 'description', content: 'Admin Management Brace' }];
 }
 
 export default function ManagementBrace() {
+  const [bracelets, setBracelets] = useState<Bracelet[]>([]);
+  const [notification, setNotification] = useState<{ id: string; name: string } | null>(null);
+
+  useEffect(() => {
+    const fetchBracelets = async () => {
+      try {
+        const response = await fetch('http://172.30.248.104:8000/bracelets');
+        const data = await response.json();
+        setBracelets(data.bracelets);
+      } catch (error) {
+        console.error('Error fetching bracelets:', error);
+      }
+    };
+
+    fetchBracelets();
+  }, []);
+
+  useEffect(() => {
+    if (notification) {
+      const timer = setTimeout(() => {
+        setNotification(null);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [notification]);
+
+  const removeBracelet = async (id: string, name: string) => {
+    try {
+      const response = await fetch(`http://172.30.248.104:8000/bracelets/${id}`, {
+        method: 'PUT',
+      });
+
+      if (response.ok) {
+        setBracelets((prev) => prev.filter((bracelet) => bracelet.bracelet_id !== id));
+        setNotification({ id, name });
+      } else {
+        console.error('Failed to remove bracelet from database');
+      }
+    } catch (error) {
+      console.error('Error removing bracelet:', error);
+    }
+  };
+
   return (
     <div>
-      <div className="Scroll-container">
-      <h3 className="title-page">Beheer</h3>
-      <NavLine />
-      <div className="rest-title-bar">
-        <h5 className="Mid-Title">Spelers beheren</h5>
-        <ResetButton />
-      </div>
-      <div className="bands-container">
-        <BandCard BandjeID="1" User="Jordy B" />
-        <BandCard BandjeID="2" User="Tim V" />
-        <BandCard BandjeID="3" User="Emma W" />
-        <BandCard BandjeID="4" User="Sophie B" />
-        <BandCard BandjeID="5" User="Jan K" />
-        <BandCard BandjeID="6" User="Noah S" />
-        <BandCard BandjeID="7" User="Jude E" />
-        <BandCard BandjeID="8" User="Harry B" />
-      </div>
+      <div className="Scroll-Container">
+        <h3 className="title-page">Beheer</h3>
+        <NavLine />
+        <div className="rest-title-bar">
+          <h5 className="Mid-Title">Spelers beheren</h5>
+          <ResetButton />
+        </div>
+        <div className="bands-container">
+          {bracelets.map((bracelet) => (
+            <BandCard key={bracelet.bracelet_id} BandjeID={bracelet.bracelet_id} User={bracelet.name} onDelete={() => removeBracelet(bracelet.bracelet_id, bracelet.name)} />
+          ))}
+        </div>
       </div>
       <BasicNav />
+
+      {notification && (
+        <div className="notification-banner">
+          <strong>Bandje verwijderd</strong>
+          <div className="notification-banner-content">
+            <div>Bandje ID: {notification.id}</div>
+            <div>Gebruiker: {notification.name}</div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
