@@ -195,13 +195,15 @@ export default function Scoreboard() {
   const headerAvatar = currentUser?.avatar || '/images/avatars/avatar7-JordyB.jpg';
 
   return (
-    <div className="scoreboard-container">
-      <UserHeaderBar text="Scorebord" onBackClick={() => navigate('/')} onAvatarClick={() => navigate('/profile')} avatar={<img src={headerAvatar} alt="User" className="Avatar" />} />
-
-      <div className="live-section">
+    <div className="scoreboard-wrapper">
+      <div className="scoreboard-header-fixed">
+        <UserHeaderBar text="Scorebord" onBackClick={() => navigate('/')} onAvatarClick={() => navigate('/profile')} avatar={<img src={headerAvatar} alt="User" className="Avatar" />} />
+      </div>
+      <div className="scoreboard-scroll">
+        <div className="live-section">
         <div className="live-section-header">
           <h3 className="section-title">Aan het spelen</h3>
-          <LiveIndicationCard />
+          <LiveIndicationCard isLive={isLive} />
         </div>
         {isLive && liveRunner ? (
           <LiverunCard name={liveRunner.name} time={liveRunner.time} checkpoints={liveRunner.checkpoints} avatar={<img src={liveRunner.avatar} alt={liveRunner.name} className="Avatar" />} />
@@ -255,6 +257,7 @@ export default function Scoreboard() {
             )}
           </div>
         )}
+      </div>
       </div>
     </div>
   );
