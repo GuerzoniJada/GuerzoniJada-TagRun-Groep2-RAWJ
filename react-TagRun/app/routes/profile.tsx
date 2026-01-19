@@ -23,7 +23,7 @@ export default function Profile() {
         const logsPerRun: { [runid: number]: any[] } = {};
         for (const run of allRuns) {
           const logs = await getLogsByRunId(userId, run.runid);
-          logsPerRun[run.runid] = logs.sort((a, b) => a.checkpointid - b.checkpointid);
+          logsPerRun[run.runid] = logs.sort((a, b) => a.logid - b.logid);
         }
         setRunLogs(logsPerRun);
         setLoading(false);
