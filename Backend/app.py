@@ -27,6 +27,7 @@ async def ws_connect(websocket: WebSocket):
     active_connections.append(websocket)
 
 async def ws_disconnect(websocket: WebSocket):
+    print("Disconnecting websocket ", websocket.client_ip)
     active_connections.remove(websocket)
     
 async def ws_broadcast(message: str):
@@ -401,10 +402,15 @@ async def handle_rfid(data: dict):
 async def handle_confirm(data: dict):
     ip = data.get("ip")
     device = data.get("device")
-    DataRepository.update_checkpoints(ip, device)
+    DataRepository.update_checkpoints(ip, 1, device)
     print(f"Checkpoint {device} updated with IP {ip}")
     return
     
+async def handle_disconnect(data: dict):
+    device = data.get("device")
+    DataRepository.update_checkpoints("", 0, device)
+    print(f"Checkpoint {device} set to unavailable")
+    return
  
  
 # Socket.IO Handlers

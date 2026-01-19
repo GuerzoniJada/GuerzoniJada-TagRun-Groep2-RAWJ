@@ -113,9 +113,9 @@ class DataRepository:
         return Database.execute_sql(Query, params)
     
     @staticmethod
-    def update_checkpoints(checkpoint_ip, checkpoint_name):
-        Query = "UPDATE checkpoints SET checkpoint_ip = %s WHERE checkpoint_name = %s"
-        params = [checkpoint_ip, checkpoint_name]
+    def update_checkpoints(checkpoint_ip, available, checkpoint_name):
+        Query = "UPDATE checkpoints SET checkpoint_ip = %s, available = %s WHERE checkpoint_name = %s"
+        params = [checkpoint_ip, available, checkpoint_name]
         return Database.execute_sql(Query, params)
 
     @staticmethod
