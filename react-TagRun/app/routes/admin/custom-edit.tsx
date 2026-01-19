@@ -1,6 +1,6 @@
 import type { Route } from "./+types/custom-edit";
 import "../../styles/custom-edit.css";
-import { ArrowLeft, Trash2, Plus, Minus, List } from "lucide-react";
+import { ChevronLeft, Trash2, Plus, Minus, List } from 'lucide-react';
 import { useNavigate } from "react-router";
 import BasicButton from "~/components/Buttons/BasicButton/BasicButton";
 import { useState, useRef, useEffect } from "react";
@@ -151,22 +151,18 @@ export default function CustomEdit() {
     <div className="custom-page">
       <header className="custom-header">
         <button className="back" onClick={() => navigate(-1)} aria-label="Terug">
-          <ArrowLeft size={22} />
+          <ChevronLeft className="arrow-back-left" />
         </button>
-        <h2>Custom</h2>
+        <h3>Custom</h3>
         <button className="back-displaynone" onClick={() => navigate(-1)} aria-label="Terug">
-          <ArrowLeft size={22} />
+          <ChevronLeft className="arrow-back-left" />
         </button>
       </header>
 
       <main className="custom-content">
         <section className="field">
           <h3 className="section-title">Kies een parkour</h3>
-          <CustomSelect
-            value={parkourType}
-            onChange={(v) => setParkourType(v)}
-            options={["Er op en er over", "Loop en keer terug", "Willekeurig"]}
-          />
+          <CustomSelect value={parkourType} onChange={(v) => setParkourType(v)} options={['Er op en er over', 'Loop en keer terug', 'Willekeurig']} />
         </section>
 
         <section className="checkpoints">
@@ -175,18 +171,7 @@ export default function CustomEdit() {
 
           <ul className="checkpoint-list">
             {checkpoints.map((cp, i) => (
-              <li
-                key={i}
-                className="checkpoint-item"
-                draggable
-                onDragStart={(e) => handleDragStart(e, i)}
-                onDragOver={(e) => handleDragOver(e)}
-                onDrop={(e) => handleDrop(e, i)}
-                onDragEnd={(e) => handleDragEnd(e)}
-                onTouchStart={(e) => handleTouchStart(e, i)}
-                onTouchMove={(e) => handleTouchMove(e)}
-                onTouchEnd={(e) => handleTouchEnd(e)}
-              >
+              <li key={i} className="checkpoint-item" draggable onDragStart={(e) => handleDragStart(e, i)} onDragOver={(e) => handleDragOver(e)} onDrop={(e) => handleDrop(e, i)} onDragEnd={(e) => handleDragEnd(e)} onTouchStart={(e) => handleTouchStart(e, i)} onTouchMove={(e) => handleTouchMove(e)} onTouchEnd={(e) => handleTouchEnd(e)}>
                 <div className="drag-handle" aria-hidden>
                   <List size={16} />
                 </div>
@@ -211,18 +196,26 @@ export default function CustomEdit() {
             <div className="setting-card">
               <label className="small-label">Max spelers</label>
               <div className="counter">
-                <button onClick={() => setMaxPlayers((v) => Math.max(1, v - 1))} className="counter-btn"><Minus /></button>
+                <button onClick={() => setMaxPlayers((v) => Math.max(1, v - 1))} className="counter-btn">
+                  <Minus />
+                </button>
                 <div className="counter-value">{maxPlayers}</div>
-                <button onClick={() => setMaxPlayers((v) => v + 1)} className="counter-btn"><Plus /></button>
+                <button onClick={() => setMaxPlayers((v) => v + 1)} className="counter-btn">
+                  <Plus />
+                </button>
               </div>
             </div>
 
             <div className="setting-card">
               <label className="small-label">Tijd limiet (min)</label>
               <div className="counter">
-                <button onClick={() => setTimeLimit((v) => Math.max(1, v - 1))} className="counter-btn"><Minus /></button>
+                <button onClick={() => setTimeLimit((v) => Math.max(1, v - 1))} className="counter-btn">
+                  <Minus />
+                </button>
                 <div className="counter-value">{timeLimit}</div>
-                <button onClick={() => setTimeLimit((v) => v + 1)} className="counter-btn"><Plus /></button>
+                <button onClick={() => setTimeLimit((v) => v + 1)} className="counter-btn">
+                  <Plus />
+                </button>
               </div>
             </div>
           </div>
@@ -235,9 +228,9 @@ export default function CustomEdit() {
 
         <div className="save-row">
           <BasicButton
-            Text={"Opslaan"}
+            Text={'Opslaan'}
             onClick={() => {
-              console.log("Saving custom playcard", { parkourType, checkpoints, maxPlayers, timeLimit, name });
+              console.log('Saving custom playcard', { parkourType, checkpoints, maxPlayers, timeLimit, name });
               navigate(-1);
             }}
           />
