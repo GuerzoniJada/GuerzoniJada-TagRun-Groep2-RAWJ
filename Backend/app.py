@@ -23,6 +23,7 @@ active_connections = []
 # Websocket Config
 async def ws_connect(websocket: WebSocket):
     await websocket.accept()
+    websocket.client_ip = websocket.client.host
     active_connections.append(websocket)
 
 async def ws_disconnect(websocket: WebSocket):
@@ -33,9 +34,11 @@ async def ws_broadcast(message: str):
         await connection.send_text(message)
         
 async def ws_send_to_ip(ip: str, message: str):
-    ws = active_connections.get(ip)
-    if ws:
-        await ws.send_text(message)
+    for ws in active_connections:
+        if getattr(ws, 'client_ip', None) == ip:
+            await ws.send_text(message)
+            return
+    raise Exception(f"No active WebSocket connection found for IP {ip}")
 
         
 
@@ -341,6 +344,40 @@ async def locate_checkpoint(checkpoint_id: int):
         raise HTTPException(status_code=500, detail="Internal Server Error")
     finally:
         return {"message": "Locate command sent"}
+    
+@app.get("/checkpoint/on/{checkpoint_id}")
+async def activate_checkpoint(checkpoint_id: int):
+    try:
+        ip = DataRepository.get_checkpoint_ip_by_id(checkpoint_id)
+        if not ip:
+            return {"message": f"No IP found for checkpoint {checkpoint_id}"}
+        ws_message = json.dumps({"type": "checkpoint_on"})
+        
+        await ws_send_to_ip(ip, ws_message)
+        return {"message": f"Activate command sent to checkpoint {checkpoint_id} at IP {ip}"}
+        
+    except Exception as e:
+        logger.error(f"Error sending activate command to checkpoint {checkpoint_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+    finally:
+        return {"message": "Activate command sent"}
+    
+@app.get("/checkpoint/off/{checkpoint_id}")
+async def deactivate_checkpoint(checkpoint_id: int):
+    try:
+        ip = DataRepository.get_checkpoint_ip_by_id(checkpoint_id)
+        if not ip:
+            return {"message": f"No IP found for checkpoint {checkpoint_id}"}
+        ws_message = json.dumps({"type": "checkpoint_off"})
+        
+        await ws_send_to_ip(ip, ws_message)
+        return {"message": f"Deactivate command sent to checkpoint {checkpoint_id} at IP {ip}"}
+        
+    except Exception as e:
+        logger.error(f"Error sending deactivate command to checkpoint {checkpoint_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+    finally:
+        return {"message": "Deactivate command sent"}
 
 
 
