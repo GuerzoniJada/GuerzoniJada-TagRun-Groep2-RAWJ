@@ -87,7 +87,7 @@ export async function createUser(name: string, email: string): Promise<number> {
   const userData: User = {
     email: email,
     name: name,
-    avatar_path: null // voorlopig null, later kunnen we avatars toevoegen
+    avatar_path: '' // voorlopig leeg, later kunnen we avatars toevoegen
   };
 
   let lastError: Error | null = null;
