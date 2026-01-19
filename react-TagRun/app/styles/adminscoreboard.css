@@ -1,0 +1,8 @@
+body{
+    padding: 1rem;
+}
+
+.Title-page{
+    display: flex;
+    justify-content: center;
+}

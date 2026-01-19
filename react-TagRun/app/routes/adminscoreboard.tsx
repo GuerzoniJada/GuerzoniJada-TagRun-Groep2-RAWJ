@@ -1,21 +1,244 @@
-import type { Route } from "./+types/adminscoreboard";
-import "../styles/adminscoreboard.css";
-import BasicNav from "../components/navbars/navbar/BasicNav";
+import type { Route } from './+types/adminscoreboard';
+import '../styles/adminscoreboard.css';
+import BasicNav from '../components/navbars/navbar/BasicNav';
+import { Link, useNavigate } from 'react-router';
+import { useState, useEffect, useCallback } from 'react';
+import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+
+import UserHeaderBar from '~/components/header/UserHeaderBar/UserHeaderBar';
+import LiveIndicationCard from '~/components/Card/LiveIndicationCard/LiveIndicationCard';
+import LiverunCard from '~/components/Card/LiverunCard/liverun';
+import ScoreboardCard from '~/components/Card/Scoreboardcard/scoreboard';
+import RankingCard from '~/components/Card/RankingCard/rankingcard';
+import useSocket from '~/hooks/useSocket';
 
 export function meta({}: Route.MetaArgs) {
-  return [
-    { title: "Admin Scoreboard - TagRun" },
-    { name: "description", content: "Admin Scoreboard" },
-  ];
+  return [{ title: 'Admin Scoreboard - TagRun' }, { name: 'description', content: 'Admin Scoreboard' }];
+}
+
+// TypeScript types voor de data
+interface Player {
+  name: string;
+  time: string;
+  rank?: number;
+  avatar: string;
+  checkpoints?: string;
+  trend?: 'up' | 'down' | 'neutral';
+}
+
+interface LiveRunner {
+  name: string;
+  time: string;
+  checkpoints: string;
+  avatar: string;
 }
 
 export default function AdminScoreboard() {
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('sessie');
+  const [animationDirection, setAnimationDirection] = useState('left');
+  const tabOrder = ['sessie', 'allertijden', 'teams'];
+
+  // State voor live data
+  const [sessieRankings, setSessieRankings] = useState<Player[]>([]);
+  const [allertijdenRankings, setAllertijdenRankings] = useState<Player[]>([]);
+  const [teamsRankings, setTeamsRankings] = useState<Player[]>([]);
+  const [liveRunner, setLiveRunner] = useState<LiveRunner | null>(null);
+  const [isLive, setIsLive] = useState(false);
+
+  // Socket.IO connectie - alleen 1 keer aanroepen!
+  const { isConnected, emit, socket } = useSocket();
+
+  // Socket event listeners
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleLiveRunnerUpdate = (data: any) => {
+      console.log('Live runner update ontvangen:', data);
+      setLiveRunner(data.runner);
+      setIsLive(data.isLive);
+    };
+
+    const handleSessieUpdate = (data: any) => {
+      console.log('Sessie ranking update ontvangen:', data);
+      setSessieRankings(data.rankings);
+    };
+
+    const handleAllertijdenUpdate = (data: any) => {
+      console.log('Allertijden ranking update ontvangen:', data);
+      setAllertijdenRankings(data.rankings);
+    };
+
+    const handleTeamsUpdate = (data: any) => {
+      console.log('Teams ranking update ontvangen:', data);
+      setTeamsRankings(data.rankings);
+    };
+
+    // Registreer alle event listeners
+    socket.on('live_runner_update', handleLiveRunnerUpdate);
+    socket.on('sessie_ranking_update', handleSessieUpdate);
+    socket.on('allertijden_ranking_update', handleAllertijdenUpdate);
+    socket.on('teams_ranking_update', handleTeamsUpdate);
+
+    // Cleanup functie
+    return () => {
+      socket.off('live_runner_update', handleLiveRunnerUpdate);
+      socket.off('sessie_ranking_update', handleSessieUpdate);
+      socket.off('allertijden_ranking_update', handleAllertijdenUpdate);
+      socket.off('teams_ranking_update', handleTeamsUpdate);
+    };
+  }, [socket]);
+
+  // Request initial data wanneer de socket verbindt
+  useEffect(() => {
+    console.log('useEffect triggered - isConnected:', isConnected);
+    if (isConnected && socket) {
+      console.log('Socket verbonden, requesting initial data...');
+      socket.emit('request_scoreboard_data');
+    }
+  }, [isConnected, socket]);
+
+  useEffect(() => {
+    const currentIndex = tabOrder.indexOf(activeTab);
+    const previousTab = activeTab;
+
+    return () => {
+      const newIndex = tabOrder.indexOf(activeTab);
+      if (newIndex > currentIndex) {
+        setAnimationDirection('left');
+      } else {
+        setAnimationDirection('right');
+      }
+    };
+  }, [activeTab]);
+
+  console.log('Current activeTab:', activeTab);
+  console.log('Socket connected:', isConnected);
+
+  const handleTabClick = (tab: string) => {
+    const currentIndex = tabOrder.indexOf(activeTab);
+    const newIndex = tabOrder.indexOf(tab);
+
+    if (newIndex > currentIndex) {
+      setAnimationDirection('left');
+    } else {
+      setAnimationDirection('right');
+    }
+
+    setActiveTab(tab);
+  };
+
+  // Helper functie: Render top 3 rankings
+  const renderTopThree = (rankings: Player[]) => {
+    const topThree = rankings.slice(0, 3);
+
+    if (topThree.length === 0) {
+      return (
+        <div className="top-three-ranks" style={{ animation: animationDirection === 'left' ? 'slideIn 0.4s ease-out' : 'slideInRight 0.4s ease-out' }}>
+          <p>Nog geen data beschikbaar...</p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="top-three-ranks" style={{ animation: animationDirection === 'left' ? 'slideIn 0.4s ease-out' : 'slideInRight 0.4s ease-out' }}>
+        {topThree.map((player, index) => (
+          <ScoreboardCard key={`${player.name}-${index}`} name={player.name} time={player.time} rank={index + 1} avatar={<img src={player.avatar} alt={player.name} className="Avatar" />} />
+        ))}
+      </div>
+    );
+  };
+
+  // Helper functie: Render overige ranks (4+)
+  const renderOtherRanks = (rankings: Player[]) => {
+    const otherRanks = rankings.slice(3);
+
+    if (otherRanks.length === 0) {
+      return null;
+    }
+
+    // Helper functie voor trend icon
+    const getTrendIcon = (trend?: string) => {
+      if (trend === 'up') return <TrendingUp />;
+      if (trend === 'down') return <TrendingDown className="trend-down" />;
+      return <Minus className="trend-neutral" />;
+    };
+
+    return (
+      <div className="other-ranks" style={{ animation: animationDirection === 'left' ? 'slideIn 0.4s ease-out' : 'slideInRight 0.4s ease-out' }}>
+        <h4 className="other-ranks-title">Overige ranks</h4>
+        <div className="ranking-cards-container">
+          {otherRanks.map((player, index) => (
+            <RankingCard key={`${player.name}-${index + 4}`} name={player.name} time={player.time} rank={index + 4} icon={getTrendIcon(player.trend)} avatar={<img src={player.avatar} alt={player.name} className="Avatar" />} />
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div>
-      <div style={{ padding: "2rem", paddingBottom: "5rem" }}>
-        <h1>Admin Scoreboard</h1>
-        <p>Welkom op de admin scoreboard pagina!</p>
+      <h3 className='Title-page'>Scorebord</h3>
+
+      <div className="live-section">
+        <div className="live-section-header">
+          <h3 className="section-title">Aan het spelen</h3>
+          <LiveIndicationCard />
+        </div>
+        {isLive && liveRunner ? (
+          <LiverunCard name={liveRunner.name} time={liveRunner.time} checkpoints={liveRunner.checkpoints} avatar={<img src={liveRunner.avatar} alt={liveRunner.name} className="Avatar" />} />
+        ) : (
+          <p style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
+            Niemand aan het spelen
+            {!isConnected && ' (Verbinding maken...)'}
+          </p>
+        )}
       </div>
+
+      <div className="scoreboard-content">
+        <div className="tabs-header">
+          <h3 className="section-title">Ranglijst</h3>
+          <div className="tabs">
+            <button className={activeTab === 'sessie' ? 'tab active' : 'tab'} onClick={() => handleTabClick('sessie')}>
+              Sessie
+            </button>
+            <button className={activeTab === 'allertijden' ? 'tab active' : 'tab'} onClick={() => handleTabClick('allertijden')}>
+              Allertijden
+            </button>
+            <button className={activeTab === 'teams' ? 'tab active' : 'tab'} onClick={() => handleTabClick('teams')}>
+              Teams
+            </button>
+          </div>
+        </div>
+
+        {activeTab === 'sessie' && (
+          <>
+            {renderTopThree(sessieRankings)}
+            {renderOtherRanks(sessieRankings)}
+          </>
+        )}
+
+        {activeTab === 'allertijden' && (
+          <>
+            {renderTopThree(allertijdenRankings)}
+            {renderOtherRanks(allertijdenRankings)}
+          </>
+        )}
+
+        {activeTab === 'teams' && (
+          <div className="teams-content" style={{ animation: animationDirection === 'left' ? 'slideIn 0.4s ease-out' : 'slideInRight 0.4s ease-out' }}>
+            {teamsRankings.length > 0 ? (
+              <>
+                {renderTopThree(teamsRankings)}
+                {renderOtherRanks(teamsRankings)}
+              </>
+            ) : (
+              <p>Geen Teamspel bezig</p>
+            )}
+          </div>
+        )}
+      </div>
+
       <BasicNav />
     </div>
   );
