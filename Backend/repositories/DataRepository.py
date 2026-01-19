@@ -31,7 +31,7 @@ class DataRepository:
     
     @staticmethod
     def get_best_run_by_user(user_id):
-        Query = "SELECT *, (stoptime - starttime) AS duration FROM tagrun.runs WHERE userid = %s ORDER BY duration ASC LIMIT 1;"
+        Query = "SELECT *, (stoptime - starttime) AS duration FROM tagrun.runs WHERE userid = %s ORDER BY duration DESC LIMIT 1;"
         params = [user_id]
         return Database.get_one_row(Query, params)
 
