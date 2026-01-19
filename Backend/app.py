@@ -6,19 +6,31 @@ from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import json
 from repositories.DataRepository import DataRepository
-
+import asyncio
+# import RPi.GPIO as GPIO
+import threading
+import time
 
 
 # App setup
 
 app = FastAPI()
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins="*", logger=True)
 sio_app = socketio.ASGIApp(sio, app)
 
 ENDPOINT = ""
 
 active_connections = []
+pending_confirms = {}
+
+
 
 # Websocket Config
 async def ws_connect(websocket: WebSocket):
@@ -26,22 +38,40 @@ async def ws_connect(websocket: WebSocket):
     websocket.client_ip = websocket.client.host
     active_connections.append(websocket)
 
+
 async def ws_disconnect(websocket: WebSocket):
-    print("Disconnecting websocket ", websocket.client_ip)
+    print("Disconnecting websocket", websocket.client_ip)
     active_connections.remove(websocket)
-    
+
+
 async def ws_broadcast(message: str):
     for connection in active_connections:
         await connection.send_text(message)
-        
+
+
 async def ws_send_to_ip(ip: str, message: str):
     for ws in active_connections:
-        if getattr(ws, 'client_ip', None) == ip:
+        if getattr(ws, "client_ip", None) == ip:
             await ws.send_text(message)
             return
     raise Exception(f"No active WebSocket connection found for IP {ip}")
 
-        
+def ws_send_to_ip_check(ip: str, message: str):
+    for conn in active_connections:
+        if conn in active_connections:
+            return True
+    
+    event = threading.Event()
+    pending_confirms[ip] = event
+    
+    # asyncio.run(send_json(json.loads(message)))
+    
+    responded = event.wait(timeout=20)
+    
+    pending_confirms.pop(ip, None)
+    
+    return responded
+
 
 # Websocket Routes
 @app.websocket("/ws")
@@ -57,41 +87,53 @@ async def websocket_endpoint(websocket: WebSocket):
                 await handle_rfid(data)
             if msg_type == "confirm":
                 await handle_confirm(data)
-            
+
             await websocket.send_text(f"ACK: {data}")
     except WebSocketDisconnect:
         ws_disconnect(websocket)
         print("ESP32 disconnected")
+        
+@app.websocket("/ws/{ip}")
+async def ws_endpoint_ip(websocket: WebSocket, ip: str):
+    await websocket.accept()
+    
+    try:
+        while True:
+            data = await websocket.receive_json()
+            
+            if data.get("type") == "confirm":
+                event = pending_confirms.get(ip)
+                if event:
+                    event.set()
+    
+    except Exception:
+        pass
+            
+
 
 # Add logging
 import logging
 
 logging.basicConfig(
-    level=logging.INFO,                    
+    level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",        
-    force=True,                          
+    datefmt="%Y-%m-%d %H:%M:%S",
+    force=True,
 )
 logger = logging.getLogger(__name__)
 
+
 # Lifespan Manager (Startup/Shutdown)
 async def lifespan_manager(app: FastAPI):
-    import asyncio
     global async_loop
     async_loop = asyncio.get_running_loop()
-    #async_loop.create_task(tweede_thread()) => als we nog een thread nodig hebben
+    # async_loop.create_task(tweede_thread()) => als we nog een thread nodig hebben
 
     # GPIO initialisatie
-    import RPi.GPIO as GPIO
-    import threading
-    import time
 
     logger.info("GPIO initialised")
 
-    threading.Thread(
-    target=gpio_keep_alive,
-    daemon=True               
-    ).start()
+    threading.Thread(target=gpio_keep_alive, daemon=True).start()
 
     # Geef controle aan FastAPI/Socket.IO
     yield
@@ -105,7 +147,8 @@ async def lifespan_manager(app: FastAPI):
 @app.get("/")
 async def root():
     return {"message": "Welcome to the TagRun Backend!"}
-    
+
+
 @app.get("/runs")
 async def get_runs():
     try:
@@ -114,7 +157,8 @@ async def get_runs():
     except Exception as e:
         logger.error(f"Error fetching runs: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/top_parcour/{parcour_id}")
 async def get_top_by_parcourid(parcour_id: int):
     try:
@@ -123,7 +167,8 @@ async def get_top_by_parcourid(parcour_id: int):
     except Exception as e:
         logger.error(f"Error fetching top runs for parcour {parcour_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/active_users")
 async def get_active_users():
     try:
@@ -132,7 +177,8 @@ async def get_active_users():
     except Exception as e:
         logger.error(f"Error fetching active users: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/checkpoints")
 async def get_checkpoints():
     try:
@@ -142,6 +188,7 @@ async def get_checkpoints():
         logger.error(f"Error fetching checkpoints: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
+
 @app.get("/users/{user_id}/runs")
 async def get_user_runs(user_id: int):
     try:
@@ -150,7 +197,8 @@ async def get_user_runs(user_id: int):
     except Exception as e:
         logger.error(f"Error fetching runs for user {user_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/users/{user_id}/best_run")
 async def get_best_run_by_user(user_id: int):
     try:
@@ -159,7 +207,8 @@ async def get_best_run_by_user(user_id: int):
     except Exception as e:
         logger.error(f"Error fetching best run for user {user_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/parcours/{parcour_id}")
 async def get_parcour_by_id(parcour_id: int):
     try:
@@ -168,7 +217,8 @@ async def get_parcour_by_id(parcour_id: int):
     except Exception as e:
         logger.error(f"Error fetching parcour {parcour_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/parcours_names")
 async def get_parcour_names():
     try:
@@ -177,7 +227,8 @@ async def get_parcour_names():
     except Exception as e:
         logger.error(f"Error fetching parcour names: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/users/email/{email}")
 async def get_user_by_email(email: str):
     try:
@@ -186,7 +237,8 @@ async def get_user_by_email(email: str):
     except Exception as e:
         logger.error(f"Error fetching user by email {email}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/runs/date/{date}")
 async def get_runs_by_date(date: str):
     try:
@@ -195,7 +247,8 @@ async def get_runs_by_date(date: str):
     except Exception as e:
         logger.error(f"Error fetching runs by date {date}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/checkpoints/names")
 async def get_checkpoint_names():
     try:
@@ -204,7 +257,8 @@ async def get_checkpoint_names():
     except Exception as e:
         logger.error(f"Error fetching checkpoint names: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/users")
 async def get_users():
     try:
@@ -213,7 +267,8 @@ async def get_users():
     except Exception as e:
         logger.error(f"Error fetching users: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/users/{user_id}")
 async def get_user_by_id(user_id: int):
     try:
@@ -222,7 +277,8 @@ async def get_user_by_id(user_id: int):
     except Exception as e:
         logger.error(f"Error fetching user by ID {user_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/logs/{user_id}/runs/{run_id}")
 async def get_logs_per_run_per_user(user_id: int, run_id: int):
     try:
@@ -231,7 +287,8 @@ async def get_logs_per_run_per_user(user_id: int, run_id: int):
     except Exception as e:
         logger.error(f"Error fetching logs for user {user_id} and run {run_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/bracelets")
 async def get_all_bracelets():
     try:
@@ -240,60 +297,92 @@ async def get_all_bracelets():
     except Exception as e:
         logger.error(f"Error fetching all bracelets: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.put("/checkpoint_update")
 async def update_checkpoints(checkpoint_data: dict):
     try:
-        updated_checkpoint = DataRepository.update_checkpoints(checkpoint_data.get('checkpoint_ip'), checkpoint_data.get('checkpoint_name'))
-        return {"updated_checkpoint": checkpoint_data.get('checkpoint_name')}
+        updated_checkpoint = DataRepository.update_checkpoints(
+            checkpoint_data.get("checkpoint_ip"), checkpoint_data.get("checkpoint_name")
+        )
+        return {"updated_checkpoint": checkpoint_data.get("checkpoint_name")}
     except Exception as e:
-        logger.error(f"Error updating checkpoint {checkpoint_data.get('checkpoint_name')}: {e}")
+        logger.error(
+            f"Error updating checkpoint {checkpoint_data.get('checkpoint_name')}: {e}"
+        )
         raise HTTPException(status_code=500, detail="Internal Server Error")
+
 
 @app.put("/users/{user_id}")
 async def update_user(user_id: int, user_data: dict):
     try:
-        updated_user = DataRepository.update_user_info(user_id, user_data.get('name'), user_data.get('email'), user_data.get('avatar_path'))
+        updated_user = DataRepository.update_user_info(
+            user_id,
+            user_data.get("name"),
+            user_data.get("email"),
+            user_data.get("avatar_path"),
+        )
         return {"updated_user": user_id}
     except Exception as e:
         logger.error(f"Error updating user {user_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
+
 @app.put("/parcours/{parcour_id}")
 async def update_parcour(parcour_id: int, parcour_data: dict):
     try:
-        updated_parcour = DataRepository.update_parcour_info(parcour_data.get('name'), parcour_data.get('max_time'), parcour_data.get('max_persons'), parcour_data.get('checkpoint_order'), parcour_id)
+        updated_parcour = DataRepository.update_parcour_info(
+            parcour_data.get("name"),
+            parcour_data.get("max_time"),
+            parcour_data.get("max_persons"),
+            parcour_data.get("checkpoint_order"),
+            parcour_id,
+        )
         return {"updated_parcour": parcour_id}
     except Exception as e:
         logger.error(f"Error updating parcour {parcour_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.post("/parcours")
 async def create_parcour(parcour_data: dict):
     try:
-        new_parcour = DataRepository.add_parcour(parcour_data.get('name'), parcour_data.get('max_time'), parcour_data.get('max_persons'), parcour_data.get('checkpoint_order'))
+        new_parcour = DataRepository.add_parcour(
+            parcour_data.get("name"),
+            parcour_data.get("max_time"),
+            parcour_data.get("max_persons"),
+            parcour_data.get("checkpoint_order"),
+        )
         return {"new_parcour": new_parcour}
     except Exception as e:
         logger.error(f"Error creating parcour: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.post("/users")
 async def create_user(user_data: dict):
     try:
-        new_user = DataRepository.add_user(user_data.get('email'), user_data.get('name'), user_data.get('avatar_path'))
+        new_user = DataRepository.add_user(
+            user_data.get("email"), user_data.get("name"), user_data.get("avatar_path")
+        )
         return {"new_user": new_user}
     except Exception as e:
         logger.error(f"Error creating user: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.post("/logs")
 async def create_log(log_data: dict):
     try:
-        new_log = DataRepository.add_log(log_data.get('runid'), log_data.get('checkpointid'), log_data.get('bracelet_id'))
-        
+        new_log = DataRepository.add_log(
+            log_data.get("runid"),
+            log_data.get("checkpointid"),
+            log_data.get("bracelet_id"),
+        )
+
         # TODO: Als dit de laatste checkpoint is, broadcast dan een scoreboard update
         # await broadcast_scoreboard_update()
-        
+
         return {"new_log": new_log}
     except Exception as e:
         logger.error(f"Error creating log: {e}")
@@ -309,6 +398,7 @@ async def create_run(run_data: dict):
         raise HTTPException(status_code=500, detail="Internal Server Error")
     
 
+
 @app.put("/bracelets/{bracelet_id}")
 async def update_bracelet_status(bracelet_id: str):
     try:
@@ -317,7 +407,8 @@ async def update_bracelet_status(bracelet_id: str):
     except Exception as e:
         logger.error(f"Error updating bracelet {bracelet_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.put("/bracelets_reset")
 async def reset_all_bracelets():
     try:
@@ -327,6 +418,7 @@ async def reset_all_bracelets():
         logger.error(f"Error resetting all bracelets: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
+
 @app.put("/runs/{run_id}/finish")
 async def finish_run(run_id: int, run_data: dict):
     """
@@ -335,18 +427,20 @@ async def finish_run(run_id: int, run_data: dict):
     """
     try:
         import time
-        stoptime = run_data.get('stoptime', time.time())
-        
+
+        stoptime = run_data.get("stoptime", time.time())
+
         result = DataRepository.finish_run(run_id, stoptime)
-        
+
         # Broadcast scoreboard update naar alle clients
         await broadcast_scoreboard_update()
-        
+
         logger.info(f"Run {run_id} voltooid en scoreboard update gebroadcast!")
         return {"result": result, "run_id": run_id, "stoptime": stoptime}
     except Exception as e:
         logger.error(f"Error finishing run {run_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
+
 
 @app.get("/locate/{checkpoint_id}")
 async def locate_checkpoint(checkpoint_id: int):
@@ -355,16 +449,19 @@ async def locate_checkpoint(checkpoint_id: int):
         if not ip:
             return {"message": f"No IP found for checkpoint {checkpoint_id}"}
         ws_message = json.dumps({"type": "locate"})
-        
+
         await ws_send_to_ip(ip, ws_message)
-        return {"message": f"Locate command sent to checkpoint {checkpoint_id} at IP {ip}"}
-        
+        return {
+            "message": f"Locate command sent to checkpoint {checkpoint_id} at IP {ip}"
+        }
+
     except Exception as e:
         logger.error(f"Error sending locate command to checkpoint {checkpoint_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
     finally:
         return {"message": "Locate command sent"}
-    
+
+
 @app.get("/checkpoint/on/{checkpoint_id}")
 async def activate_checkpoint(checkpoint_id: int):
     try:
@@ -372,16 +469,21 @@ async def activate_checkpoint(checkpoint_id: int):
         if not ip:
             return {"message": f"No IP found for checkpoint {checkpoint_id}"}
         ws_message = json.dumps({"type": "checkpoint_on"})
-        
+
         await ws_send_to_ip(ip, ws_message)
-        return {"message": f"Activate command sent to checkpoint {checkpoint_id} at IP {ip}"}
-        
+        return {
+            "message": f"Activate command sent to checkpoint {checkpoint_id} at IP {ip}"
+        }
+
     except Exception as e:
-        logger.error(f"Error sending activate command to checkpoint {checkpoint_id}: {e}")
+        logger.error(
+            f"Error sending activate command to checkpoint {checkpoint_id}: {e}"
+        )
         raise HTTPException(status_code=500, detail="Internal Server Error")
     finally:
         return {"message": "Activate command sent"}
-    
+
+
 @app.get("/checkpoint/off/{checkpoint_id}")
 async def deactivate_checkpoint(checkpoint_id: int):
     try:
@@ -389,16 +491,28 @@ async def deactivate_checkpoint(checkpoint_id: int):
         if not ip:
             return {"message": f"No IP found for checkpoint {checkpoint_id}"}
         ws_message = json.dumps({"type": "checkpoint_off"})
-        
+
         await ws_send_to_ip(ip, ws_message)
-        return {"message": f"Deactivate command sent to checkpoint {checkpoint_id} at IP {ip}"}
-        
+        return {
+            "message": f"Deactivate command sent to checkpoint {checkpoint_id} at IP {ip}"
+        }
+
     except Exception as e:
-        logger.error(f"Error sending deactivate command to checkpoint {checkpoint_id}: {e}")
+        logger.error(
+            f"Error sending deactivate command to checkpoint {checkpoint_id}: {e}"
+        )
         raise HTTPException(status_code=500, detail="Internal Server Error")
     finally:
         return {"message": "Deactivate command sent"}
-
+    
+@app.get("/game/start/ch")
+async def start_checkpoint_hunt():
+    try:
+        await checkpoint_hunt()
+        return {"message": "Checkpoint Hunt gestart"}
+    except Exception as e:
+        logger.error(f"Error starting Checkpoint Hunt: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
 
 @app.post("/game/teams")
 async def receive_game(data:dict): 
@@ -413,23 +527,53 @@ async def handle_rfid(data: dict):
     checkpoint_name = data.get("device")
     logger.info(f"Handling RFID tag: {rfid_tag}")
     checkpoint_id = DataRepository.get_checkpoint_by_name(checkpoint_name)
-    DataRepository.add_log(runid=1, checkpointid=checkpoint_id['checkpointid'], bracelet_id=rfid_tag)
-    
+    DataRepository.add_log(
+        runid=1, checkpointid=checkpoint_id["checkpointid"], bracelet_id=rfid_tag
+    )
+
+
 async def handle_confirm(data: dict):
     ip = data.get("ip")
     device = data.get("device")
     DataRepository.update_checkpoints(ip, 1, device)
     print(f"Checkpoint {device} updated with IP {ip}")
     return
-    
+
+
 async def handle_disconnect(data: dict):
     device = data.get("device")
     DataRepository.update_checkpoints("", 0, device)
     print(f"Checkpoint {device} set to unavailable")
     return
- 
- 
+
+def check_checkpoint_status():
+    while True:
+        print("Checking checkpoint status...")
+        checkpoints = DataRepository.get_checkpoints()
+
+        for checkpoint in checkpoints:
+            if checkpoint["available"]:
+                active = ws_send_to_ip_check(
+                    checkpoint["checkpoint_ip"],
+                    json.dumps({"type": "confirm"})
+                )
+
+                if not active:
+                    DataRepository.update_checkpoints(
+                        "", 0, checkpoint["checkpoint_name"]
+                    )
+                    logger.warning(
+                        f"Checkpoint {checkpoint['checkpoint_name']} gemarkeerd als inactief"
+                    )
+
+        time.sleep(60)
+
+        
+
+
+
 # Socket.IO Handlers
+
 
 # Helper functie: Formateer tijd van seconden naar MM:SS.mmm formaat
 def format_time(seconds):
@@ -439,13 +583,14 @@ def format_time(seconds):
     """
     if seconds is None:
         return "--:--.---"
-    
+
     minutes = int(seconds // 60)
     remaining_seconds = seconds % 60
     whole_seconds = int(remaining_seconds)
     milliseconds = int((remaining_seconds - whole_seconds) * 1000)
-    
+
     return f"{minutes:02d}:{whole_seconds:02d}.{milliseconds:03d}"
+
 
 # Helper functie: Haal scoreboard data op en format het
 async def get_formatted_scoreboard_data():
@@ -457,71 +602,79 @@ async def get_formatted_scoreboard_data():
         sessie_data = DataRepository.get_scoreboard_sessie()
         sessie_rankings = []
         for idx, run in enumerate(sessie_data):
-            sessie_rankings.append({
-                'name': run['name'],
-                'time': format_time(run['duration']),
-                'rank': idx + 1,
-                'avatar': run['avatar_path'] or f"../images/avatars/default.jpg",
-                'trend': 'neutral'  # Kan later uitgebreid worden met trend logica
-            })
-        
+            sessie_rankings.append(
+                {
+                    "name": run["name"],
+                    "time": format_time(run["duration"]),
+                    "rank": idx + 1,
+                    "avatar": run["avatar_path"] or f"../images/avatars/default.jpg",
+                    "trend": "neutral",  # Kan later uitgebreid worden met trend logica
+                }
+            )
+
         # Allertijden rankings
         allertijden_data = DataRepository.get_scoreboard_allertijden()
         allertijden_rankings = []
         for idx, run in enumerate(allertijden_data):
-            allertijden_rankings.append({
-                'name': run['name'],
-                'time': format_time(run['duration']),
-                'rank': idx + 1,
-                'avatar': run['avatar_path'] or f"../images/avatars/default.jpg",
-                'trend': 'neutral'
-            })
-        
+            allertijden_rankings.append(
+                {
+                    "name": run["name"],
+                    "time": format_time(run["duration"]),
+                    "rank": idx + 1,
+                    "avatar": run["avatar_path"] or f"../images/avatars/default.jpg",
+                    "trend": "neutral",
+                }
+            )
+
         # Live runner (actieve run zonder stoptime)
         live_data = DataRepository.get_live_runner()
         live_runner = None
         is_live = False
-        
+
         if live_data:
             is_live = True
             # Bereken huidige tijd (dit zou real-time moeten updaten)
             import time
+
             current_time = time.time()
-            elapsed = current_time - live_data['starttime']
-            
+            elapsed = current_time - live_data["starttime"]
+
             live_runner = {
-                'name': live_data['name'],
-                'time': format_time(elapsed),
-                'checkpoints': 'Bezig...',  # Dit kan later uitgebreid worden
-                'avatar': live_data['avatar_path'] or f"../images/avatars/default.jpg"
+                "name": live_data["name"],
+                "time": format_time(elapsed),
+                "checkpoints": "Bezig...",  # Dit kan later uitgebreid worden
+                "avatar": live_data["avatar_path"] or f"../images/avatars/default.jpg",
             }
-        
+
         return {
-            'sessie': sessie_rankings,
-            'allertijden': allertijden_rankings,
-            'teams': [],  # Nog niet geïmplementeerd
-            'live_runner': live_runner,
-            'is_live': is_live
+            "sessie": sessie_rankings,
+            "allertijden": allertijden_rankings,
+            "teams": [],  # Nog niet geïmplementeerd
+            "live_runner": live_runner,
+            "is_live": is_live,
         }
-    
+
     except Exception as e:
         logger.error(f"Error getting scoreboard data: {e}")
         return {
-            'sessie': [],
-            'allertijden': [],
-            'teams': [],
-            'live_runner': None,
-            'is_live': False
+            "sessie": [],
+            "allertijden": [],
+            "teams": [],
+            "live_runner": None,
+            "is_live": False,
         }
+
 
 @sio.event
 async def connect(sid, environ):
     logger.info(f"[Socket.IO] Client geconnecteerd: {sid}")
-    await sio.emit('B2F_connect', {"message": "Connected to TagRun backend!"}, to=sid)
+    await sio.emit("B2F_connect", {"message": "Connected to TagRun backend!"}, to=sid)
+
 
 @sio.event
 async def disconnect(sid):
     logger.info(f"[Socket.IO] Client gedisconnecteerd: {sid}")
+
 
 @sio.event
 async def request_scoreboard_data(sid):
@@ -530,19 +683,23 @@ async def request_scoreboard_data(sid):
     Stuurt alle rankings terug
     """
     logger.info(f"[Socket.IO] Client {sid} vraagt scoreboard data op")
-    
+
     data = await get_formatted_scoreboard_data()
-    
+
     # Stuur de data terug naar de client die het vroeg
-    await sio.emit('sessie_ranking_update', {'rankings': data['sessie']}, to=sid)
-    await sio.emit('allertijden_ranking_update', {'rankings': data['allertijden']}, to=sid)
-    await sio.emit('teams_ranking_update', {'rankings': data['teams']}, to=sid)
-    await sio.emit('live_runner_update', {
-        'runner': data['live_runner'],
-        'isLive': data['is_live']
-    }, to=sid)
-    
+    await sio.emit("sessie_ranking_update", {"rankings": data["sessie"]}, to=sid)
+    await sio.emit(
+        "allertijden_ranking_update", {"rankings": data["allertijden"]}, to=sid
+    )
+    await sio.emit("teams_ranking_update", {"rankings": data["teams"]}, to=sid)
+    await sio.emit(
+        "live_runner_update",
+        {"runner": data["live_runner"], "isLive": data["is_live"]},
+        to=sid,
+    )
+
     logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
+
 
 # Helper functie: Broadcast scoreboard updates naar alle clients
 async def broadcast_scoreboard_update():
@@ -551,20 +708,29 @@ async def broadcast_scoreboard_update():
     Gebruik dit wanneer er een nieuwe run voltooid is
     """
     logger.info("[Socket.IO] Broadcasting scoreboard update naar alle clients...")
-    
+
     data = await get_formatted_scoreboard_data()
-    
+
     # Broadcast naar alle verbonden clients
-    await sio.emit('sessie_ranking_update', {'rankings': data['sessie']})
-    await sio.emit('allertijden_ranking_update', {'rankings': data['allertijden']})
-    await sio.emit('teams_ranking_update', {'rankings': data['teams']})
-    await sio.emit('live_runner_update', {
-        'runner': data['live_runner'],
-        'isLive': data['is_live']
-    })
-    
+    await sio.emit("sessie_ranking_update", {"rankings": data["sessie"]})
+    await sio.emit("allertijden_ranking_update", {"rankings": data["allertijden"]})
+    await sio.emit("teams_ranking_update", {"rankings": data["teams"]})
+    await sio.emit(
+        "live_runner_update", {"runner": data["live_runner"], "isLive": data["is_live"]}
+    )
+
     logger.info("[Socket.IO] Scoreboard update succesvol gebroadcast!")
 
+
+threading.Thread(target=check_checkpoint_status, daemon=True).start()
+
+#Games
+
+async def checkpoint_hunt():
+    checkpoints = DataRepository.get_checkpoints()
+    for i in checkpoints:
+        print(i['checkpointid'])
+        await activate_checkpoint(i['checkpointid'])
 
 # Run the app
 if __name__ == "__main__":
