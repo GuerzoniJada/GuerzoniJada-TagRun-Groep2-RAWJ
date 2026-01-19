@@ -21,7 +21,7 @@ export default function Checkpoints() {
         <div className="page-header">
           <h3 className="page-title">Checkpoints</h3>
           <button className="info-btn" aria-label="informatie" onClick={() => setInfoOpen(true)}>
-            <Info />
+            <Info className="icon-info" />
           </button>
         </div>
         <div className="checkpoints-cards">
