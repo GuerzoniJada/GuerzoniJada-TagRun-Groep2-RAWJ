@@ -1,0 +1,16 @@
+.Title-page {
+    display: flex;
+    justify-content: center;
+}
+
+.bands-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.scroll-container{
+    overflow-y: auto;
+    height: calc(100vh - 7.125rem);
+    padding: 1rem;
+}

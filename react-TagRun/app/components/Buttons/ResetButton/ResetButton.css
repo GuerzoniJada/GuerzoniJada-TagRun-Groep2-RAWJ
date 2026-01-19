@@ -1,0 +1,6 @@
+.Reset-Button{
+    color: var(--white-layer2);
+    background-color: var(--error-color);
+    padding: 0.25rem .5rem;
+    border-radius: .5rem;
+}

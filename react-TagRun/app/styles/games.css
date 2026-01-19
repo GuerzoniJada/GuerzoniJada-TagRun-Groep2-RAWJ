@@ -1,0 +1,64 @@
+.scroll-container{
+    overflow-y: auto;
+    height: calc(100vh - 7.0625rem);
+    padding: 1rem;
+}
+
+.big-text-header{
+    display: flex;
+    justify-content: center;
+}
+
+.mid-text{
+    color: var(--secondary-color);
+    padding-bottom: .5rem;
+    padding-top: 1rem;
+}
+
+.body-container{
+    margin-bottom: 4.5rem
+}
+
+.Play-cards-div{
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    grid-column-gap: 1rem;
+    grid-row-gap: 1rem;
+    width: 100%;
+    margin-bottom: 1rem;
+
+    
+}
+
+.PlayCard1{
+    grid-area: 1 / 1 / 2 / 2;
+}
+.PlayCard2{
+    grid-area: 1 / 2 / 2 / 3;
+}
+.PlayCard3{
+    grid-area: 2 / 1 / 3 / 2;
+}
+.PlayCard4{
+    grid-area: 2 / 2 / 3 / 3;
+}
+.PlayCard5{
+    grid-area: 3 / 1 / 4 / 2;
+}
+.PlayCard6{
+    grid-area: 3 / 2 / 4 / 3;
+}
+
+.StartButton {
+    display: flex;
+    position: fixed;
+    left: 1rem;
+    right: 1rem;
+    bottom: 6.125rem; 
+    justify-content: center;
+    pointer-events: auto;
+}
+
+
+

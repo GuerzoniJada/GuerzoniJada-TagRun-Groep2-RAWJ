@@ -1,0 +1,83 @@
+.checkpoint-card{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 16px;
+  height: 72px;
+  background-color: var(--white-layer2);
+  border-radius: 1rem;
+  box-shadow: 0 6px 18px rgba(19,23,28,0.06);
+  border-left: 6px solid var(--primary-color);
+}
+
+.checkpoint-content{
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.icon-wrapper{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+}   
+
+.cp-icon{
+  width: 2rem;
+  height: 2rem;
+  color: var(--primary-color);
+}
+
+.text-wrapper h5{
+  font-size: .875rem;
+  font-weight: 400;
+}
+
+.checkpoint-actions{
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.status-pill{
+  display: inline-block;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  font-size: .75rem;
+}
+.status-pill.connected{
+  background-color: var(--succes-color);
+  color: white;
+}
+.status-pill.disconnected{
+  background-color: var(--error-color);
+  color: white;
+}
+.status-pill.warning{
+  background-color: #f59e0b;
+  color: white;
+}
+
+.action-btn{
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ededed;
+  box-shadow: 0 8px 20px rgba(2,6,23,0.08);
+  cursor: pointer;
+}
+
+.action-icon{
+  width: 1rem;
+  height: 1rem;
+  color: #111827;
+}

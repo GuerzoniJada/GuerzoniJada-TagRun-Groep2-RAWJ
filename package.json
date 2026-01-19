@@ -1,11 +1,13 @@
 {
   "dependencies": {
     "lucide-react": "^0.562.0",
+    "react-router-dom": "^7.12.0",
     "socket.io-client": "^4.8.3",
     "socketio": "^1.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.8",
-    "@types/react-dom": "^19.2.3"
+    "@types/react-dom": "^19.2.3",
+    "@types/react-router-dom": "^5.3.3"
   }
 }

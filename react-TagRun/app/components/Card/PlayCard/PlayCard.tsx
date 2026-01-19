@@ -1,5 +1,4 @@
 import { Settings } from 'lucide-react';
-import { useState } from 'react';
 import './PlayCard.css';
 import '../IconCard/IconCard.css';
 
@@ -8,19 +7,21 @@ type PlayCardProps = {
   Color: string;
   Name: string;
   Subtext: string;
+  isActive: boolean;
+  onSelect: () => void;
+  onEdit?: () => void;
 };
 
-const PlayCard = ({ Icon, Color, Name, Subtext }: PlayCardProps) => {
-  const [isActive, setIsActive] = useState(false);
+const PlayCard = ({ Icon, Color, Name, Subtext, isActive, onSelect, onEdit }: PlayCardProps) => {
+  const handleEditClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (onEdit) {
+      onEdit();
+    }
+  };
 
   return (
-    <div
-      className={`play-card-container ${isActive ? 'active' : 'inactive'}`}
-      onClick={() => {
-        console.log('PlayCard container clicked!');
-        setIsActive(!isActive);
-      }}
-    >
+    <div className={`play-card-container ${isActive ? 'active' : 'inactive'}`} onClick={onSelect}>
       <div className="play-card-header">
         <div className={`icon-box ${Color}`}>{Icon}</div>
 
@@ -35,10 +36,14 @@ const PlayCard = ({ Icon, Color, Name, Subtext }: PlayCardProps) => {
         <p className="subtext-navcard">{Subtext}</p>
       </div>
 
-      <div className={`edit-card ${isActive ? 'visible' : 'hidden'}`}>
+      <button
+        type="button"
+        className={`edit-card ${isActive ? 'visible' : 'hidden'}`}
+        onClick={handleEditClick}
+      >
         <Settings className={`edit-card-icon ${isActive ? 'visible' : 'hidden'}`} />
         <h6 className={`edit-card-text ${isActive ? 'visible' : 'hidden'}`}>Bewerken</h6>
-      </div>
+      </button>
     </div>
   );
 };
