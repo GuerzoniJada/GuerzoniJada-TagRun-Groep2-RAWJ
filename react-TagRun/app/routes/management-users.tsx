@@ -15,7 +15,7 @@ export function meta({}: Route.MetaArgs) {
 export default function ManagementUsers() {
   return (
     <div>
-      <div className="scroll-container">
+      <div className="Scroll-container">
         <h3 className="title-page">Beheer</h3>
         <NavLine />
         <div className="rest-title-bar">

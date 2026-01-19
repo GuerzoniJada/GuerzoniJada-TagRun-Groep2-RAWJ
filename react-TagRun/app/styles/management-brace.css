@@ -1,3 +1,9 @@
+body{
+    padding-left: 1rem;
+    padding-right: 1rem;
+    padding-top: 1rem;
+}
+
 .Title-page {
     display: flex;
     justify-content: center;
@@ -6,11 +12,12 @@
 .bands-container {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    
 }
 
-.scroll-container{
+.Scroll-container{
     overflow-y: auto;
-    height: calc(100vh - 7.125rem);
-    padding: 1rem;
+    height: calc(100vh - 6.625rem);
+    
+    
 }
