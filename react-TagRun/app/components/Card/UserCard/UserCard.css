@@ -32,9 +32,11 @@
 
 
 .Avatar{
-    max-width: 3rem;
-    max-height: 3rem;
+    width: 3rem;
+    height: 3rem;
     border-radius: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .text-group{
