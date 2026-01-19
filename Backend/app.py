@@ -204,6 +204,15 @@ async def get_checkpoint_names():
         logger.error(f"Error fetching checkpoint names: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
     
+@app.get("/users")
+async def get_users():
+    try:
+        users = DataRepository.get_users()
+        return {"users": users}
+    except Exception as e:
+        logger.error(f"Error fetching users: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+    
 @app.get("/users/{user_id}")
 async def get_user_by_id(user_id: int):
     try:
