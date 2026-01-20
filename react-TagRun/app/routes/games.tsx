@@ -10,7 +10,6 @@ import { Users, Footprints, Dice5, MapPin, Timer, CirclePlus } from 'lucide-reac
 import useSocket from '~/hooks/useSocket';
 import { useRef } from 'react';
 
-
 function CustomSelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
@@ -21,19 +20,27 @@ function CustomSelect({ value, onChange, options }: { value: string; onChange: (
       if (!(e.target instanceof Node)) return;
       if (!ref.current.contains(e.target)) setOpen(false);
     }
-    document.addEventListener("click", onDoc);
-    return () => document.removeEventListener("click", onDoc);
+    document.addEventListener('click', onDoc);
+    return () => document.removeEventListener('click', onDoc);
   }, []);
 
   return (
     <div className="custom-select" ref={ref}>
-      <button type="button" className={`custom-select-trigger ${open ? "open" : ""}`} onClick={() => setOpen((v) => !v)}>
+      <button type="button" className={`custom-select-trigger ${open ? 'open' : ''}`} onClick={() => setOpen((v) => !v)}>
         <span className="custom-select-value">{value}</span>
       </button>
       {open && (
         <ul className="custom-select-list" role="listbox">
           {options.map((opt, i) => (
-            <li key={i} role="option" className={`custom-select-item ${opt === value ? "selected" : ""}`} onClick={() => { onChange(opt); setOpen(false); }}>
+            <li
+              key={i}
+              role="option"
+              className={`custom-select-item ${opt === value ? 'selected' : ''}`}
+              onClick={() => {
+                onChange(opt);
+                setOpen(false);
+              }}
+            >
               {opt}
             </li>
           ))}
