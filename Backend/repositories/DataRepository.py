@@ -189,6 +189,12 @@ class DataRepository:
     def set_all_bracelets_to_null():
         Query = "UPDATE users SET bracelet_id = NULL"
         return Database.execute_sql(Query)
+    
+    @staticmethod
+    def add_stoptime_run(runid, stoptime):
+        Query = "UPDATE runs SET stoptime = %s WHERE runid = %s"
+        params = [stoptime, runid]
+        return Database.execute_sql(Query, params)
 
     # ===== SCOREBOARD QUERIES =====
 
