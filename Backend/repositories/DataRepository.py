@@ -194,10 +194,6 @@ class DataRepository:
 
     @staticmethod
     def get_scoreboard_sessie():
-        """
-        Haalt alle runs van vandaag op, gesorteerd op tijd (snelste eerst)
-        Alleen voltooide runs (met stoptime)
-        """
         Query = """
             SELECT 
                 users.name, 
@@ -233,23 +229,31 @@ class DataRepository:
 
     @staticmethod
     def get_live_runner():
-        """
-        Haalt de actieve runner op die nu aan het spelen is
-        Een run zonder stoptime is een actieve run
-        """
-        Query = """
-            SELECT 
-                users.name, 
-                users.avatar_path, 
-                runs.starttime,
-                runs.runid,
-                users.bracelet_id
-            FROM runs 
-            INNER JOIN users ON runs.userid = users.userid
-            WHERE runs.stoptime IS NULL
-            ORDER BY runs.starttime DESC 
-            LIMIT 1
-        """
+        Query = """SELECT
+                R.starttime,
+                U.name,
+                U.avatar_path,
+                COUNT(DISTINCT T.checkpointid) AS checkpoints_gehaald,
+                CASE
+                    WHEN P.checkpoint_order IS NULL OR P.checkpoint_order = ''
+                    THEN 0
+                    ELSE
+                        LENGTH(P.checkpoint_order)
+                        - LENGTH(REPLACE(P.checkpoint_order, ',', ''))
+                        + 1
+                END AS checkpoints_totaal
+            FROM runs R
+            INNER JOIN users U ON R.userid = U.userid
+            INNER JOIN parcours P ON R.parcourid = P.parcourid
+            LEFT JOIN timelogs T ON R.runid = T.runid
+            WHERE R.stoptime IS NULL
+            GROUP BY
+                R.runid,
+                R.starttime,
+                U.name,
+                U.avatar_path,
+                P.checkpoint_order;
+            """
         return Database.get_one_row(Query)
 
     @staticmethod
