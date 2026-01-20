@@ -258,9 +258,6 @@ class DataRepository:
 
     @staticmethod
     def finish_run(run_id, stoptime):
-        """
-        Zet de stoptime van een run (voltooit de run)
-        """
         Query = "UPDATE runs SET stoptime = %s WHERE runid = %s"
         params = [stoptime, run_id]
         return Database.execute_sql(Query, params)

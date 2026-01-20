@@ -446,27 +446,6 @@ async def reset_all_bracelets():
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
-@app.put("/runs/{run_id}/finish")
-async def finish_run(run_id: int, run_data: dict):
-    """
-    Voltooit een run door de stoptime te zetten
-    Broadcast daarna een scoreboard update naar alle clients
-    """
-    try:    
-        stoptime = run_data.get("stoptime", time.time())
-
-        result = DataRepository.finish_run(run_id, stoptime)
-
-        # Broadcast scoreboard update naar alle clients
-        await broadcast_scoreboard_update()
-
-        logger.info(f"Run {run_id} voltooid en scoreboard update gebroadcast!")
-        return {"result": result, "run_id": run_id, "stoptime": stoptime}
-    except Exception as e:
-        logger.error(f"Error finishing run {run_id}: {e}")
-        raise HTTPException(status_code=500, detail="Internal Server Error")
-
-
 @app.get("/locate/{checkpoint_id}")
 async def locate_checkpoint(checkpoint_id: int):
     try:
@@ -640,12 +619,7 @@ def check_checkpoint_status():
 # Socket.IO Handlers
 
 
-# Helper functie: Formateer tijd van seconden naar MM:SS.mmm formaat
 def format_time(seconds):
-    """
-    Converteert seconden naar MM:SS.mmm formaat
-    Bijvoorbeeld: 185 seconden = "03:05.000"
-    """
     if seconds is None:
         return "--:--.---"
 
@@ -659,11 +633,8 @@ def format_time(seconds):
 
 # Helper functie: Haal scoreboard data op en format het
 async def get_formatted_scoreboard_data():
-    """
-    Haalt alle scoreboard data op en formateert het voor de frontend
-    """
     try:
-        # Sessie rankings (vandaag)
+        # Sessie rankings
         sessie_data = DataRepository.get_scoreboard_sessie()
         sessie_rankings = []
         for idx, run in enumerate(sessie_data):
@@ -673,7 +644,7 @@ async def get_formatted_scoreboard_data():
                     "time": format_time(run["duration"]),
                     "rank": idx + 1,
                     "avatar": run["avatar_path"] or f"../images/avatars/default.jpg",
-                    "trend": "neutral",  # Kan later uitgebreid worden met trend logica
+                    "trend": "neutral",
                 }
             )
 
@@ -693,22 +664,15 @@ async def get_formatted_scoreboard_data():
 
         # Live runner (actieve run zonder stoptime)
         live_data = DataRepository.get_live_runner()
-        live_runner = None
-        is_live = False
 
         if live_data:
             is_live = True
-            # Bereken huidige tijd (dit zou real-time moeten updaten)
-            import time
-
-            current_time = time.time()
-            elapsed = current_time - live_data["starttime"]
-
             live_runner = {
+                "starttime": live_data["starttime"],
                 "name": live_data["name"],
-                "time": format_time(elapsed),
-                "checkpoints": "Bezig...",  # Dit kan later uitgebreid worden
-                "avatar": live_data["avatar_path"] or f"../images/avatars/default.jpg",
+                "avatar": live_data["avatar_path"],
+                "ch_done": live_data["checkpoints_gehaald"],
+                "ch_total": live_data["checkpoint_totaal"]
             }
 
         return {
@@ -743,25 +707,14 @@ async def disconnect(sid):
 
 @sio.event
 async def request_scoreboard_data(sid):
-    """
-    Client vraagt om de huidige scoreboard data
-    Stuurt alle rankings terug
-    """
-    logger.info(f"[Socket.IO] Client {sid} vraagt scoreboard data op")
-
     data = await get_formatted_scoreboard_data()
+    print(data)
 
     # Stuur de data terug naar de client die het vroeg
     await sio.emit("sessie_ranking_update", {"rankings": data["sessie"]}, to=sid)
-    await sio.emit(
-        "allertijden_ranking_update", {"rankings": data["allertijden"]}, to=sid
-    )
+    await sio.emit("allertijden_ranking_update", {"rankings": data["allertijden"]}, to=sid)
     await sio.emit("teams_ranking_update", {"rankings": data["teams"]}, to=sid)
-    await sio.emit(
-        "live_runner_update",
-        {"runner": data["live_runner"], "isLive": data["is_live"]},
-        to=sid,
-    )
+    await sio.emit("live_runner_update",{"runner": data["live_runner"], "isLive": data["is_live"]},to=sid,)
 
     logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
 
