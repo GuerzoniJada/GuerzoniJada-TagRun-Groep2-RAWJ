@@ -514,11 +514,11 @@ async def start_checkpoint_hunt():
         logger.error(f"Error starting Checkpoint Hunt: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
-@app.post("/game/teams")
+@app.post("/game/startup")
 async def receive_game(data:dict): 
     print("Received game data: ", data)
+    print("game type: ", data.get("run_type"))
     return {"received":data}
-    
 
 
 # Functions
