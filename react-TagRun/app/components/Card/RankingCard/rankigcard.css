@@ -4,6 +4,7 @@
     padding: 0.75rem 1rem;
     border-bottom: 0.0625rem solid var(--blue-grey-stroke-color);
     width: 100%;
+    gap: 0rem;
 }
 
 .rank-number{
@@ -36,6 +37,14 @@
     font-weight: 600;
     color: var(--secondary-color);
     margin-top: 0rem;
+    /* take remaining space and align left; allow wrapping to next line if needed */
+    flex: 1 1 auto;
+    min-width: 0; /* allow flex child to shrink */
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    text-align: left;
+    padding-right: 0.5rem;
 }
 
 .trend-icon{
@@ -43,8 +52,9 @@
     display: flex;
     align-items: center;
     font-size: 1.5rem;
-    margin-left: auto;
+    margin-left: auto; /* push time to the right */
     margin-right: .5rem;
+    flex: 0 0 auto;
 }
 
 .trend-down{
@@ -59,6 +69,8 @@
     font-size: 1.125rem;
     font-weight: 600;
     color: var(--secondary-color);
+    margin-left: 0;
+    flex: 0 0 auto;
 }
 
 .ranking-card:last-child{
