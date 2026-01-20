@@ -53,25 +53,78 @@ export default function Scoreboard() {
   useEffect(() => {
     if (!socket) return;
 
+    const normalizeRunner = (raw: any): LiveRunner | null => {
+      if (!raw) return null;
+      const name = raw.name || raw.username || 'Onbekend';
+
+      // Bereken tijd vanaf starttime tot nu
+      let time = '-';
+      if (raw.starttime !== undefined && raw.starttime !== null) {
+        // Als starttime een getal is, is het een Unix timestamp in milliseconds
+        if (typeof raw.starttime === 'number') {
+          const elapsed = Date.now() - raw.starttime;
+          const totalSeconds = Math.floor(elapsed / 1000);
+          const minutes = Math.floor(totalSeconds / 60);
+          const seconds = totalSeconds % 60;
+          const ms = elapsed % 1000;
+          time = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+        } else {
+          // Als het een string is, gewoon tonen
+          time = raw.starttime.toString();
+        }
+      } else {
+        time = raw.time || raw.totalTime || raw.duration || '-';
+      }
+
+      const done = raw.ch_done ?? raw.checkpoints_done ?? raw.completed ?? raw.checkpoints ?? 0;
+      const total = raw.ch_total ?? raw.checkpoints_total ?? raw.total_checkpoints ?? raw.total ?? 5;
+      const checkpoints = `${done}/${total}`;
+      const avatar = raw.avatar || raw.image || '/images/avatars/avatar7-JordyB.jpg';
+      return { name, time, checkpoints, avatar };
+    };
+
     const handleLiveRunnerUpdate = (data: any) => {
       console.log('Live runner update ontvangen:', data);
-      setLiveRunner(data.runner);
-      setIsLive(data.isLive);
+      const runner = normalizeRunner(data?.runner || data?.liveRunner || data?.live_runner || data);
+      if (runner) setLiveRunner(runner);
+      setIsLive(data?.isLive !== undefined ? data.isLive : !!runner);
     };
 
     const handleSessieUpdate = (data: any) => {
       console.log('Sessie ranking update ontvangen:', data);
-      setSessieRankings(prev => computeTrends(prev, data.rankings));
+      setSessieRankings((prev) => computeTrends(prev, data.rankings));
     };
 
     const handleAllertijdenUpdate = (data: any) => {
       console.log('Allertijden ranking update ontvangen:', data);
-      setAllertijdenRankings(prev => computeTrends(prev, data.rankings));
+      setAllertijdenRankings((prev) => computeTrends(prev, data.rankings));
     };
 
     const handleTeamsUpdate = (data: any) => {
       console.log('Teams ranking update ontvangen:', data);
-      setTeamsRankings(prev => computeTrends(prev, data.rankings));
+      setTeamsRankings((prev) => computeTrends(prev, data.rankings));
+    };
+
+    const handleScoreboardData = (data: any) => {
+      console.log('Scoreboard data ontvangen:', data);
+
+      // Update live runner
+      const runner = normalizeRunner(data?.liveRunner || data?.runner || data?.live_runner);
+      if (runner) {
+        setLiveRunner(runner);
+        setIsLive(data?.isLive !== undefined ? data.isLive : true);
+      }
+
+      // Update rankings
+      if (data.sessieRanking) {
+        setSessieRankings((prev) => computeTrends(prev, data.sessieRanking));
+      }
+      if (data.allertijdenRanking) {
+        setAllertijdenRankings((prev) => computeTrends(prev, data.allertijdenRanking));
+      }
+      if (data.teamsRanking) {
+        setTeamsRankings((prev) => computeTrends(prev, data.teamsRanking));
+      }
     };
 
     // Registreer alle event listeners
@@ -79,6 +132,7 @@ export default function Scoreboard() {
     socket.on('sessie_ranking_update', handleSessieUpdate);
     socket.on('allertijden_ranking_update', handleAllertijdenUpdate);
     socket.on('teams_ranking_update', handleTeamsUpdate);
+    socket.on('scoreboard_data', handleScoreboardData);
 
     // Cleanup functie
     return () => {
@@ -86,6 +140,7 @@ export default function Scoreboard() {
       socket.off('sessie_ranking_update', handleSessieUpdate);
       socket.off('allertijden_ranking_update', handleAllertijdenUpdate);
       socket.off('teams_ranking_update', handleTeamsUpdate);
+      socket.off('scoreboard_data', handleScoreboardData);
     };
   }, [socket]);
 
@@ -93,7 +148,7 @@ export default function Scoreboard() {
   const computeTrends = (previous: Player[] | undefined, current: Player[]): Player[] => {
     if (!previous || previous.length === 0) {
       // No previous data -> neutral for all
-      return current.map(p => ({ ...p, trend: 'neutral' }));
+      return current.map((p) => ({ ...p, trend: 'neutral' }));
     }
 
     // Build map from player identifier (name) to previous rank index (0-based)
@@ -115,12 +170,20 @@ export default function Scoreboard() {
     });
   };
 
-  // Request initial data wanneer de socket verbindt
+  // Request initial data wanneer de socket verbindt en polling interval
   useEffect(() => {
     console.log('useEffect triggered - isConnected:', isConnected);
     if (isConnected && socket) {
       console.log('Socket verbonden, requesting initial data...');
       socket.emit('request_scoreboard_data');
+
+      // Zet interval om elke 1 seconde data op te vragen
+      const interval = setInterval(() => {
+        console.log('Polling scoreboard data...');
+        socket.emit('request_scoreboard_data');
+      }, 1000);
+
+      return () => clearInterval(interval);
     }
   }, [isConnected, socket]);
 
@@ -227,63 +290,63 @@ export default function Scoreboard() {
       </div>
       <div className="scoreboard-scroll">
         <div className="live-section">
-        <div className="live-section-header">
-          <h3 className="section-title">Aan het spelen</h3>
-          <LiveIndicationCard isLive={isLive} />
-        </div>
-        {isLive && liveRunner ? (
-          <LiverunCard name={liveRunner.name} time={liveRunner.time} checkpoints={liveRunner.checkpoints} avatar={<img src={liveRunner.avatar} alt={liveRunner.name} className="Avatar" />} />
-        ) : (
-          <p style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
-            Niemand aan het spelen
-            {!isConnected && ' (Verbinding maken...)'}
-          </p>
-        )}
-      </div>
-
-      <div className="scoreboard-content">
-        <div className="tabs-header">
-          <h3 className="section-title">Ranglijst</h3>
-          <div className="tabs">
-            <button className={activeTab === 'sessie' ? 'tab active' : 'tab'} onClick={() => handleTabClick('sessie')}>
-              Sessie
-            </button>
-            <button className={activeTab === 'allertijden' ? 'tab active' : 'tab'} onClick={() => handleTabClick('allertijden')}>
-              Allertijden
-            </button>
-            <button className={activeTab === 'teams' ? 'tab active' : 'tab'} onClick={() => handleTabClick('teams')}>
-              Teams
-            </button>
+          <div className="live-section-header">
+            <h3 className="section-title">Aan het spelen</h3>
+            <LiveIndicationCard isLive={isLive} />
           </div>
+          {isLive && liveRunner ? (
+            <LiverunCard name={liveRunner.name} time={liveRunner.time} checkpoints={liveRunner.checkpoints} avatar={<img src={liveRunner.avatar} alt={liveRunner.name} className="Avatar" />} />
+          ) : (
+            <p style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
+              Er is niemand aan het spelen
+              {!isConnected && ' (Verbinding maken...)'}
+            </p>
+          )}
         </div>
 
-        {activeTab === 'sessie' && (
-          <>
-            {renderTopThree(sessieRankings)}
-            {renderOtherRanks(sessieRankings)}
-          </>
-        )}
-
-        {activeTab === 'allertijden' && (
-          <>
-            {renderTopThree(allertijdenRankings)}
-            {renderOtherRanks(allertijdenRankings)}
-          </>
-        )}
-
-        {activeTab === 'teams' && (
-          <div className="teams-content" style={{ animation: animationDirection === 'left' ? 'slideIn 0.4s ease-out' : 'slideInRight 0.4s ease-out' }}>
-            {teamsRankings.length > 0 ? (
-              <>
-                {renderTopThree(teamsRankings)}
-                {renderOtherRanks(teamsRankings)}
-              </>
-            ) : (
-              <p>Geen Teamspel bezig</p>
-            )}
+        <div className="scoreboard-content">
+          <div className="tabs-header">
+            <h3 className="section-title">Ranglijst</h3>
+            <div className="tabs">
+              <button className={activeTab === 'sessie' ? 'tab active' : 'tab'} onClick={() => handleTabClick('sessie')}>
+                Sessie
+              </button>
+              <button className={activeTab === 'allertijden' ? 'tab active' : 'tab'} onClick={() => handleTabClick('allertijden')}>
+                Allertijden
+              </button>
+              <button className={activeTab === 'teams' ? 'tab active' : 'tab'} onClick={() => handleTabClick('teams')}>
+                Teams
+              </button>
+            </div>
           </div>
-        )}
-      </div>
+
+          {activeTab === 'sessie' && (
+            <>
+              {renderTopThree(sessieRankings)}
+              {renderOtherRanks(sessieRankings)}
+            </>
+          )}
+
+          {activeTab === 'allertijden' && (
+            <>
+              {renderTopThree(allertijdenRankings)}
+              {renderOtherRanks(allertijdenRankings)}
+            </>
+          )}
+
+          {activeTab === 'teams' && (
+            <div className="teams-content" style={{ animation: animationDirection === 'left' ? 'slideIn 0.4s ease-out' : 'slideInRight 0.4s ease-out' }}>
+              {teamsRankings.length > 0 ? (
+                <>
+                  {renderTopThree(teamsRankings)}
+                  {renderOtherRanks(teamsRankings)}
+                </>
+              ) : (
+                <p>Geen Teamspel bezig</p>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

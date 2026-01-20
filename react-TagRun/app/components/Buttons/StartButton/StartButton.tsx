@@ -4,9 +4,10 @@ import { useState } from 'react';
 
 interface StartButtonProps {
   disabled?: boolean;
+  onStart?: () => void;
 }
 
-const StartButton = ({ disabled = false }: StartButtonProps) => {
+const StartButton = ({ disabled = false, onStart }: StartButtonProps) => {
   const [isActive, setIsActive] = useState(false);
   return (
     <div
@@ -14,6 +15,9 @@ const StartButton = ({ disabled = false }: StartButtonProps) => {
       onClick={() => {
         if (disabled) return;
         setIsActive(!isActive);
+        if (!isActive && onStart) {
+          onStart();
+        }
       }}
       aria-disabled={disabled}
     >
