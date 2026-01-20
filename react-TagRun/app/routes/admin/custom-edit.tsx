@@ -4,6 +4,7 @@ import { ChevronLeft, Trash2, Plus, Minus, List } from 'lucide-react';
 import { useNavigate } from "react-router";
 import BasicButton from "~/components/Buttons/BasicButton/BasicButton";
 import { useState, useRef, useEffect } from "react";
+import { useCallback } from "react";
 
 function CustomSelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
   const [open, setOpen] = useState(false);
@@ -57,6 +58,16 @@ export default function CustomEdit() {
   const [maxPlayers, setMaxPlayers] = useState<number>(8);
   const [timeLimit, setTimeLimit] = useState<number>(10);
   const [name, setName] = useState<string>("");
+  const [showSavedModal, setShowSavedModal] = useState(false);
+
+  const handleSave = useCallback(() => {
+    console.log('Saving custom playcard', { parkourType, checkpoints, maxPlayers, timeLimit, name });
+    setShowSavedModal(true);
+    setTimeout(() => {
+      setShowSavedModal(false);
+      navigate(-1);
+    }, 1200);
+  }, [parkourType, checkpoints, maxPlayers, timeLimit, name, navigate]);
 
   const addCheckpoint = () => setCheckpoints((c) => [...c, `Checkpoint ${c.length + 1}`]);
   const removeCheckpoint = (idx: number) => setCheckpoints((c) => c.filter((_, i) => i !== idx));
@@ -227,15 +238,20 @@ export default function CustomEdit() {
         </section>
 
         <div className="save-row">
-          <BasicButton
-            Text={'Opslaan'}
-            onClick={() => {
-              console.log('Saving custom playcard', { parkourType, checkpoints, maxPlayers, timeLimit, name });
-              navigate(-1);
-            }}
-          />
+          <BasicButton Text={'Opslaan'} onClick={handleSave} />
         </div>
       </main>
+      {/* Success modal */}
+      {showSavedModal && (
+        <div className="save-modal" role="dialog" aria-modal="true" onClick={() => { setShowSavedModal(false); navigate(-1); }}>
+          <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="save-modal-icon">✓</div>
+            <h4>Opgeslagen</h4>
+            <p>Custom playcard opgeslagen</p>
+            <button className="save-modal-close" onClick={() => { setShowSavedModal(false); navigate(-1); }}>Sluiten</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

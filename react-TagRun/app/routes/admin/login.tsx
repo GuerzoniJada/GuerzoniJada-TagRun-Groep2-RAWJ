@@ -35,7 +35,7 @@ export default function AdminLogin() {
           />
         </div>
 
-        <BasicButton Text={"Ga verder"} onClick={() => navigate('/admin/view')} disabled={false} />
+        <BasicButton Text={"Ga verder"} onClick={() => navigate('/admin/view')} disabled={false} className={password ? 'filled' : 'light'} />
 
         <div className="logo-howest-container">
           <img src="/images/howest-hogeschool-logo-poweredby 2.svg" alt="Howest" className="logo" />

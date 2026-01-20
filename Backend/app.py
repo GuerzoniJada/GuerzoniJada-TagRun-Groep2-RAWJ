@@ -388,6 +388,16 @@ async def create_log(log_data: dict):
     except Exception as e:
         logger.error(f"Error creating log: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
+    
+@app.post("/runs")
+async def create_run(run_data: dict):
+    try:
+        new_run = DataRepository.add_run(run_data.get('starttime'), run_data.get('stoptime'), run_data.get('userid'), run_data.get('parcourid'), run_data.get('type_run_id'))
+        return {"new_run": new_run}
+    except Exception as e:
+        logger.error(f"Error creating run: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+    
 
 
 @app.post("/runs")
@@ -521,6 +531,12 @@ async def start_checkpoint_hunt():
     except Exception as e:
         logger.error(f"Error starting Checkpoint Hunt: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
+
+@app.post("/game/startup")
+async def receive_game(data:dict): 
+    print("Received game data: ", data)
+    print("game type: ", data.get("run_type"))
+    return {"received":data}
 
 
 @app.post("/game/teams")
