@@ -344,7 +344,7 @@ async def update_parcour(parcour_id: int, parcour_data: dict):
     try:
         updated_parcour = DataRepository.update_parcour_info(
             parcour_data.get("name"),
-            parcour_data.get("max_time"),
+            seconds_to_time(parcour_data.get("max_time")),
             parcour_data.get("max_persons"),
             parcour_data.get("checkpoint_order"),
             parcour_id,
@@ -452,9 +452,7 @@ async def finish_run(run_id: int, run_data: dict):
     Voltooit een run door de stoptime te zetten
     Broadcast daarna een scoreboard update naar alle clients
     """
-    try:
-        import time
-
+    try:    
         stoptime = run_data.get("stoptime", time.time())
 
         result = DataRepository.finish_run(run_id, stoptime)
