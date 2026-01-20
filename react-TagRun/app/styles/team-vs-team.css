@@ -128,6 +128,8 @@
   display: flex;
   gap: 1rem;
   align-items: center;
+  flex-wrap: wrap;
+  min-height: 85px;
 }
 
 .player-avatar {
@@ -379,6 +381,7 @@
   gap: 0.5rem;
   align-items: center;
   width: 100%;
+  flex-direction: column;
 }
 .tvt-spacer { flex: 1; }
 
@@ -444,3 +447,135 @@
 .save-modal-close:active {
    transform: scale(0.98);
  }
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+  .tvt-content {
+    padding: 2rem 1.5rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .tvt-header {
+    padding: 1.5rem 2rem;
+    margin-left: 0;
+  }
+
+  .tvt-header h3 {
+    font-size: 1.5rem;
+  }
+
+  .team-card {
+    padding: 1.5rem;
+    margin-bottom: 2.5rem;
+    min-width: 0;
+  }
+
+  .team-players {
+    gap: 1.25rem;
+    min-height: 100px;
+  }
+
+  .team-name {
+    font-size: 1.5rem;
+  }
+
+  .player-avatar img {
+    width: 75px;
+    height: 75px;
+  }
+
+  .add-player-circle {
+    width: 75px;
+    height: 75px;
+  }
+
+  .remove-player {
+    width: 32px;
+    height: 32px;
+  }
+
+  .timer-display {
+    padding: 1.5rem 3rem;
+  }
+
+  .timer-display h1 {
+    font-size: 4rem;
+  }
+
+  .shuffle-button {
+    padding: 0.6rem 1.25rem;
+    font-size: 1rem;
+  }
+
+  .add-modal-content,
+  .save-modal-content {
+    width: min(600px, 85%);
+  }
+
+  .tvt-save-bar {
+    padding: 1.5rem 2rem;
+  }
+}
+
+/* Grotere tablets */
+@media screen and (min-width: 1024px) {
+  .tvt-content {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0.75rem 1.5rem;
+  }
+
+  .team-card {
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .team-players {
+    min-height: 70px;
+    gap: 1rem;
+  }
+
+  .player-avatar img {
+    width: 60px;
+    height: 60px;
+  }
+
+  .add-player-circle {
+    width: 60px;
+    height: 60px;
+  }
+
+  .timer-display {
+    padding: 0.75rem 2rem;
+  }
+
+  .timer-display h1 {
+    font-size: 2.75rem;
+  }
+
+  .tvt-header {
+    padding: 0.75rem 2rem;
+  }
+
+  .tvt-header h3 {
+    font-size: 1.25rem;
+  }
+
+  .team-name {
+    font-size: 1.25rem;
+  }
+
+  .tvt-save-bar {
+    padding: 1.75rem 2rem;
+  }
+
+  .save-button-tvt {
+    padding: 0.75rem;
+    font-size: 0.95rem;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+
+}
