@@ -4,3 +4,13 @@
     padding: 0.25rem .5rem;
     border-radius: .5rem;
 }
+
+@media screen and (min-width: 768px) {
+    .Reset-Button {
+        padding: 0.5rem .75rem;
+        font-size: 1.125rem;
+        border-radius: 0.75rem;
+        min-height: 50px;
+    }
+
+}

@@ -4,12 +4,12 @@
     align-items: center;    
     padding-top: 1rem;
     padding-bottom: 1rem;
-    width: 100%;
+        width: 100%;
     background-color: var(--succes-color);
     gap: .5rem;
     border-radius: 1rem;
-    margin-left: 1rem;
-    margin-right: 1rem;
+        margin-left: 0;
+        margin-right: 0;
 }
 
 .start-button-container.active{

@@ -84,7 +84,14 @@
   }
 
   .adminview-container {
-    max-width: 1200px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+}
+
+@media screen and (min-width: 768px) and (max-width: 1023px) {
+  .adminview-container {
+    max-width: 900px;
     margin: 0 auto;
   }
 }
