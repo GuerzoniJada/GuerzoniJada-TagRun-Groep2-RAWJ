@@ -43,7 +43,7 @@ class DataRepository:
     
     @staticmethod
     def get_parcour_names():
-        Query = "SELECT name FROM parcours"
+        Query = "SELECT parcourid,name FROM parcours"
         return Database.get_rows(Query)
     
     @staticmethod
@@ -228,4 +228,16 @@ class DataRepository:
         """
         Query = "UPDATE runs SET stoptime = %s WHERE runid = %s"
         params = [stoptime, run_id]
+        return Database.execute_sql(Query, params)
+
+    @staticmethod
+    def start_run(run_id, starttime):
+        Query = "UPDATE runs SET starttime = %s WHERE runid = %s"
+        params = [starttime, run_id]
+        return Database.execute_sql(Query, params)
+    
+    @staticmethod
+    def run_set_user(run_id, user_id):
+        Query = "UPDATE runs SET userid = %s WHERE runid = %s"
+        params = [user_id, run_id]
         return Database.execute_sql(Query, params)
