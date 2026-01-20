@@ -48,8 +48,25 @@
     color: var(--primary-color);
 }
 
+.nav-logo {
+    display: none;
+}
+
 /* iPad & Tablet Responsive Styles - Vertical Side Navbar */
 @media screen and (min-width: 768px) {
+    .nav-logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px 12px;
+        margin-bottom: 20px;
+    }
+
+    .nav-logo img {
+        width: 50px;
+        height: auto;
+        object-fit: contain;
+    }
     .basic-nav {
         position: fixed;
         left: 0;
@@ -61,7 +78,7 @@
         flex-direction: column;
         padding: 20px 0;
         justify-content: flex-start;
-        gap: 0.5rem;
+        gap: 1.5rem;
         border-radius: 0;
         box-shadow: 4px 0 20px rgba(0, 0, 0, 0.08);
         z-index: 100;
