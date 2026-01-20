@@ -15,11 +15,6 @@
   position: relative;
 }
 
-.tvt-content{
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
 .team-name{
     color: white;
 }
@@ -47,39 +42,35 @@
 
 
 
-.shuffle-button {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background-color: var(--primary-color);
-  color: white;
-  border: none;
-  border-radius: 20px;
-  font-size: 0.9rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
 .tvt-content {
   flex: 1;
   overflow-y: auto;
-  padding: 1rem;
+  padding: 1rem 1rem 0rem;
   display: flex;
   flex-direction: column;
-  
+  justify-content: flex-start;
+  gap: 0.75rem;
 }
 
 .shuffle-row {
   display: flex;
   justify-content: flex-end;
-  
+  margin-bottom: 0.5rem;
 }
 
 .shuffle-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   padding: 0.4rem 0.9rem;
+  background-color: var(--primary-color);
+  color: white;
+  border: none;
   border-radius: 18px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
   box-shadow: 0 2px 6px rgba(0,0,0,0.06);
 }
 
@@ -90,7 +81,7 @@
   color: white;
   position: relative;
   margin-bottom: 2rem;
-  margin-top: 1rem;
+  margin-top: 0.5rem;
 }
 
 .team-card.blue {
@@ -125,11 +116,12 @@
 }
 
 .team-players {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
-  align-items: center;
-  flex-wrap: wrap;
   min-height: 85px;
+  justify-items: center;
+  align-items: start;
 }
 
 .player-avatar {
@@ -137,6 +129,7 @@
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
+  flex: 0 0 auto; /* prevent stretching/shrinking to fill space */
 }
 
 .player-avatar {
@@ -189,6 +182,8 @@
   gap: 0.5rem;
   cursor: pointer;
 }
+
+.add-player { order: 9999; } /* always place add button at end */
 
 .add-player-circle {
   width: 60px;
@@ -506,6 +501,11 @@
   .shuffle-button {
     padding: 0.6rem 1.25rem;
     font-size: 1rem;
+  }
+
+  /* on tablet, header is slightly larger so increase sticky offset */
+  .shuffle-row {
+    top: 88px;
   }
 
   .add-modal-content,
