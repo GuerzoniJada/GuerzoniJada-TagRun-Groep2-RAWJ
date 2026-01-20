@@ -43,7 +43,7 @@ class DataRepository:
     
     @staticmethod
     def get_parcour_names():
-        Query = "SELECT name FROM parcours"
+        Query = "SELECT parcourid,name FROM parcours"
         return Database.get_rows(Query)
     
     @staticmethod

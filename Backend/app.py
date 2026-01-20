@@ -1,4 +1,5 @@
 import socketio
+import math
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.responses import HTMLResponse
@@ -227,6 +228,15 @@ async def get_parcour_names():
         return {"parcour_names": names}
     except Exception as e:
         logger.error(f"Error fetching parcour names: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+    
+@app.get("/parcours_by_name/{name}")
+async def get_parcour_by_name(name: str):
+    try:
+        parcour = DataRepository.get_parcour_by_name(name)
+        return {"parcour": parcour}
+    except Exception as e:
+        logger.error(f"Error fetching parcour by name {name}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
@@ -536,6 +546,22 @@ async def start_checkpoint_hunt():
 async def receive_game(data:dict): 
     print("Received game data: ", data)
     print("game type: ", data.get("run_type"))
+    type_id =  data.get("run_type")
+    math type_id:
+        case 1:
+            pass
+        case 2:
+            pass
+        case 3:
+            pass
+        case 4:
+            await checkpoint_hunt()
+        case 5:
+            pass
+        case _:
+            print("Unknown game type")
+        
+        
     return {"received":data}
 
 
