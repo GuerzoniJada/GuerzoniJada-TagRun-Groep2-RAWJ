@@ -66,6 +66,8 @@ export default function CustomEdit() {
   const [timeLimit, setTimeLimit] = useState<number>(10);
   const [name, setName] = useState<string>('');
   const [showSavedModal, setShowSavedModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showDeletedModal, setShowDeletedModal] = useState(false);
   const [isLoadingParcourDetails, setIsLoadingParcourDetails] = useState(false);
   useEffect(() => {
     const fetchParcourNames = async () => {
@@ -230,11 +232,13 @@ export default function CustomEdit() {
     }
   }, [parkourType, checkpoints, maxPlayers, timeLimit, name, navigate, isFormValid, isNewParkour, selectedParcourId]);
 
-  const handleDelete = useCallback(async () => {
+  const handleDelete = useCallback(() => {
     if (!canDelete || !selectedParcourId) return;
+    setShowDeleteModal(true);
+  }, [canDelete, selectedParcourId]);
 
-    const confirmDelete = window.confirm(`Weet je zeker dat je "${name}" wilt verwijderen?`);
-    if (!confirmDelete) return;
+  const confirmDelete = useCallback(async () => {
+    if (!selectedParcourId) return;
 
     try {
       const response = await fetch(`http://172.30.248.104:8000/parcours/${selectedParcourId}`, {
@@ -246,13 +250,18 @@ export default function CustomEdit() {
       }
 
       console.log('Parcour deleted successfully');
-      alert('Parkour succesvol verwijderd');
-      navigate(-1);
+      setShowDeleteModal(false);
+      setShowDeletedModal(true);
+      setTimeout(() => {
+        setShowDeletedModal(false);
+        navigate(-1);
+      }, 1200);
     } catch (error) {
       console.error('Error deleting parcour:', error);
-      alert('Er is een fout opgetreden bij het verwijderen van de parkour');
+      setShowDeleteModal(false);
+      // Could add error modal here if needed
     }
-  }, [canDelete, selectedParcourId, name, navigate]);
+  }, [selectedParcourId, navigate]);
 
   const addCheckpoint = () => setCheckpoints((c) => [...c, `Checkpoint ${c.length + 1}`]);
   const removeCheckpoint = (idx: number) => setCheckpoints((c) => c.filter((_, i) => i !== idx));
@@ -470,6 +479,69 @@ export default function CustomEdit() {
               className="save-modal-close"
               onClick={() => {
                 setShowSavedModal(false);
+                navigate(-1);
+              }}
+            >
+              Sluiten
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Delete confirmation modal */}
+      {showDeleteModal && (
+        <div className="save-modal" role="dialog" aria-modal="true" onClick={() => setShowDeleteModal(false)}>
+          <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="save-modal-icon" style={{ backgroundColor: 'var(--error-color)' }}>
+              ⚠
+            </div>
+            <h4>Parkour verwijderen?</h4>
+            <p>Weet je zeker dat je "{name}" wilt verwijderen?</p>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '20px' }}>
+              <button
+                className="save-modal-close"
+                onClick={() => setShowDeleteModal(false)}
+                style={{
+                  backgroundColor: '#ccc',
+                  border: 'none',
+                }}
+              >
+                Annuleren
+              </button>
+              <button
+                className="save-modal-close"
+                onClick={confirmDelete}
+                style={{
+                  backgroundColor: 'var(--error-color)',
+                  border: 'none',
+                }}
+              >
+                Verwijderen
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Deleted success modal */}
+      {showDeletedModal && (
+        <div
+          className="save-modal"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => {
+            setShowDeletedModal(false);
+            navigate(-1);
+          }}
+        >
+          <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="save-modal-icon">✓</div>
+            <h4>Verwijderd</h4>
+            <p>Parkour succesvol verwijderd</p>
+            <button
+              className="save-modal-close"
+              onClick={() => {
+                setShowDeletedModal(false);
                 navigate(-1);
               }}
             >
