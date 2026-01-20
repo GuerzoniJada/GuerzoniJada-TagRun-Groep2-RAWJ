@@ -360,7 +360,7 @@ async def create_parcour(parcour_data: dict):
     try:
         new_parcour = DataRepository.add_parcour(
             parcour_data.get("name"),
-            parcour_data.get("max_time"),
+            seconds_to_time(parcour_data.get("max_time")),
             parcour_data.get("max_persons"),
             parcour_data.get("checkpoint_order"),
         )
@@ -575,6 +575,14 @@ async def receive_game(data:dict):
 #     return {"received": data}
 
 # Functions
+
+def seconds_to_time(seconds: int) -> str:
+    hours = seconds // 3600
+    minutes = (seconds % 3600) // 60
+    secs = seconds % 60
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+
+
 async def handle_rfid(data: dict):
     rfid_tag = data.get("uid")
     checkpoint_name = data.get("device")
