@@ -72,6 +72,7 @@ export default function ManagementUsersEdit() {
 
   const [showConfirm, setShowConfirm] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   const handleDelete = () => {
     setShowConfirm(true);
@@ -87,32 +88,14 @@ export default function ManagementUsersEdit() {
         console.warn("No bracelet id for user, skipping session removal");
       }
 
-      // short pause for UX
-      await new Promise((r) => setTimeout(r, 600));
-
-      // fetch active users and navigate to next one if available
-      try {
-        const listRes = await fetch("http://172.30.248.104:8000/active_users");
-        if (listRes.ok) {
-          const json = await listRes.json();
-          const users = json.active_users || [];
-          // find next user that is not the removed bracelet (by braceletId) or not the current userid
-          const next = users.find((u: any) => {
-            if (braceletId && u.bracelet_id && u.bracelet_id === braceletId) return false;
-            if (userid && u.userid && u.userid === userid) return false;
-            return true;
-          });
-          if (next) {
-            navigate(`/admin/management-users-edit?name=${encodeURIComponent(next.name)}`);
-            return;
-          }
-        }
-      } catch (e) {
-        // ignore fetch errors and fallback to list
-        console.warn("Could not fetch next user", e);
-      }
-
-      navigate("/admin/management-users");
+      // Toon success modal
+      setShowSuccess(true);
+      
+      // Na 2 seconden navigeren naar gebruikerslijst
+      setTimeout(() => {
+        navigate("/admin/management-users");
+      }, 2000);
+      
     } catch (e: any) {
       alert("Fout bij het verwijderen uit sessie: " + (e.message || e));
     }
@@ -282,6 +265,15 @@ export default function ManagementUsersEdit() {
               <div className="avatar-picker-actions">
                 <button className="confirm-cancel" onClick={() => setShowAvatarPicker(false)}>Annuleren</button>
               </div>
+            </div>
+          </div>
+        )}
+        {showSuccess && (
+          <div className="confirm-modal success-modal" role="dialog" aria-modal="true">
+            <div className="confirm-card success-card">
+              <div className="success-icon">✓</div>
+              <h4>Gebruiker verwijderd</h4>
+              <p>De gebruiker is succesvol uit de actieve sessie verwijderd.</p>
             </div>
           </div>
         )}
