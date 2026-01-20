@@ -50,3 +50,28 @@
   width: 9.375rem;
   height: auto;
 }
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+  .home-page {
+    padding: 3rem;
+  }
+
+  .login-container {
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .logo-container {
+    margin-bottom: 4rem;
+  }
+
+  .login-form {
+    gap: 3rem;
+    margin-bottom: 6rem;
+  }
+
+  .login-title {
+    font-size: 1.5rem;
+  }
+}

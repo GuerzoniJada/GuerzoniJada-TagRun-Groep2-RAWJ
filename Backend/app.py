@@ -344,7 +344,7 @@ async def update_parcour(parcour_id: int, parcour_data: dict):
     try:
         updated_parcour = DataRepository.update_parcour_info(
             parcour_data.get("name"),
-            parcour_data.get("max_time"),
+            seconds_to_time(parcour_data.get("max_time")),
             parcour_data.get("max_persons"),
             parcour_data.get("checkpoint_order"),
             parcour_id,
@@ -360,7 +360,7 @@ async def create_parcour(parcour_data: dict):
     try:
         new_parcour = DataRepository.add_parcour(
             parcour_data.get("name"),
-            parcour_data.get("max_time"),
+            seconds_to_time(parcour_data.get("max_time")),
             parcour_data.get("max_persons"),
             parcour_data.get("checkpoint_order"),
         )
@@ -452,9 +452,7 @@ async def finish_run(run_id: int, run_data: dict):
     Voltooit een run door de stoptime te zetten
     Broadcast daarna een scoreboard update naar alle clients
     """
-    try:
-        import time
-
+    try:    
         stoptime = run_data.get("stoptime", time.time())
 
         result = DataRepository.finish_run(run_id, stoptime)
@@ -533,30 +531,34 @@ async def deactivate_checkpoint(checkpoint_id: int):
         return {"message": "Deactivate command sent"}
 
 
-@app.get("/game/start/ch")
-async def start_checkpoint_hunt():
-    try:
-        await checkpoint_hunt()
-        return {"message": "Checkpoint Hunt gestart"}
-    except Exception as e:
-        logger.error(f"Error starting Checkpoint Hunt: {e}")
-        raise HTTPException(status_code=500, detail="Internal Server Error")
+# @app.get("/game/start/ch")
+# async def start_checkpoint_hunt():
+#     try:
+#         await checkpoint_hunt()
+#         return {"message": "Checkpoint Hunt gestart"}
+#     except Exception as e:
+#         logger.error(f"Error starting Checkpoint Hunt: {e}")
+#         raise HTTPException(status_code=500, detail="Internal Server Error")
 
-@app.post("/game/startup")
+@app.post("/game/setup")
 async def receive_game(data:dict): 
     print("Received game data: ", data)
     print("game type: ", data.get("run_type"))
     type_id =  data.get("run_type")
     match type_id:
-        case 1:
+        case 1: # Team Vs Team
+            handle_team_vs_team(data)
             pass
-        case 2:
+        case 2: # Reverse Run
+            handle_reverse_run(data)
             pass
-        case 3:
+        case 3: # Randomizer
+            handle_randomizer(data)
             pass
-        case 4:
-            await checkpoint_hunt()
-        case 5:
+        case 4: # Checkpoint Hunt
+            await checkpoint_hunt(data)
+        case 5: # Time Trial
+            handle_time_trial(data)
             pass
         case _:
             print("Unknown game type")
@@ -564,13 +566,30 @@ async def receive_game(data:dict):
         
     return {"received":data}
 
+@app.delete("/parcours/{parcour_id}")
+async def delete_parcour(parcour_id: int):
+    try:
+        result = DataRepository.remove_parcour(parcour_id)
+        return {"deleted_parcour": parcour_id}
+    except Exception as e:
+        logger.error(f"Error deleting parcour {parcour_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
 
-@app.post("/game/teams")
-async def receive_game(data: dict):
-    print("Received game data: ", data)
-    return {"received": data}
+
+# @app.post("/game/teams")
+# async def receive_game(data: dict):
+#     print("Received game data: ", data)
+#     return {"received": data}
 
 # Functions
+
+def seconds_to_time(seconds: int) -> str:
+    hours = seconds // 3600
+    minutes = (seconds % 3600) // 60
+    secs = seconds % 60
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+
+
 async def handle_rfid(data: dict):
     rfid_tag = data.get("uid")
     checkpoint_name = data.get("device")
@@ -772,17 +791,46 @@ threading.Thread(target=check_checkpoint_status, daemon=True).start()
 
 # Games
 
+def handle_team_vs_team(data: dict):
+    spelers_team_1 = data.get("team_1")
+    spelers_team_2 = data.get("team_2")
+    parcourd_id = data.get("parcour_id")
+    
+    
 
-async def checkpoint_hunt():
+def handle_reverse_run(data: dict):
+    parcour_id = data.get("parcour_id")
+    user_id = data.get("user_id")
     DataRepository.add_run(
-        starttime=None, stoptime=None, userid=None, parcourid=0, type_run_id=4
+        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=2
+    )
+    
+
+def handle_randomizer(data: dict):
+    parcour_id = data.get("parcour_id")
+    user_id = data.get("user_id")
+    DataRepository.add_run(
+        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=3
+    )
+    
+async def checkpoint_hunt(data: dict):
+    parcour_id = data.get("parcour_id")
+    user_id = data.get("user_id")
+    DataRepository.add_run(
+        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=4
     )
     
     checkpoints = DataRepository.get_checkpoints()
     for i in checkpoints:
         print(i["checkpointid"])
         await activate_checkpoint(i["checkpointid"])
-
+        
+def handle_time_trial(data: dict):
+    parcour_id = data.get("parcour_id")
+    user_id = data.get("user_id")
+    DataRepository.add_run(
+        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=5
+    )
 
 # Run the app
 if __name__ == "__main__":

@@ -7,3 +7,12 @@ html, body {
     margin-right: 1.5rem;
     color: var(--secondary-color);
 }
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+  .Mid-Title {
+    margin-left: 2.5rem;
+    margin-right: 2.5rem;
+    font-size: 1.25rem;
+  }
+}
