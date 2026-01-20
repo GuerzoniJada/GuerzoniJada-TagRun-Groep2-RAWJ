@@ -8,6 +8,9 @@ const BasicNav = () => {
 
   return (
     <nav className="basic-nav">
+      <div className="nav-logo">
+        <img src="/images/LOGO mannetje.svg" alt="TagRun Logo" />
+      </div>
       <Link to="/admin/games" className={`nav-icon ${location.pathname === '/admin/games' ? 'active' : ''}`}>
         <Gamepad2 />
       </Link>

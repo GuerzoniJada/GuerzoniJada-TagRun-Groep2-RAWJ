@@ -568,6 +568,15 @@ async def receive_game(data:dict):
         
     return {"received":data}
 
+@app.delete("/parcours/{parcour_id}")
+async def delete_parcour(parcour_id: int):
+    try:
+        result = DataRepository.remove_parcour(parcour_id)
+        return {"deleted_parcour": parcour_id}
+    except Exception as e:
+        logger.error(f"Error deleting parcour {parcour_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+
 
 # @app.post("/game/teams")
 # async def receive_game(data: dict):

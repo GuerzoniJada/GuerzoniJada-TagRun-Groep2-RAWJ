@@ -187,3 +187,51 @@
     text-align: center;
 }
 
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+  .scoreboard-container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  .live-section {
+    padding: 2rem;
+    gap: 1.5rem;
+  }
+
+  .scoreboard-content {
+    padding: 2rem;
+    gap: 2.5rem;
+  }
+
+  .top-three-ranks {
+    gap: 1.5rem;
+    padding: 2.5rem 0;
+  }
+
+  .other-ranks {
+    gap: 1.25rem;
+  }
+
+  .tab {
+    padding: 1rem 2rem;
+    font-size: 1.125rem;
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+  }
+
+  .other-ranks-title {
+    font-size: 1.125rem;
+  }
+}
+
+/* Grotere tablets */
+@media screen and (min-width: 1024px) {
+  .scoreboard-container {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+}

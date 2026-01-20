@@ -99,6 +99,61 @@
   cursor: pointer;
 }
 
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+  .checkpoints-container {
+    padding: 2rem;
+    max-width: 100%;  
+    margin-left: 5.625rem;
+  }
+
+  .checkpoints-cards {
+    gap: 1.5rem;
+  }
+
+  .modal-card {
+    width: min(85%, 600px);
+  }
+
+  .modal-icon-outer {
+    width: 88px;
+    height: 88px;
+  }
+
+  .modal-icon-inner {
+    width: 56px;
+    height: 56px;
+    font-size: 1.25rem;
+  }
+
+  .option-list {
+    gap: 2rem;
+  }
+
+  .option-number {
+    min-width: 32px;
+    height: 32px;
+    font-size: 1rem;
+  }
+
+  .option-header h4 {
+    font-size: 1.125rem;
+  }
+
+  .step h5 {
+    font-size: 1rem;
+  }
+
+  .step p {
+    font-size: 0.9375rem;
+  }
+
+  .modal-close {
+    padding: 1rem 2rem;
+    font-size: 1.125rem;
+  }
+}
+
 
 .page-title{
   

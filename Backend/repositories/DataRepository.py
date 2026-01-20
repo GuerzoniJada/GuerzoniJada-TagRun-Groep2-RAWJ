@@ -177,6 +177,12 @@ class DataRepository:
         return Database.execute_sql(Query, params)
 
     @staticmethod
+    def remove_parcour(parcour_id):
+        Query = "UPDATE runs SET parcourid = NULL WHERE parcourid = %s; DELETE FROM parcours WHERE parcourid = %s;"
+        params = [parcour_id, parcour_id]
+        return Database.execute_sql(Query, params)
+    
+    @staticmethod
     def set_all_bracelets_to_null():
         Query = "UPDATE users SET bracelet_id = NULL"
         return Database.execute_sql(Query)

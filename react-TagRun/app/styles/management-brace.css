@@ -52,3 +52,33 @@
         opacity: 1;
     }
 }
+
+
+@media screen and (min-width: 768px) {
+    .Title-page,
+    .Scroll-Container {
+        margin-left: 90px;
+
+    }
+    .Scroll-Container{
+        padding: 2rem;
+        max-width: 100%;
+    }
+
+    .Title-page h2 {
+        font-size: 2rem;
+    }
+
+    .Mid-Title {
+        font-size: 1.25rem;
+    }
+
+
+        .rest-title-bar {
+        padding-top: 2.5rem;
+        padding-bottom: 1.25rem;
+        display: flex;
+        align-items: center;
+    }
+
+}
