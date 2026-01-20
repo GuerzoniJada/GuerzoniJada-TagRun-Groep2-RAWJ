@@ -31,7 +31,7 @@ ENDPOINT = ""
 
 active_connections = []
 pending_confirms = {}
-
+scanned_checkpoints_per_run = {}
 
 # Websocket Config
 async def ws_connect(websocket: WebSocket):
@@ -576,6 +576,8 @@ async def delete_parcour(parcour_id: int):
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
+
+
 # @app.post("/game/teams")
 # async def receive_game(data: dict):
 #     print("Received game data: ", data)
@@ -596,8 +598,12 @@ async def handle_rfid(data: dict):
     logger.info(f"Handling RFID tag: {rfid_tag}")
     checkpoint_id = DataRepository.get_checkpoint_by_name(checkpoint_name)
     DataRepository.add_log(
-        runid=1, checkpointid=checkpoint_id["checkpointid"], bracelet_id=rfid_tag
+        runid=2, checkpointid=checkpoint_id["checkpointid"], bracelet_id=rfid_tag
     )
+
+    if run_id not in scanned_checkpoints_per_run:
+        scanned_checkpoints_per_run[run_id] = set()
+    scanned_checkpoints_per_run[run_id].add(checkpoint_id)
 
 
 async def handle_confirm(data: dict):
@@ -816,14 +822,22 @@ def handle_randomizer(data: dict):
 async def checkpoint_hunt(data: dict):
     parcour_id = data.get("parcour_id")
     user_id = data.get("user_id")
+    run_id = data.get("run_id")
     DataRepository.add_run(
         starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=4
     )
     
+    scanned_checkpoints_per_run[run_id] = set()
+
     checkpoints = DataRepository.get_checkpoints()
     for i in checkpoints:
         print(i["checkpointid"])
         await activate_checkpoint(i["checkpointid"])
+
+    if len(scanned_checkpoints_per_run[run_id]) == 5:
+        DataRepository.add_stoptime_run(run_id, time.time())
+
+    
         
 def handle_time_trial(data: dict):
     parcour_id = data.get("parcour_id")
