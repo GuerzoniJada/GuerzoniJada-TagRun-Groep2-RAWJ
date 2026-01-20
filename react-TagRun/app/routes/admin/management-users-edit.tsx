@@ -269,11 +269,15 @@ export default function ManagementUsersEdit() {
           </div>
         )}
         {showSuccess && (
-          <div className="confirm-modal success-modal" role="dialog" aria-modal="true">
-            <div className="confirm-card success-card">
-              <div className="success-icon">✓</div>
-              <h4>Gebruiker verwijderd</h4>
-              <p>De gebruiker is succesvol uit de actieve sessie verwijderd.</p>
+          <div className="toast-container" role="status" aria-live="polite">
+            <div className="toast success-toast">
+              <div className="toast-icon">✕</div>
+              <div className="toast-text">
+                <span className="toast-title">Speler verwijderd</span>
+              </div>
+              <button className="toast-close" aria-label="Sluiten" onClick={() => setShowSuccess(false)}>
+                ✕
+              </button>
             </div>
           </div>
         )}
