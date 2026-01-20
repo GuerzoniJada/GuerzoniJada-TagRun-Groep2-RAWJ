@@ -178,8 +178,11 @@ class DataRepository:
 
     @staticmethod
     def remove_parcour(parcour_id):
-        Query = "UPDATE runs SET parcourid = NULL WHERE parcourid = %s; DELETE FROM parcours WHERE parcourid = %s;"
-        params = [parcour_id, parcour_id]
+        Query = "UPDATE runs SET parcourid = NULL WHERE parcourid = %s;"
+        params = [parcour_id]
+        Database.execute_sql(Query, params)
+        Query = "DELETE FROM parcours WHERE parcourid = %s"
+        params = [parcour_id]
         return Database.execute_sql(Query, params)
     
     @staticmethod
