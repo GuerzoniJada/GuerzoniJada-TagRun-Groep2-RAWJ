@@ -215,6 +215,60 @@
   border: none;
   padding: 0.5rem 0.75rem;
   border-radius: 8px;
+
+  /* Success modal */
+  .success-modal {
+    animation: fadeIn 0.3s ease-in-out;
+  }
+
+  .success-card {
+    text-align: center;
+    animation: slideUp 0.3s ease-in-out;
+  }
+
+  .success-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--succes-color);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: bold;
+    margin: 0 auto 1rem;
+  }
+
+  .success-card h4 {
+    color: var(--succes-color);
+    margin: 0 0 0.5rem 0;
+  }
+
+  .success-card p {
+    color: #666;
+    margin: 0;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes slideUp {
+    from {
+      transform: translateY(20px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
   cursor: pointer;
 }
 
