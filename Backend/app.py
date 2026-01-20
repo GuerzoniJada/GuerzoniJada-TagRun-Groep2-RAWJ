@@ -452,9 +452,7 @@ async def finish_run(run_id: int, run_data: dict):
     Voltooit een run door de stoptime te zetten
     Broadcast daarna een scoreboard update naar alle clients
     """
-    try:
-        import time
-
+    try:    
         stoptime = run_data.get("stoptime", time.time())
 
         result = DataRepository.finish_run(run_id, stoptime)
