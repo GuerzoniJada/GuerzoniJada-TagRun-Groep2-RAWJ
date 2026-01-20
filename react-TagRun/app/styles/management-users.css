@@ -24,3 +24,21 @@
     flex-direction: column;
     
 }
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+    .Scroll-container {
+        padding: 2rem;
+        max-width: 100%;
+        margin-left: 90px;
+    }
+
+    .rest-title-bar {
+        padding-top: 2.5rem;
+        padding-bottom: 1.25rem;
+    }
+
+    .title-page h2 {
+        font-size: 2rem;
+    }
+}

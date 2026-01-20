@@ -123,5 +123,72 @@
   display: inline-block;
 }
 
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+  .scroll-container-games {
+    margin-left: 90px;
+    height: calc(100vh - 6.0625rem);
+    overflow-y: auto;
+    padding: 2rem;
+  }
 
+  .big-text-header {
+    margin-bottom: 2rem;
+  }
+
+  .mid-text {
+    font-size: 16px;
+    padding-bottom: 1rem;
+    padding-top: 1.5rem;
+  }
+
+  .Play-cards-div {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: auto;
+    grid-column-gap: 1.5rem;
+    grid-row-gap: 1.5rem;
+    max-width: 100%;
+  }
+
+  .PlayCard1 { grid-area: auto; }
+  .PlayCard2 { grid-area: auto; }
+  .PlayCard3 { grid-area: auto; }
+  .PlayCard4 { grid-area: auto; }
+  .PlayCard5 { grid-area: auto; }
+  .PlayCard6 { grid-area: auto; }
+
+  .StartButton {
+    left: 90px;
+    right: 0;
+    bottom: 2rem;
+    width: calc(100% - 90px);
+    margin-right: 2rem;
+  }
+
+  .body-container {
+    margin-bottom: 10rem;
+    padding: 0 1rem;
+  }
+
+  .custom-select-trigger {
+    padding: 12px 14px;
+    font-size: 1rem;
+  }
+}
+
+/* Grotere tablets (landscape iPad) */
+@media screen and (min-width: 1024px) {
+  .Play-cards-div {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .scroll-container-games {
+    padding: 2.5rem;
+  }
+
+  .StartButton {
+    left: 90px;
+    right: 2.5rem;
+  }
+}
 

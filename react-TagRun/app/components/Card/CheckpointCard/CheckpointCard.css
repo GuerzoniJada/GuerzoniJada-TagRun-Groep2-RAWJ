@@ -79,3 +79,40 @@
 .action-icon{
   color: #111827;
 }
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+    .checkpoint-card {
+        padding: 1.5rem 2rem;
+        height: auto;
+        min-height: 5rem;
+    }
+
+    .checkpoint-content {
+        gap: 1.5rem;
+    }
+
+    .icon-wrapper {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .cp-icon {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .text-wrapper h5 {
+        font-size: 1.125rem;
+    }
+
+    .status-pill {
+        padding: 0.5rem 1rem;
+        font-size: 1rem;
+    }
+
+    .action-btn {
+        width: 3.25rem;
+        height: 3.25rem;
+    }
+}

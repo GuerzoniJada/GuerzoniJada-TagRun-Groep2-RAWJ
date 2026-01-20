@@ -444,3 +444,71 @@
 .save-modal-close:active {
    transform: scale(0.98);
  }
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+  .tvt-page {
+    margin-left: 90px;
+  }
+
+  .tvt-content {
+    padding: 2rem;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  .tvt-header {
+    padding: 1.5rem 2rem;
+    margin-left: 0;
+  }
+
+  .team-card {
+    padding: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .team-name {
+    font-size: 1.5rem;
+  }
+
+  .player-avatar img {
+    width: 75px;
+    height: 75px;
+  }
+
+  .add-player-circle {
+    width: 75px;
+    height: 75px;
+  }
+
+  .remove-player {
+    width: 32px;
+    height: 32px;
+  }
+
+  .timer-display {
+    padding: 1.5rem 3rem;
+  }
+
+  .timer-display h1 {
+    font-size: 4rem;
+  }
+
+  .shuffle-button {
+    padding: 0.6rem 1.25rem;
+    font-size: 1rem;
+  }
+
+  .add-modal-content,
+  .save-modal-content {
+    width: min(600px, 85%);
+  }
+}
+
+/* Grotere tablets */
+@media screen and (min-width: 1024px) {
+  .tvt-content {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+}
