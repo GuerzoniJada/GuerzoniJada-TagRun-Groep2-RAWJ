@@ -61,17 +61,17 @@ export default function Scoreboard() {
 
     const handleSessieUpdate = (data: any) => {
       console.log('Sessie ranking update ontvangen:', data);
-      setSessieRankings(data.rankings);
+      setSessieRankings(prev => computeTrends(prev, data.rankings));
     };
 
     const handleAllertijdenUpdate = (data: any) => {
       console.log('Allertijden ranking update ontvangen:', data);
-      setAllertijdenRankings(data.rankings);
+      setAllertijdenRankings(prev => computeTrends(prev, data.rankings));
     };
 
     const handleTeamsUpdate = (data: any) => {
       console.log('Teams ranking update ontvangen:', data);
-      setTeamsRankings(data.rankings);
+      setTeamsRankings(prev => computeTrends(prev, data.rankings));
     };
 
     // Registreer alle event listeners
@@ -88,6 +88,32 @@ export default function Scoreboard() {
       socket.off('teams_ranking_update', handleTeamsUpdate);
     };
   }, [socket]);
+
+  // Helper: compute trend (up/down/neutral) by comparing previous and new rankings
+  const computeTrends = (previous: Player[] | undefined, current: Player[]): Player[] => {
+    if (!previous || previous.length === 0) {
+      // No previous data -> neutral for all
+      return current.map(p => ({ ...p, trend: 'neutral' }));
+    }
+
+    // Build map from player identifier (name) to previous rank index (0-based)
+    const prevIndexMap = new Map<string, number>();
+    previous.forEach((p, idx) => {
+      if (p.name) prevIndexMap.set(p.name, idx);
+    });
+
+    return current.map((p, idx) => {
+      const prevIdx = prevIndexMap.get(p.name ?? '');
+      if (prevIdx === undefined) {
+        return { ...p, trend: 'neutral' };
+      }
+      const prevRank = prevIdx + 1;
+      const newRank = idx + 1;
+      if (newRank < prevRank) return { ...p, trend: 'up' }; // moved up in ranking (better)
+      if (newRank > prevRank) return { ...p, trend: 'down' }; // moved down (worse)
+      return { ...p, trend: 'neutral' };
+    });
+  };
 
   // Request initial data wanneer de socket verbindt
   useEffect(() => {
