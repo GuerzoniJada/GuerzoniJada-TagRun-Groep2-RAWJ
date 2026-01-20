@@ -547,7 +547,7 @@ async def receive_game(data:dict):
     print("Received game data: ", data)
     print("game type: ", data.get("run_type"))
     type_id =  data.get("run_type")
-    math type_id:
+    match type_id:
         case 1:
             pass
         case 2:
