@@ -1,4 +1,5 @@
 import socketio
+import math
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.responses import HTMLResponse
@@ -7,6 +8,7 @@ import uvicorn
 import json
 from repositories.DataRepository import DataRepository
 import asyncio
+
 # import RPi.GPIO as GPIO
 import threading
 import time
@@ -29,7 +31,6 @@ ENDPOINT = ""
 
 active_connections = []
 pending_confirms = {}
-
 
 
 # Websocket Config
@@ -56,20 +57,21 @@ async def ws_send_to_ip(ip: str, message: str):
             return
     raise Exception(f"No active WebSocket connection found for IP {ip}")
 
+
 def ws_send_to_ip_check(ip: str, message: str):
     for conn in active_connections:
         if conn in active_connections:
             return True
-    
+
     event = threading.Event()
     pending_confirms[ip] = event
-    
+
     # asyncio.run(send_json(json.loads(message)))
-    
+
     responded = event.wait(timeout=20)
-    
+
     pending_confirms.pop(ip, None)
-    
+
     return responded
 
 
@@ -92,23 +94,23 @@ async def websocket_endpoint(websocket: WebSocket):
     except WebSocketDisconnect:
         ws_disconnect(websocket)
         print("ESP32 disconnected")
-        
+
+
 @app.websocket("/ws/{ip}")
 async def ws_endpoint_ip(websocket: WebSocket, ip: str):
     await websocket.accept()
-    
+
     try:
         while True:
             data = await websocket.receive_json()
-            
+
             if data.get("type") == "confirm":
                 event = pending_confirms.get(ip)
                 if event:
                     event.set()
-    
+
     except Exception:
         pass
-            
 
 
 # Add logging
@@ -226,6 +228,15 @@ async def get_parcour_names():
         return {"parcour_names": names}
     except Exception as e:
         logger.error(f"Error fetching parcour names: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+    
+@app.get("/custom_info/{parcour_id}")
+async def get_custom_info(parcour_id: int):
+    try:
+        parcour = DataRepository.get_custom_info(parcour_id)
+        return {"parcour": parcour}
+    except Exception as e:
+        logger.error(f"Error fetching parcour by ID {parcour_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
@@ -349,7 +360,7 @@ async def create_parcour(parcour_data: dict):
     try:
         new_parcour = DataRepository.add_parcour(
             parcour_data.get("name"),
-            parcour_data.get("max_time"),
+            seconds_to_time(parcour_data.get("max_time")),
             parcour_data.get("max_persons"),
             parcour_data.get("checkpoint_order"),
         )
@@ -397,6 +408,22 @@ async def create_run(run_data: dict):
         logger.error(f"Error creating run: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
     
+
+
+@app.post("/runs")
+async def create_run(run_data: dict):
+    try:
+        new_run = DataRepository.add_run(
+            run_data.get("starttime"),
+            run_data.get("stoptime"),
+            run_data.get("userid"),
+            run_data.get("parcourid"),
+            run_data.get("type_run_id"),
+        )
+        return {"new_run": new_run}
+    except Exception as e:
+        logger.error(f"Error creating run: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
 @app.put("/bracelets/{bracelet_id}")
@@ -504,20 +531,41 @@ async def deactivate_checkpoint(checkpoint_id: int):
         raise HTTPException(status_code=500, detail="Internal Server Error")
     finally:
         return {"message": "Deactivate command sent"}
-    
-@app.get("/game/start/ch")
-async def start_checkpoint_hunt():
-    try:
-        await checkpoint_hunt()
-        return {"message": "Checkpoint Hunt gestart"}
-    except Exception as e:
-        logger.error(f"Error starting Checkpoint Hunt: {e}")
-        raise HTTPException(status_code=500, detail="Internal Server Error")
 
-@app.post("/game/startup")
+
+# @app.get("/game/start/ch")
+# async def start_checkpoint_hunt():
+#     try:
+#         await checkpoint_hunt()
+#         return {"message": "Checkpoint Hunt gestart"}
+#     except Exception as e:
+#         logger.error(f"Error starting Checkpoint Hunt: {e}")
+#         raise HTTPException(status_code=500, detail="Internal Server Error")
+
+@app.post("/game/setup")
 async def receive_game(data:dict): 
     print("Received game data: ", data)
     print("game type: ", data.get("run_type"))
+    type_id =  data.get("run_type")
+    match type_id:
+        case 1: # Team Vs Team
+            handle_team_vs_team(data)
+            pass
+        case 2: # Reverse Run
+            handle_reverse_run(data)
+            pass
+        case 3: # Randomizer
+            handle_randomizer(data)
+            pass
+        case 4: # Checkpoint Hunt
+            await checkpoint_hunt(data)
+        case 5: # Time Trial
+            handle_time_trial(data)
+            pass
+        case _:
+            print("Unknown game type")
+        
+        
     return {"received":data}
 
 @app.delete("/parcours/{parcour_id}")
@@ -530,7 +578,20 @@ async def delete_parcour(parcour_id: int):
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
+# @app.post("/game/teams")
+# async def receive_game(data: dict):
+#     print("Received game data: ", data)
+#     return {"received": data}
+
 # Functions
+
+def seconds_to_time(seconds: int) -> str:
+    hours = seconds // 3600
+    minutes = (seconds % 3600) // 60
+    secs = seconds % 60
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+
+
 async def handle_rfid(data: dict):
     rfid_tag = data.get("uid")
     checkpoint_name = data.get("device")
@@ -555,6 +616,7 @@ async def handle_disconnect(data: dict):
     print(f"Checkpoint {device} set to unavailable")
     return
 
+
 def check_checkpoint_status():
     while True:
         print("Checking checkpoint status...")
@@ -563,8 +625,7 @@ def check_checkpoint_status():
         for checkpoint in checkpoints:
             if checkpoint["available"]:
                 active = ws_send_to_ip_check(
-                    checkpoint["checkpoint_ip"],
-                    json.dumps({"type": "confirm"})
+                    checkpoint["checkpoint_ip"], json.dumps({"type": "confirm"})
                 )
 
                 if not active:
@@ -576,9 +637,6 @@ def check_checkpoint_status():
                     )
 
         time.sleep(60)
-
-        
-
 
 
 # Socket.IO Handlers
@@ -733,13 +791,48 @@ async def broadcast_scoreboard_update():
 
 threading.Thread(target=check_checkpoint_status, daemon=True).start()
 
-#Games
+# Games
 
-async def checkpoint_hunt():
+def handle_team_vs_team(data: dict):
+    spelers_team_1 = data.get("team_1")
+    spelers_team_2 = data.get("team_2")
+    parcourd_id = data.get("parcour_id")
+    
+    
+
+def handle_reverse_run(data: dict):
+    parcour_id = data.get("parcour_id")
+    user_id = data.get("user_id")
+    DataRepository.add_run(
+        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=2
+    )
+    
+
+def handle_randomizer(data: dict):
+    parcour_id = data.get("parcour_id")
+    user_id = data.get("user_id")
+    DataRepository.add_run(
+        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=3
+    )
+    
+async def checkpoint_hunt(data: dict):
+    parcour_id = data.get("parcour_id")
+    user_id = data.get("user_id")
+    DataRepository.add_run(
+        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=4
+    )
+    
     checkpoints = DataRepository.get_checkpoints()
     for i in checkpoints:
-        print(i['checkpointid'])
-        await activate_checkpoint(i['checkpointid'])
+        print(i["checkpointid"])
+        await activate_checkpoint(i["checkpointid"])
+        
+def handle_time_trial(data: dict):
+    parcour_id = data.get("parcour_id")
+    user_id = data.get("user_id")
+    DataRepository.add_run(
+        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=5
+    )
 
 # Run the app
 if __name__ == "__main__":

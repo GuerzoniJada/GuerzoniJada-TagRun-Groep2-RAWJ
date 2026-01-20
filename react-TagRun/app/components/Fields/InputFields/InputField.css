@@ -60,3 +60,20 @@
     margin-top: 0.25rem;
     font-weight: 500;
 }
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) and (max-width: 1024px) {
+    .input-field {
+        padding: 1rem 1.25rem;
+        font-size: 1.125rem;
+        border-radius: 1rem;
+    }
+
+    .input-field-label {
+        font-size: 1rem;
+    }
+
+    .input-field-error-message {
+        font-size: 1rem;
+    }
+}

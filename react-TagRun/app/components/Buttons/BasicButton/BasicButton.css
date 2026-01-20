@@ -45,3 +45,15 @@
     border: none;
     color: white;
 }
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) and (max-width: 1024px) {
+    .basic-button {
+        padding: 1.25rem 2rem;
+        border-radius: 1.25rem;
+    }
+
+    .basic-button h4 {
+        font-size: 1.25rem;
+    }
+}
