@@ -230,13 +230,13 @@ async def get_parcour_names():
         logger.error(f"Error fetching parcour names: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
     
-@app.get("/parcours_by_name/{name}")
-async def get_parcour_by_name(name: str):
+@app.get("/custom_info/{parcour_id}")
+async def get_custom_info(parcour_id: int):
     try:
-        parcour = DataRepository.get_parcour_by_name(name)
+        parcour = DataRepository.get_custom_info(parcour_id)
         return {"parcour": parcour}
     except Exception as e:
-        logger.error(f"Error fetching parcour by name {name}: {e}")
+        logger.error(f"Error fetching parcour by ID {parcour_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
