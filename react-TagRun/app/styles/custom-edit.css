@@ -24,6 +24,11 @@
 
 }
 
+.scroll-container-edit{
+  overflow-y: auto;
+
+}
+
 .back {
   background: transparent;
   border: none;
@@ -264,7 +269,7 @@ option{
   gap: 18px;
   flex: 1 1 auto;
   overflow-y: auto;
-  padding-bottom: 140px; /* space for fixed save button */
+  
 }
 .text-input {
   padding: 12px;
@@ -275,25 +280,17 @@ option{
 
 
 .save-row {
-  position: fixed;
   left: 0;
   right: 0;
   bottom: 16px;
-  padding: 0 16px;
   z-index: 40;
   justify-content: center;
 }
 
-.save-row {
-  padding: 8px 0;
-}
 
 
-.basic-button-container
-{
-  padding-left: 1rem;
-  padding-right: 1rem;
-}
+
+
 
 
 .back-displaynone {
@@ -323,7 +320,7 @@ option{
   height: 64px;
   border-radius: 50%;
   background: #e6fbef;
-  color: #0a7;
+  color: white;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -342,3 +339,35 @@ option{
   cursor: pointer;
 }
 .save-modal-close:active { transform: scale(0.98); }
+
+.delete-button {
+  background: var(--blue-grey-color);
+  border: none;
+  padding: 1rem;
+  font-size: 1rem;
+  color: var(--error-color);
+  cursor: pointer;
+  border: solid 1px var(--error-color);
+  border-radius: 1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  background-color: var(--blue-grey-color);
+}
+
+.delete-button h4 {
+  color: var(--error-color);
+}
+
+.delete-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  color: var(--secondary-color);
+  border-color: var(--blue-grey-stroke-color);
+  background-color: var(--white-layer2);
+}
+
+.delete-button:disabled h4 {
+  color: var(--secondary-color);
+}

@@ -284,3 +284,69 @@
   flex-direction: column;
   gap: 2rem;
 }
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+  .edit-user-content {
+    max-width: 600px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 2rem 1.5rem;
+  }
+
+  .avatar-wrapper-edit {
+    width: 160px;
+    height: 160px;
+  }
+
+  .avatar-edit-icon {
+    width: 48px;
+    height: 48px;
+    bottom: 2px;
+    right: -2px;
+  }
+
+  .edit-user-header {
+    padding: 1.5rem 2rem;
+  }
+
+  .edit-user-title {
+    font-size: 1.5rem;
+  }
+
+  .form-label {
+    font-size: 1rem;
+  }
+
+  .form-input {
+    font-size: 1.125rem;
+  }
+
+  .input-wrapper {
+    padding: 1rem 1.25rem;
+  }
+
+  .delete-button,
+  .save-button {
+    padding: 1.25rem;
+    font-size: 1.125rem;
+  }
+
+  .button-section {
+    padding-top: 2rem;
+  }
+
+  .avatar-picker-card {
+    max-width: 600px;
+    padding: 1.5rem 2rem;
+  }
+
+  .avatar-picker-card h4 {
+    font-size: 1.25rem;
+  }
+
+  .avatar-option {
+    width: 72px;
+    height: 72px;
+  }
+}

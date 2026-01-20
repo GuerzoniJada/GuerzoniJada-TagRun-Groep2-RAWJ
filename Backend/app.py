@@ -344,7 +344,7 @@ async def update_parcour(parcour_id: int, parcour_data: dict):
     try:
         updated_parcour = DataRepository.update_parcour_info(
             parcour_data.get("name"),
-            parcour_data.get("max_time"),
+            seconds_to_time(parcour_data.get("max_time")),
             parcour_data.get("max_persons"),
             parcour_data.get("checkpoint_order"),
             parcour_id,
@@ -360,7 +360,7 @@ async def create_parcour(parcour_data: dict):
     try:
         new_parcour = DataRepository.add_parcour(
             parcour_data.get("name"),
-            parcour_data.get("max_time"),
+            seconds_to_time(parcour_data.get("max_time")),
             parcour_data.get("max_persons"),
             parcour_data.get("checkpoint_order"),
         )
@@ -452,9 +452,7 @@ async def finish_run(run_id: int, run_data: dict):
     Voltooit een run door de stoptime te zetten
     Broadcast daarna een scoreboard update naar alle clients
     """
-    try:
-        import time
-
+    try:    
         stoptime = run_data.get("stoptime", time.time())
 
         result = DataRepository.finish_run(run_id, stoptime)
@@ -568,6 +566,15 @@ async def receive_game(data:dict):
         
     return {"received":data}
 
+@app.delete("/parcours/{parcour_id}")
+async def delete_parcour(parcour_id: int):
+    try:
+        result = DataRepository.remove_parcour(parcour_id)
+        return {"deleted_parcour": parcour_id}
+    except Exception as e:
+        logger.error(f"Error deleting parcour {parcour_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+
 
 # @app.post("/game/teams")
 # async def receive_game(data: dict):
@@ -575,6 +582,14 @@ async def receive_game(data:dict):
 #     return {"received": data}
 
 # Functions
+
+def seconds_to_time(seconds: int) -> str:
+    hours = seconds // 3600
+    minutes = (seconds % 3600) // 60
+    secs = seconds % 60
+    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+
+
 async def handle_rfid(data: dict):
     rfid_tag = data.get("uid")
     checkpoint_name = data.get("device")

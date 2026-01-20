@@ -43,7 +43,7 @@ class DataRepository:
 
     @staticmethod
     def get_parcour_names():
-        Query = "SELECT parcourid,name FROM parcours"
+        Query = "SELECT parcourid,name FROM parcours WHERE parcourid != 0"
         return Database.get_rows(Query)
 
     @staticmethod
@@ -176,6 +176,15 @@ class DataRepository:
         params = [bracelet_id]
         return Database.execute_sql(Query, params)
 
+    @staticmethod
+    def remove_parcour(parcour_id):
+        Query = "UPDATE runs SET parcourid = NULL WHERE parcourid = %s;"
+        params = [parcour_id]
+        Database.execute_sql(Query, params)
+        Query = "DELETE FROM parcours WHERE parcourid = %s"
+        params = [parcour_id]
+        return Database.execute_sql(Query, params)
+    
     @staticmethod
     def set_all_bracelets_to_null():
         Query = "UPDATE users SET bracelet_id = NULL"
