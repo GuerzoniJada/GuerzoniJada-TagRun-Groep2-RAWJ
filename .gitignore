@@ -209,3 +209,4 @@ cython_debug/
 /Command After.txt
 /git-filter-repo
 /replacements.txt
+/Hardware/*
