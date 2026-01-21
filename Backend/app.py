@@ -1,8 +1,11 @@
 import socketio
 import math
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Request, Response, Depends, status
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.middleware.sessions import SessionMiddleware
+import hashlib
+from functools import wraps
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import json
@@ -12,7 +15,6 @@ import asyncio
 # import RPi.GPIO as GPIO
 import threading
 import time
-
 
 # App setup
 
@@ -28,6 +30,14 @@ sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins="*", logger=T
 sio_app = socketio.ASGIApp(sio, app)
 
 ENDPOINT = ""
+
+# Configuratie
+SECRET_KEY = "0aebd57aabf613c5977332c340450fe9e54b7329e9b1cd4df0ab36f2f5c456ab"
+ADMIN_PASSWORD_HASH = "ce0bb01fb0546673a17f6fa46f2c288809b0772340e9474368fc7a9634fb3b8e"
+
+app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
+
+SESSION_KEY = "admin_authenticated"
 
 active_connections = []
 pending_confirms = {}
@@ -74,6 +84,13 @@ def ws_send_to_ip_check(ip: str, message: str):
 
     return responded
 
+# Helper
+def admin_required(func):
+    @wraps(func)
+    async def wrapper(request: Request, *args, **kwargs):
+        if not request.session.get(SESSION_KEY):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="U heeft geen toegang tot deze resource.")
+        return await func(request, *args, **kwargs)
 
 # Websocket Routes
 @app.websocket("/ws")
@@ -172,6 +189,7 @@ async def get_top_by_parcourid(parcour_id: int):
 
 
 @app.get("/active_users")
+@admin_required
 async def get_active_users():
     try:
         users = DataRepository.get_active_users()
@@ -182,6 +200,7 @@ async def get_active_users():
 
 
 @app.get("/checkpoints")
+@admin_required
 async def get_checkpoints():
     try:
         checkpoints = DataRepository.get_checkpoints()
@@ -301,6 +320,7 @@ async def get_logs_per_run_per_user(user_id: int, run_id: int):
 
 
 @app.get("/bracelets")
+@admin_required
 async def get_all_bracelets():
     try:
         bracelets = DataRepository.get_all_bracelets()
@@ -311,6 +331,7 @@ async def get_all_bracelets():
 
 
 @app.put("/checkpoint_update")
+@admin_required
 async def update_checkpoints(checkpoint_data: dict):
     try:
         updated_checkpoint = DataRepository.update_checkpoints(
@@ -508,6 +529,36 @@ async def deactivate_checkpoint(checkpoint_id: int):
         raise HTTPException(status_code=500, detail="Internal Server Error")
     finally:
         return {"message": "Deactivate command sent"}
+
+
+@app.post("/admin/login")
+async def admin_login(request: Request):
+    data = await request.json()
+    password = data.get("password")
+    
+    if not password:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Wachtwoord is vereist.")
+    
+    hashed_password = hashlib.sha256(password.encode()).hexdigest()
+    if hashed_password == ADMIN_PASSWORD_HASH:
+        request.session[SESSION_KEY] = True
+        return {"message": "Inloggen succesvol."}
+    else:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Ongeldig wachtwoord.")
+    
+    
+@app.post("/admin/logout")
+@admin_required
+async def admin_logout(request: Request):
+    request.session.pop(SESSION_KEY, None)
+    return {"message": "Uitloggen succesvol."}
+
+@app.get("/admin/check")
+@admin_required
+async def admin_check(request: Request):
+    logged_in = bool(request.session.get(SESSION_KEY))
+    return {"logged_in": logged_in}
+
 
 
 # @app.get("/game/start/ch")
