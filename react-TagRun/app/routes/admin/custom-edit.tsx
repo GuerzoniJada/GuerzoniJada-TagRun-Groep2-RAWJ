@@ -6,6 +6,8 @@ import BasicButton from '~/components/Buttons/BasicButton/BasicButton';
 import { useState, useRef, useEffect } from 'react';
 import { useCallback } from 'react';
 import { useSocket } from '~/hooks/useSocket';
+import ConfirmModal from '~/components/Modal/ConfirmModal';
+import SuccessModal from '~/components/Modal/SuccessModal';
 
 type ParcourOption = { parcourid: number; name: string };
 
@@ -232,158 +234,6 @@ export default function CustomEdit() {
     }
   }, [parkourType, checkpoints, maxPlayers, timeLimit, name, navigate, isFormValid, isNewParkour, selectedParcourId]);
 
-  const handleDelete = useCallback(async () => {
-    if (!canDelete || !selectedParcourId) return;
-
-    const confirmDelete = window.confirm(`Weet je zeker dat je "${name}" wilt verwijderen?`);
-    if (!confirmDelete) return;
-
-    try {
-      const response = await fetch(`http://172.30.248.104:8000/parcours/${selectedParcourId}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete parcour');
-      }
-
-      console.log('Parcour deleted successfully');
-      alert('Parkour succesvol verwijderd');
-      navigate(-1);
-    } catch (error) {
-      console.error('Error deleting parcour:', error);
-      alert('Er is een fout opgetreden bij het verwijderen van de parkour');
-    }
-  }, [canDelete, selectedParcourId, name, navigate]);
-
-  useEffect(() => {
-    if (selectedParcourId != null && !isNewParkour) {
-      emit('parcour_select', { parcourid: selectedParcourId });
-
-      // Fetch parcour details from API
-      setIsLoadingParcourDetails(true);
-      fetch(`http://172.30.248.104:8000/custom_info/${selectedParcourId}`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.parcour && Array.isArray(data.parcour) && data.parcour.length > 0) {
-            const items = data.parcour;
-
-            // Sort by place to get correct checkpoint order
-            items.sort((a, b) => a.place - b.place);
-
-            // Extract checkpoint ids
-            const checkpointIds = items.map((item: any) => `Checkpoint ${item.checkpointid}`);
-            setCheckpoints(checkpointIds);
-
-            // Get max_time and max_persons from first item (same for all items of same parcour)
-            const firstItem = items[0];
-            setTimeLimit(Math.ceil(firstItem.max_time / 60)); // Convert seconds to minutes
-            setMaxPlayers(firstItem.max_persons);
-          }
-          setIsLoadingParcourDetails(false);
-        })
-        .catch((error) => {
-          console.error('Error fetching parcour details:', error);
-          setIsLoadingParcourDetails(false);
-        });
-    }
-  }, [selectedParcourId, isNewParkour, emit]);
-
-  // Form validation
-  const isFormValid = name.trim() !== '' && checkpoints.length > 0 && maxPlayers > 0 && timeLimit > 0;
-  const canDelete = !isNewParkour && selectedParcourId !== null;
-
-  const handleSave = useCallback(async () => {
-    if (!isFormValid) return;
-
-    if (isNewParkour) {
-      // Extract checkpoint IDs from "Checkpoint X" format
-      const checkpointIds = checkpoints
-        .map((cp) => {
-          const match = cp.match(/Checkpoint (\d+)/);
-          return match ? parseInt(match[1], 10) : 0;
-        })
-        .filter((id) => id > 0);
-
-      const body = {
-        name: name,
-        max_time: timeLimit * 60, // Convert minutes to seconds
-        max_persons: maxPlayers,
-        checkpoint_order: JSON.stringify(checkpointIds),
-      };
-
-      try {
-        const response = await fetch('http://172.30.248.104:8000/parcours', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(body),
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to create parcour');
-        }
-
-        console.log('New parcour created successfully');
-        setShowSavedModal(true);
-        setTimeout(() => {
-          setShowSavedModal(false);
-          navigate(-1);
-        }, 1200);
-      } catch (error) {
-        console.error('Error creating parcour:', error);
-        alert('Er is een fout opgetreden bij het opslaan van de parkour');
-      }
-    } else {
-      // Existing parcour update logic
-      if (!selectedParcourId) {
-        console.error('No parcour selected for update');
-        return;
-      }
-
-      // Extract checkpoint IDs from "Checkpoint X" format
-      const checkpointIds = checkpoints
-        .map((cp) => {
-          const match = cp.match(/Checkpoint (\d+)/);
-          return match ? parseInt(match[1], 10) : 0;
-        })
-        .filter((id) => id > 0);
-
-      const body = {
-        parcourid: selectedParcourId,
-        name: name,
-        max_time: timeLimit * 60, // Convert minutes to seconds
-        max_persons: maxPlayers,
-        checkpoint_order: JSON.stringify(checkpointIds),
-      };
-
-      try {
-        const response = await fetch(`http://172.30.248.104:8000/parcours/${selectedParcourId}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(body),
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to update parcour');
-        }
-
-        console.log('Parcour updated successfully');
-        setShowSavedModal(true);
-        setTimeout(() => {
-          setShowSavedModal(false);
-          navigate(-1);
-        }, 1200);
-      } catch (error) {
-        console.error('Error updating parcour:', error);
-        alert('Er is een fout opgetreden bij het bijwerken van de parkour');
-      }
-    }
-  }, [parkourType, checkpoints, maxPlayers, timeLimit, name, navigate, isFormValid, isNewParkour, selectedParcourId]);
-
   const handleDelete = useCallback(() => {
     if (!canDelete || !selectedParcourId) return;
     setShowDeleteModal(true);
@@ -411,7 +261,7 @@ export default function CustomEdit() {
     } catch (error) {
       console.error('Error deleting parcour:', error);
       setShowDeleteModal(false);
-      // Could add error modal here if needed
+      alert('Er is een fout opgetreden bij het verwijderen van de parkour');
     }
   }, [selectedParcourId, navigate]);
 
@@ -640,68 +490,17 @@ export default function CustomEdit() {
         </div>
       )}
 
-      {/* Delete confirmation modal */}
-      {showDeleteModal && (
-        <div className="save-modal" role="dialog" aria-modal="true" onClick={() => setShowDeleteModal(false)}>
-          <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="save-modal-icon" style={{ backgroundColor: 'var(--error-color)' }}>
-              ⚠
-            </div>
-            <h4>Parkour verwijderen?</h4>
-            <p>Weet je zeker dat je "{name}" wilt verwijderen?</p>
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '20px' }}>
-              <button
-                className="save-modal-close"
-                onClick={() => setShowDeleteModal(false)}
-                style={{
-                  backgroundColor: '#ccc',
-                  border: 'none',
-                }}
-              >
-                Annuleren
-              </button>
-              <button
-                className="save-modal-close"
-                onClick={confirmDelete}
-                style={{
-                  backgroundColor: 'var(--error-color)',
-                  border: 'none',
-                }}
-              >
-                Verwijderen
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal open={showDeleteModal} title="Parkour verwijderen?" message={`Weet je zeker dat je "${name}" wilt verwijderen?`} confirmText="Verwijderen" cancelText="Annuleren" onCancel={() => setShowDeleteModal(false)} onConfirm={confirmDelete} />
 
-      {/* Deleted success modal */}
-      {showDeletedModal && (
-        <div
-          className="save-modal"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => {
-            setShowDeletedModal(false);
-            navigate(-1);
-          }}
-        >
-          <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="save-modal-icon">✓</div>
-            <h4>Verwijderd</h4>
-            <p>Parkour succesvol verwijderd</p>
-            <button
-              className="save-modal-close"
-              onClick={() => {
-                setShowDeletedModal(false);
-                navigate(-1);
-              }}
-            >
-              Sluiten
-            </button>
-          </div>
-        </div>
-      )}
+      <SuccessModal
+        open={showDeletedModal}
+        title="Verwijderd"
+        message="Parkour succesvol verwijderd"
+        onClose={() => {
+          setShowDeletedModal(false);
+          navigate(-1);
+        }}
+      />
     </div>
   );
 }
