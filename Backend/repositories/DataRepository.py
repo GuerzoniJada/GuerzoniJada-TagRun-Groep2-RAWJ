@@ -148,9 +148,16 @@ class DataRepository:
 
     @staticmethod
     def add_user(email, name, avatar_path):
-        Query = "INSERT INTO users (email, name, avatar_path) VALUES (%s, %s, %s)"
+        Query = "INSERT INTO users (email, name, avatar_path, bracelet_id) VALUES (%s, %s, %s)"
         params = [email, name, avatar_path]
         return Database.execute_sql(Query, params)
+    
+    @staticmethod
+    def assign_bracelet_to_user(email, bracelet_id):
+        Query = "UPDATE users SET bracelet_id = %s WHERE email = %s"
+        params = [bracelet_id, email]
+        return Database.execute_sql(Query, params)  
+    
 
     @staticmethod
     def add_log(runid, checkpointid, bracelet_id):
