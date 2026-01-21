@@ -56,18 +56,12 @@
     font-size: 1rem;
     font-weight: 600;
     white-space: nowrap;
+    
 }
 
-.text-container p{
-    font-size: .85rem;
-    font-weight: 400;
-}
 
-.subtext-bracelets{
-    color: var(--secondary-color);
-    font-size: .75rem;
-    display: inline-block;
-}
+
+
 
 .left-section > button,
 .left-section .small-button{
@@ -97,6 +91,7 @@
     display: flex;
     align-items: center;
     gap: .5rem;
+    
 }   
 
 @media screen and (min-width: 768px) {

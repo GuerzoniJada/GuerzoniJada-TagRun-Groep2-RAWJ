@@ -70,7 +70,7 @@ export default function Checkpoints() {
         <div className="checkpoints-cards">
           {loading && <p>Loading checkpoints...</p>}
           {error && <p style={{ color: 'red' }}>Error: {error}</p>}
-          {!loading && !error && checkpoints.length > 0 && checkpoints.map((checkpoint) => <CheckpointCard key={checkpoint.checkpointid} title={`Checkpoint ${checkpoint.checkpointid}`} status={checkpoint.available === 1 ? 'Verbonden' : 'Niet verbonden'} statusVariant={checkpoint.available === 1 ? 'connected' : 'disconnected'} onAction={() => handleLocateCheckpoint(checkpoint.checkpointid)} />)}
+          {!loading && !error && checkpoints.length > 0 && checkpoints.map((checkpoint) => <CheckpointCard key={checkpoint.checkpointid} title={checkpoint.checkpointid === 0 ? 'Knop' : `Checkpoint ${checkpoint.checkpointid}`} status={checkpoint.available === 1 ? 'Verbonden' : 'Niet verbonden'} statusVariant={checkpoint.available === 1 ? 'connected' : 'disconnected'} onAction={() => handleLocateCheckpoint(checkpoint.checkpointid)} />)}
         </div>
       </div>
       <InfoModal open={infoOpen} onClose={() => setInfoOpen(false)} />

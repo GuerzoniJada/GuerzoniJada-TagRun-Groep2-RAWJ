@@ -112,8 +112,8 @@ export default function AdminScoreboard() {
     };
   }, [activeTab]);
 
-  console.log('Current activeTab:', activeTab);
-  console.log('Socket connected:', isConnected);
+  // console.log('Current activeTab:', activeTab);
+  // console.log('Socket connected:', isConnected);
 
   const handleTabClick = (tab: string) => {
     const currentIndex = tabOrder.indexOf(activeTab);

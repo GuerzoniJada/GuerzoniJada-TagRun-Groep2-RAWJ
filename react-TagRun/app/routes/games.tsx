@@ -62,33 +62,216 @@ export default function Games() {
   const { socket, isConnected } = useSocket();
   const [isMatchLive, setIsMatchLive] = useState(false);
   const [matchMode, setMatchMode] = useState<string>('');
-  const [timeLeft, setTimeLeft] = useState<string>('');
+  const [liveMatchSubtext, setLiveMatchSubtext] = useState<string>('');
+  const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
 
+  // Socket event listeners
   useEffect(() => {
     if (!socket) return;
-    const handleLiveMatchUpdate = (data: any) => {
-      console.log('[Games] live_match_update:', data);
-      setIsMatchLive(!!data?.isLive);
-      setMatchMode(data?.mode || data?.name || '');
-      setTimeLeft(data?.timeLeft || data?.remaining || '');
+
+    const applyLivePayload = (data: any, source: string) => {
+      console.log(`[Games] ${source} data ontvangen:`, data);
+
+      // Haal de game data uit - het kan genest zijn in een 'game' object
+      const gameData = data?.game || data;
+      console.log(`[Games] gameData:`, gameData);
+
+      // Bepaal live status: expliciete flag of aanwezigheid van starttime/type
+      const isLive = gameData?.isLive !== undefined ? !!gameData.isLive : !!(gameData?.starttime || gameData?.type_run_name);
+      console.log(`[Games] isLive: ${isLive}, starttime: ${gameData?.starttime}, type_run_name: ${gameData?.type_run_name}`);
+      setIsMatchLive(isLive);
+
+      // Haal type run naam op
+      const runTypeName = gameData?.type_run_name || gameData?.mode || gameData?.name || '';
+      console.log(`[Games] runTypeName: ${runTypeName}`);
+      setMatchMode(runTypeName);
+
+      // Parse starttime ALLEEN eerste keer
+      if (isLive && gameData?.starttime && !startTimeRef.current) {
+        const timeStr = gameData.starttime.toString();
+        console.log(`[Games] Parsing starttime: ${timeStr}`);
+        const parts = timeStr.split(':');
+        if (parts.length >= 3) {
+          const hours = parseInt(parts[0], 10) || 0;
+          const minutes = parseInt(parts[1], 10) || 0;
+          const secParts = parts[2].split('.');
+          const seconds = parseInt(secParts[0], 10) || 0;
+          const milliseconds = parseInt(secParts[1], 10) || 0;
+
+          // Zet om naar milliseconden voor berekening
+          const startTimeMs = hours * 3600000 + minutes * 60000 + seconds * 1000 + milliseconds;
+          startTimeRef.current = { raw: timeStr, parsed: startTimeMs };
+
+          // Format als MM:SS voor weergave
+          const startTimeMMSS = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+          console.log(`[Games] Setting liveMatchSubtext to: ${startTimeMMSS}`);
+          setLiveMatchSubtext(startTimeMMSS);
+        }
+      }
+
+      // Reset startTimeRef als de run stopt
+      if (!isLive) {
+        startTimeRef.current = null;
+        setLiveMatchSubtext('');
+      }
     };
+
+    const handleLiveGameUpdate = (data: any) => applyLivePayload(data, 'live_game');
+    const handleLiveMatchUpdate = (data: any) => applyLivePayload(data, 'live_match_update');
+
+    // Registreer event listeners
+    socket.on('live_game', handleLiveGameUpdate);
     socket.on('live_match_update', handleLiveMatchUpdate);
+
+    // Cleanup functie
     return () => {
+      socket.off('live_game', handleLiveGameUpdate);
       socket.off('live_match_update', handleLiveMatchUpdate);
     };
   }, [socket]);
 
+  // Request initial data wanneer de socket verbindt en polling interval
   useEffect(() => {
+    console.log('[Games] useEffect triggered - isConnected:', isConnected);
     if (isConnected && socket) {
-      console.log('[Games] requesting live match status');
+      console.log('[Games] Socket verbonden, requesting initial data...');
+      socket.emit('request_live_game');
       socket.emit('request_live_match');
+
+      // Zet interval om elke 2 seconde data op te vragen
+      const interval = setInterval(() => {
+        console.log('[Games] Polling live game data...');
+        socket.emit('request_live_game');
+      }, 1000);
+
+      return () => clearInterval(interval);
     }
   }, [isConnected, socket]);
+
+  // Timer effect: update live match tijd elke seconde
+  useEffect(() => {
+    if (!isMatchLive || !startTimeRef.current) return;
+
+    const timer = setInterval(() => {
+      if (!startTimeRef.current) return;
+
+      const now = new Date();
+      const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
+      let elapsed = currentTimeMs - startTimeRef.current.parsed;
+
+      if (elapsed < 0) {
+        elapsed += 24 * 3600000;
+      }
+
+      const totalSeconds = Math.floor(elapsed / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      const elapsedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+      // Toon de elapsed time (hoelang bezig sinds start)
+      setLiveMatchSubtext(elapsedTime);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isMatchLive]);
+
+  useEffect(() => {
+    const fetchParcourNames = async () => {
+      try {
+        const response = await fetch('http://172.30.248.104:8000/parcours_names');
+        const data = await response.json();
+        const parcours = data.parcour_names;
+        const names: string[] = parcours.map((p: { name: string }) => p.name);
+        setParkourNames(names);
+        setParkourData(parcours);
+        if (names.length > 0 && !parkourType) {
+          setParkourType(names[0]);
+        }
+      } catch (error) {
+        console.error('Error fetching parcour names:', error);
+      }
+    };
+    fetchParcourNames();
+  }, [parkourType]);
+
+  const handleStart = async () => {
+    if (!selected || selected === 'Custom parkour') return;
+
+    // Find the parkour ID based on selected parkourType
+    const selectedParkour = parkourData.find((p) => p.name === parkourType);
+    if (!selectedParkour) {
+      console.error('Parkour not found');
+      return;
+    }
+
+    const parcourId = selectedParkour.parcourid;
+    let body: any;
+
+    // Build request body based on selected game type
+    switch (selected) {
+      case 'Team vs Team':
+        body = {
+          run_type: 1,
+          team_1: '[email1@example.com, email2@example.com]',
+          team_2: '[email3@example.com, email4@example.com]',
+          parcour_id: parcourId,
+        };
+        break;
+      case 'Reverse Run':
+        body = {
+          run_type: 2,
+          parcour_id: parcourId,
+          user_id: 1,
+        };
+        break;
+      case 'Randomizer':
+        body = {
+          run_type: 3,
+          user_id: 1,
+        };
+        break;
+      case 'Checkpoint Hunt':
+        body = {
+          run_type: 4,
+          user_id: 1,
+        };
+        break;
+      case 'Time Trial':
+        body = {
+          run_type: 5,
+          parcour_id: parcourId,
+          user_id: 1,
+        };
+        break;
+      default:
+        console.error('Unknown game type');
+        return;
+    }
+
+    try {
+      const response = await fetch('http://172.30.248.104:8000/game/setup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to setup game');
+      }
+
+      const result = await response.json();
+      console.log('Game setup successful:', result);
+    } catch (error) {
+      console.error('Error setting up game:', error);
+    }
+  };
   return (
     <div>
       <div className="scroll-container-games">
         <h3 className="big-text-header">Spelvormen</h3>
-        <LiveMatch text={matchMode} subtext={timeLeft} isActive={isMatchLive} onViewClick={() => navigate('/admin/scoreboard')} />
+        <LiveMatch text={matchMode} subtext={liveMatchSubtext} isActive={isMatchLive} onViewClick={() => navigate('/admin/scoreboard')} />
         <section className="field">
           <h5 className="mid-text">Kies een parkour</h5>
           <CustomSelect value={parkourType} onChange={(v) => setParkourType(v)} options={['Er op en er over', 'Loop en keer terug', 'Willekeurig']} />

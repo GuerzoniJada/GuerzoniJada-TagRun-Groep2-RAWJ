@@ -262,6 +262,29 @@ option{
   font-weight: 700;
 }
 
+/* Styling when counter-value is an input */
+.counter .counter-value[type="number"]{
+  -moz-appearance: textfield;
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 56px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1rem;
+  outline: none;
+}
+
+/* Remove spinner in WebKit browsers */
+.counter .counter-value[type="number"]::-webkit-outer-spin-button,
+.counter .counter-value[type="number"]::-webkit-inner-spin-button{
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .custom-content {
   padding: 16px;
   display: flex;
@@ -356,8 +379,66 @@ option{
   background-color: var(--blue-grey-color);
 }
 
-.delete-button h4 {
-  color: var(--error-color);
+/* Styles for "Geen limiet" checkbox and disabled counter state */
+.limit-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  width: 100%;
+  justify-content: flex-start;
+  color: var(--secondary-color);
+  font-size: 13px;
+}
+
+.limit-checkbox {
+  padding-left: .1875rem; /* align with other card padding */
+  box-sizing: border-box;
+}
+
+.limit-checkbox input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1.5px solid var(--blue-grey-stroke-color);
+  border-radius: 6px; /* rounded corners */
+  background: var(--white-layer2);
+  display: inline-block;
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+}
+
+.limit-checkbox input[type="checkbox"]:checked {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.limit-checkbox input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 6px;
+  height: 10px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.counter-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.counter .counter-value:disabled {
+  opacity: 0.6;
+  color: var(--muted);
+}
+
+.setting-card .limit-checkbox label {
+  cursor: pointer;
 }
 
 .delete-button:disabled {
