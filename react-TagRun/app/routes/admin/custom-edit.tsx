@@ -67,6 +67,8 @@ export default function CustomEdit() {
   const [checkpoints, setCheckpoints] = useState<string[]>(['Checkpoint 1', 'Checkpoint 2', 'Checkpoint 3', 'Checkpoint 4']);
   const [maxPlayers, setMaxPlayers] = useState<number>(8);
   const [timeLimit, setTimeLimit] = useState<number>(10);
+  const [unlimitedPlayers, setUnlimitedPlayers] = useState<boolean>(false);
+  const [unlimitedTime, setUnlimitedTime] = useState<boolean>(false);
   const [name, setName] = useState<string>('');
   const [showSavedModal, setShowSavedModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -115,7 +117,7 @@ export default function CustomEdit() {
       setIsLoadingParcourDetails(true);
       fetch(`http://172.30.248.104:8000/custom_info/${selectedParcourId}`)
         .then((res) => res.json())
-        .then((data) => {
+            .then((data) => {
           if (data.parcour && Array.isArray(data.parcour) && data.parcour.length > 0) {
             const items = data.parcour;
 
@@ -128,8 +130,22 @@ export default function CustomEdit() {
 
             // Get max_time and max_persons from first item (same for all items of same parcour)
             const firstItem = items[0];
-            setTimeLimit(Math.ceil(firstItem.max_time / 60)); // Convert seconds to minutes
-            setMaxPlayers(firstItem.max_persons);
+            // If backend uses 0 to indicate no limit, map to unlimited flag
+            if (firstItem.max_time === 0) {
+              setUnlimitedTime(true);
+              setTimeLimit(0);
+            } else {
+              setUnlimitedTime(false);
+              setTimeLimit(Math.ceil(firstItem.max_time / 60)); // Convert seconds to minutes
+            }
+
+            if (firstItem.max_persons === 0) {
+              setUnlimitedPlayers(true);
+              setMaxPlayers(0);
+            } else {
+              setUnlimitedPlayers(false);
+              setMaxPlayers(firstItem.max_persons);
+            }
           }
           setIsLoadingParcourDetails(false);
         })
@@ -141,7 +157,11 @@ export default function CustomEdit() {
   }, [selectedParcourId, isNewParkour, emit]);
 
   // Form validation
-  const isFormValid = name.trim() !== '' && checkpoints.length > 0 && maxPlayers > 0 && timeLimit > 0;
+  const isFormValid =
+    name.trim() !== '' &&
+    checkpoints.length > 0 &&
+    (maxPlayers > 0 || unlimitedPlayers) &&
+    (timeLimit > 0 || unlimitedTime);
   const canDelete = !isNewParkour && selectedParcourId !== null;
 
   const handleSave = useCallback(async () => {
@@ -158,8 +178,8 @@ export default function CustomEdit() {
 
       const body = {
         name: name,
-        max_time: timeLimit * 60, // Convert minutes to seconds
-        max_persons: maxPlayers,
+        max_time: unlimitedTime ? 0 : timeLimit * 60, // 0 = no limit
+        max_persons: unlimitedPlayers ? 0 : maxPlayers,
         checkpoint_order: JSON.stringify(checkpointIds),
       };
 
@@ -204,8 +224,8 @@ export default function CustomEdit() {
       const body = {
         parcourid: selectedParcourId,
         name: name,
-        max_time: timeLimit * 60, // Convert minutes to seconds
-        max_persons: maxPlayers,
+        max_time: unlimitedTime ? 0 : timeLimit * 60, // 0 = no limit
+        max_persons: unlimitedPlayers ? 0 : maxPlayers,
         checkpoint_order: JSON.stringify(checkpointIds),
       };
 
@@ -357,6 +377,28 @@ export default function CustomEdit() {
     dragSrcIndex.current = null;
   };
 
+    // Handlers to allow typing values into the counters
+    const handleMaxPlayersChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      // strip leading zeros while typing
+      const raw = e.target.value.replace(/^0+(?=\d)/, '');
+      const v = parseInt(raw === '' ? '0' : raw, 10);
+      setMaxPlayers(Number.isNaN(v) ? 0 : v);
+    };
+
+    const handleMaxPlayersBlur = () => {
+      setMaxPlayers((v) => Math.max(1, v));
+    };
+
+    const handleTimeLimitChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const raw = e.target.value.replace(/^0+(?=\d)/, '');
+      const v = parseInt(raw === '' ? '0' : raw, 10);
+      setTimeLimit(Number.isNaN(v) ? 0 : v);
+    };
+
+    const handleTimeLimitBlur = () => {
+      setTimeLimit((v) => Math.max(1, v));
+    };
+
   return (
     <div className="custom-page">
       <div className="scroll-container-edit">
@@ -425,26 +467,52 @@ export default function CustomEdit() {
               <div className="setting-card">
                 <label className="small-label">Max spelers</label>
                 <div className="counter">
-                  <button onClick={() => setMaxPlayers((v) => Math.max(1, v - 1))} className="counter-btn">
+                  <button onClick={() => setMaxPlayers((v) => Math.max(1, v - 1))} className="counter-btn" disabled={unlimitedPlayers}>
                     <Minus />
                   </button>
-                  <div className="counter-value">{maxPlayers}</div>
-                  <button onClick={() => setMaxPlayers((v) => v + 1)} className="counter-btn">
+                  <input
+                    className="counter-value"
+                    type="number"
+                    min={1}
+                    value={maxPlayers === 0 ? '' : maxPlayers}
+                    onChange={handleMaxPlayersChange}
+                    onBlur={handleMaxPlayersBlur}
+                    disabled={unlimitedPlayers}
+                    aria-label="Max spelers"
+                  />
+                  <button onClick={() => setMaxPlayers((v) => v + 1)} className="counter-btn" disabled={unlimitedPlayers}>
                     <Plus />
                   </button>
+                </div>
+                <div className="limit-checkbox">
+                  <input id="unlimitedPlayers" type="checkbox" checked={unlimitedPlayers} onChange={(e) => { setUnlimitedPlayers(e.target.checked); if (e.target.checked) setMaxPlayers(0); else setMaxPlayers(1); }} />
+                  <label htmlFor="unlimitedPlayers">Geen limiet</label>
                 </div>
               </div>
 
               <div className="setting-card">
                 <label className="small-label">Tijd limiet (min)</label>
                 <div className="counter">
-                  <button onClick={() => setTimeLimit((v) => Math.max(1, v - 1))} className="counter-btn">
+                  <button onClick={() => setTimeLimit((v) => Math.max(1, v - 1))} className="counter-btn" disabled={unlimitedTime}>
                     <Minus />
                   </button>
-                  <div className="counter-value">{timeLimit}</div>
-                  <button onClick={() => setTimeLimit((v) => v + 1)} className="counter-btn">
+                  <input
+                    className="counter-value"
+                    type="number"
+                    min={1}
+                    value={timeLimit === 0 ? '' : timeLimit}
+                    onChange={handleTimeLimitChange}
+                    onBlur={handleTimeLimitBlur}
+                    disabled={unlimitedTime}
+                    aria-label="Tijd limiet (min)"
+                  />
+                  <button onClick={() => setTimeLimit((v) => v + 1)} className="counter-btn" disabled={unlimitedTime}>
                     <Plus />
                   </button>
+                </div>
+                <div className="limit-checkbox">
+                  <input id="unlimitedTime" type="checkbox" checked={unlimitedTime} onChange={(e) => { setUnlimitedTime(e.target.checked); if (e.target.checked) setTimeLimit(0); else setTimeLimit(1); }} />
+                  <label htmlFor="unlimitedTime">Geen limiet</label>
                 </div>
               </div>
             </div>
