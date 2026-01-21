@@ -1,6 +1,6 @@
 import type { Route } from './+types/scoreboard';
 import { Link, useNavigate } from 'react-router';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import '../styles/scoreboard.css';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
@@ -45,7 +45,6 @@ export default function Scoreboard() {
   const [liveRunner, setLiveRunner] = useState<LiveRunner | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ id: number; name: string; avatar?: string } | null>(null);
-  const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
 
   // Socket.IO connectie - alleen 1 keer aanroepen!
   const { isConnected, emit, socket } = useSocket();
@@ -54,109 +53,25 @@ export default function Scoreboard() {
   useEffect(() => {
     if (!socket) return;
 
-    const normalizeRunner = (raw: any): LiveRunner | null => {
-      if (!raw) return null;
-      const name = raw.name || raw.username || 'Onbekend';
-
-      // Bereken tijd vanaf starttime tot nu (gebruik cachedstarttime voor vloeiende timer)
-      let time = '-';
-      if (raw.starttime !== undefined && raw.starttime !== null) {
-        // Sla starttime op ALLEEN als het nog niet ingesteld is (eerste keer)
-        if (!startTimeRef.current && typeof raw.starttime === 'string') {
-          // Parse "MM:SS.mmm" formaat en sla op - maar ALLEEN de eerste keer
-          const timeStr = raw.starttime.toString();
-          const parts = timeStr.split(':');
-          if (parts.length >= 2) {
-            const startMinutes = parseInt(parts[0], 10) || 0;
-            const secParts = parts[1].split('.');
-            const startSeconds = parseInt(secParts[0], 10) || 0;
-            const startMs = parseInt(secParts[1], 10) || 0;
-            const startTimeMs = startMinutes * 60000 + startSeconds * 1000 + startMs;
-            startTimeRef.current = { raw: timeStr, parsed: startTimeMs };
-          }
-        }
-
-        // Gebruik cached starttime voor berekening (laat socket starttime niet meer overwrite)
-        if (startTimeRef.current) {
-          const now = new Date();
-          const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
-          let elapsed = currentTimeMs - startTimeRef.current.parsed;
-
-          if (elapsed < 0) {
-            elapsed += 24 * 3600000;
-          }
-
-          const totalSeconds = Math.floor(elapsed / 1000);
-          const minutes = Math.floor(totalSeconds / 60);
-          const seconds = totalSeconds % 60;
-          const ms = elapsed % 1000;
-          time = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
-        } else if (typeof raw.starttime === 'number') {
-          // Fallback voor Unix timestamp
-          const elapsed = Date.now() - raw.starttime;
-          const totalSeconds = Math.floor(elapsed / 1000);
-          const minutes = Math.floor(totalSeconds / 60);
-          const seconds = totalSeconds % 60;
-          const ms = elapsed % 1000;
-          time = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
-        } else {
-          time = raw.starttime.toString();
-        }
-      } else {
-        time = raw.time || raw.totalTime || raw.duration || '-';
-        // Reset startTimeRef als de run stopt
-        if (!raw.starttime) startTimeRef.current = null;
-      }
-
-      const done = raw.ch_done ?? raw.checkpoints_done ?? raw.completed ?? raw.checkpoints ?? 0;
-      const total = raw.ch_total ?? raw.checkpoints_total ?? raw.total_checkpoints ?? raw.total ?? 5;
-      const checkpoints = `${done}/${total}`;
-      const avatar = raw.avatar || raw.image || '/images/avatars/avatar7-JordyB.jpg';
-      return { name, time, checkpoints, avatar };
-    };
-
     const handleLiveRunnerUpdate = (data: any) => {
       console.log('Live runner update ontvangen:', data);
-      const runner = normalizeRunner(data?.runner || data?.liveRunner || data?.live_runner || data);
-      if (runner) setLiveRunner(runner);
-      setIsLive(data?.isLive !== undefined ? data.isLive : !!runner);
+      setLiveRunner(data.runner);
+      setIsLive(data.isLive);
     };
 
     const handleSessieUpdate = (data: any) => {
       console.log('Sessie ranking update ontvangen:', data);
-      setSessieRankings((prev) => computeTrends(prev, data.rankings));
+      setSessieRankings(prev => computeTrends(prev, data.rankings));
     };
 
     const handleAllertijdenUpdate = (data: any) => {
       console.log('Allertijden ranking update ontvangen:', data);
-      setAllertijdenRankings((prev) => computeTrends(prev, data.rankings));
+      setAllertijdenRankings(prev => computeTrends(prev, data.rankings));
     };
 
     const handleTeamsUpdate = (data: any) => {
       console.log('Teams ranking update ontvangen:', data);
-      setTeamsRankings((prev) => computeTrends(prev, data.rankings));
-    };
-
-    const handleScoreboardData = (data: any) => {
-      console.log('Scoreboard data ontvangen:', data);
-
-      // Update live runner
-      const runner = normalizeRunner(data?.liveRunner || data?.runner || data?.live_runner);
-      if (runner) {
-        setLiveRunner(runner);
-        setIsLive(data?.isLive !== undefined ? data.isLive : true);
-      }
-
-      // Update rankings
-      if (data.sessieRanking) {
-        setSessieRankings((prev) => computeTrends(prev, data.sessieRanking));
-      }
-      if (data.allertijdenRanking) {
-        setAllertijdenRankings((prev) => computeTrends(prev, data.allertijdenRanking));
-      }
-      if (data.teamsRanking) {
-        setTeamsRankings((prev) => computeTrends(prev, data.teamsRanking));
-      }
+      setTeamsRankings(prev => computeTrends(prev, data.rankings));
     };
 
     // Registreer alle event listeners
@@ -164,7 +79,6 @@ export default function Scoreboard() {
     socket.on('sessie_ranking_update', handleSessieUpdate);
     socket.on('allertijden_ranking_update', handleAllertijdenUpdate);
     socket.on('teams_ranking_update', handleTeamsUpdate);
-    socket.on('scoreboard_data', handleScoreboardData);
 
     // Cleanup functie
     return () => {
@@ -172,7 +86,6 @@ export default function Scoreboard() {
       socket.off('sessie_ranking_update', handleSessieUpdate);
       socket.off('allertijden_ranking_update', handleAllertijdenUpdate);
       socket.off('teams_ranking_update', handleTeamsUpdate);
-      socket.off('scoreboard_data', handleScoreboardData);
     };
   }, [socket]);
 
@@ -180,7 +93,7 @@ export default function Scoreboard() {
   const computeTrends = (previous: Player[] | undefined, current: Player[]): Player[] => {
     if (!previous || previous.length === 0) {
       // No previous data -> neutral for all
-      return current.map((p) => ({ ...p, trend: 'neutral' }));
+      return current.map(p => ({ ...p, trend: 'neutral' }));
     }
 
     // Build map from player identifier (name) to previous rank index (0-based)
@@ -202,51 +115,14 @@ export default function Scoreboard() {
     });
   };
 
-  // Request initial data wanneer de socket verbindt en polling interval
+  // Request initial data wanneer de socket verbindt
   useEffect(() => {
     console.log('useEffect triggered - isConnected:', isConnected);
     if (isConnected && socket) {
       console.log('Socket verbonden, requesting initial data...');
       socket.emit('request_scoreboard_data');
-
-      // Zet interval om elke 2 seconde data op te vragen (niet elke seconde)
-      const interval = setInterval(() => {
-        console.log('Polling scoreboard data...');
-        socket.emit('request_scoreboard_data');
-      }, 2000);
-
-      return () => clearInterval(interval);
     }
   }, [isConnected, socket]);
-
-  // Timer effect: update live runner tijd elke 100ms voor vloeiende animatie
-  useEffect(() => {
-    if (!isLive || !liveRunner || !startTimeRef.current) return;
-
-    const timer = setInterval(() => {
-      setLiveRunner((prev) => {
-        if (!prev || !startTimeRef.current) return prev;
-
-        const now = new Date();
-        const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
-        let elapsed = currentTimeMs - startTimeRef.current!.parsed;
-
-        if (elapsed < 0) {
-          elapsed += 24 * 3600000;
-        }
-
-        const totalSeconds = Math.floor(elapsed / 1000);
-        const minutes = Math.floor(totalSeconds / 60);
-        const seconds = totalSeconds % 60;
-        const ms = elapsed % 1000;
-        const newTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
-
-        return { ...prev, time: newTime };
-      });
-    }, 100);
-
-    return () => clearInterval(timer);
-  }, [isLive, startTimeRef]);
 
   useEffect(() => {
     const currentIndex = tabOrder.indexOf(activeTab);
@@ -262,8 +138,8 @@ export default function Scoreboard() {
     };
   }, [activeTab]);
 
-  // console.log('Current activeTab:', activeTab);
-  // console.log('Socket connected:', isConnected);
+  console.log('Current activeTab:', activeTab);
+  console.log('Socket connected:', isConnected);
 
   const handleTabClick = (tab: string) => {
     const currentIndex = tabOrder.indexOf(activeTab);
@@ -351,63 +227,63 @@ export default function Scoreboard() {
       </div>
       <div className="scoreboard-scroll">
         <div className="live-section">
-          <div className="live-section-header">
-            <h3 className="section-title">Aan het spelen</h3>
-            <LiveIndicationCard isLive={isLive} />
+        <div className="live-section-header">
+          <h3 className="section-title">Aan het spelen</h3>
+          <LiveIndicationCard isLive={isLive} />
+        </div>
+        {isLive && liveRunner ? (
+          <LiverunCard name={liveRunner.name} time={liveRunner.time} checkpoints={liveRunner.checkpoints} avatar={<img src={liveRunner.avatar} alt={liveRunner.name} className="Avatar" />} />
+        ) : (
+          <p style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
+            Niemand aan het spelen
+            {!isConnected && ' (Verbinding maken...)'}
+          </p>
+        )}
+      </div>
+
+      <div className="scoreboard-content">
+        <div className="tabs-header">
+          <h3 className="section-title">Ranglijst</h3>
+          <div className="tabs">
+            <button className={activeTab === 'sessie' ? 'tab active' : 'tab'} onClick={() => handleTabClick('sessie')}>
+              Sessie
+            </button>
+            <button className={activeTab === 'allertijden' ? 'tab active' : 'tab'} onClick={() => handleTabClick('allertijden')}>
+              Allertijden
+            </button>
+            <button className={activeTab === 'teams' ? 'tab active' : 'tab'} onClick={() => handleTabClick('teams')}>
+              Teams
+            </button>
           </div>
-          {isLive && liveRunner ? (
-            <LiverunCard name={liveRunner.name} time={liveRunner.time} checkpoints={liveRunner.checkpoints} avatar={<img src={liveRunner.avatar} alt={liveRunner.name} className="Avatar" />} />
-          ) : (
-            <p style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
-              Er is niemand aan het spelen
-              {!isConnected && ' (Verbinding maken...)'}
-            </p>
-          )}
         </div>
 
-        <div className="scoreboard-content">
-          <div className="tabs-header">
-            <h3 className="section-title">Ranglijst</h3>
-            <div className="tabs">
-              <button className={activeTab === 'sessie' ? 'tab active' : 'tab'} onClick={() => handleTabClick('sessie')}>
-                Sessie
-              </button>
-              <button className={activeTab === 'allertijden' ? 'tab active' : 'tab'} onClick={() => handleTabClick('allertijden')}>
-                Allertijden
-              </button>
-              <button className={activeTab === 'teams' ? 'tab active' : 'tab'} onClick={() => handleTabClick('teams')}>
-                Teams
-              </button>
-            </div>
+        {activeTab === 'sessie' && (
+          <>
+            {renderTopThree(sessieRankings)}
+            {renderOtherRanks(sessieRankings)}
+          </>
+        )}
+
+        {activeTab === 'allertijden' && (
+          <>
+            {renderTopThree(allertijdenRankings)}
+            {renderOtherRanks(allertijdenRankings)}
+          </>
+        )}
+
+        {activeTab === 'teams' && (
+          <div className="teams-content" style={{ animation: animationDirection === 'left' ? 'slideIn 0.4s ease-out' : 'slideInRight 0.4s ease-out' }}>
+            {teamsRankings.length > 0 ? (
+              <>
+                {renderTopThree(teamsRankings)}
+                {renderOtherRanks(teamsRankings)}
+              </>
+            ) : (
+              <p>Geen Teamspel bezig</p>
+            )}
           </div>
-
-          {activeTab === 'sessie' && (
-            <>
-              {renderTopThree(sessieRankings)}
-              {renderOtherRanks(sessieRankings)}
-            </>
-          )}
-
-          {activeTab === 'allertijden' && (
-            <>
-              {renderTopThree(allertijdenRankings)}
-              {renderOtherRanks(allertijdenRankings)}
-            </>
-          )}
-
-          {activeTab === 'teams' && (
-            <div className="teams-content" style={{ animation: animationDirection === 'left' ? 'slideIn 0.4s ease-out' : 'slideInRight 0.4s ease-out' }}>
-              {teamsRankings.length > 0 ? (
-                <>
-                  {renderTopThree(teamsRankings)}
-                  {renderOtherRanks(teamsRankings)}
-                </>
-              ) : (
-                <p>Geen Teamspel bezig</p>
-              )}
-            </div>
-          )}
-        </div>
+        )}
+      </div>
       </div>
     </div>
   );

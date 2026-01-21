@@ -51,13 +51,6 @@
 
 .action-icon{
     color: var(--secondary-color);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.4rem; /* make touch target larger on mobile */
-    min-width: 40px;
-    min-height: 40px;
-    border-radius: 8px;
 }
 
 /* iPad & Tablet Responsive Styles */

@@ -55,19 +55,9 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Games() {
-  const [parkourType, setParkourType] = useState('');
-  const [parkourNames, setParkourNames] = useState<string[]>([]);
-  const [parkourData, setParkourData] = useState<Array<{ parcourid: number; name: string }>>([]);
+  const [parkourType, setParkourType] = useState('Er op en er over');
   const [selected, setSelected] = useState<string | null>(null);
   const navigate = useNavigate();
-
-  // Load selected game from localStorage on mount
-  useEffect(() => {
-    const savedSelected = localStorage.getItem('selectedGameType');
-    if (savedSelected) {
-      setSelected(savedSelected);
-    }
-  }, []);
 
   const { socket, isConnected } = useSocket();
   const [isMatchLive, setIsMatchLive] = useState(false);
@@ -94,99 +84,6 @@ export default function Games() {
       socket.emit('request_live_match');
     }
   }, [isConnected, socket]);
-
-  useEffect(() => {
-    const fetchParcourNames = async () => {
-      try {
-        const response = await fetch('http://172.30.248.104:8000/parcours_names');
-        const data = await response.json();
-        const parcours = data.parcour_names;
-        const names: string[] = parcours.map((p: { name: string }) => p.name);
-        setParkourNames(names);
-        setParkourData(parcours);
-        if (names.length > 0 && !parkourType) {
-          setParkourType(names[0]);
-        }
-      } catch (error) {
-        console.error('Error fetching parcour names:', error);
-      }
-    };
-    fetchParcourNames();
-  }, [parkourType]);
-
-  const handleStart = async () => {
-    if (!selected || selected === 'Custom parkour') return;
-
-    // Find the parkour ID based on selected parkourType
-    const selectedParkour = parkourData.find((p) => p.name === parkourType);
-    if (!selectedParkour) {
-      console.error('Parkour not found');
-      return;
-    }
-
-    const parcourId = selectedParkour.parcourid;
-    let body: any;
-
-    // Build request body based on selected game type
-    switch (selected) {
-      case 'Team vs Team':
-        body = {
-          run_type: 1,
-          team_1: '[email1@example.com, email2@example.com]',
-          team_2: '[email3@example.com, email4@example.com]',
-          parcour_id: parcourId,
-        };
-        break;
-      case 'Reverse Run':
-        body = {
-          run_type: 2,
-          parcour_id: parcourId,
-          user_id: 1,
-        };
-        break;
-      case 'Randomizer':
-        body = {
-          run_type: 3,
-          user_id: 1,
-        };
-        break;
-      case 'Checkpoint Hunt':
-        body = {
-          run_type: 4,
-          user_id: 1,
-        };
-        break;
-      case 'Time Trial':
-        body = {
-          run_type: 5,
-          parcour_id: parcourId,
-          user_id: 1,
-        };
-        break;
-      default:
-        console.error('Unknown game type');
-        return;
-    }
-
-    try {
-      const response = await fetch('http://172.30.248.104:8000/game/setup', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to setup game');
-      }
-
-      const result = await response.json();
-      console.log('Game setup successful:', result);
-    } catch (error) {
-      console.error('Error setting up game:', error);
-    }
-  };
   return (
     <div>
       <div className="scroll-container-games">
@@ -194,97 +91,35 @@ export default function Games() {
         <LiveMatch text={matchMode} subtext={timeLeft} isActive={isMatchLive} onViewClick={() => navigate('/admin/scoreboard')} />
         <section className="field">
           <h5 className="mid-text">Kies een parkour</h5>
-          <CustomSelect value={parkourType || 'Laden...'} onChange={(v) => setParkourType(v)} options={parkourNames.length > 0 ? parkourNames : ['Laden...']} />
+          <CustomSelect value={parkourType} onChange={(v) => setParkourType(v)} options={['Er op en er over', 'Loop en keer terug', 'Willekeurig']} />
         </section>
 
         <h5 className="mid-text">Kies een speltype</h5>
         <div className="body-container">
           <div className="Play-cards-div">
             <div className="PlayCard1">
-              <PlayCard
-                Icon={<Users />}
-                Color={'BlueRed'}
-                Name="Team vs Team"
-                Subtext="2 teams strijden tegen elkaar"
-                isActive={selected === 'Team vs Team'}
-                onSelect={() => {
-                  setSelected('Team vs Team');
-                  localStorage.setItem('selectedGameType', 'Team vs Team');
-                }}
-                onEdit={() => navigate('/admin/team-vs-team')}
-              />
+              <PlayCard Icon={<Users />} Color={'BlueRed'} Name="Team vs Team" Subtext="2 teams strijden tegen elkaar" isActive={selected === 'Team vs Team'} onSelect={() => setSelected('Team vs Team')} onEdit={() => navigate('/admin/team-vs-team')} />
             </div>
             <div className="PlayCard2">
-              <PlayCard
-                Icon={<Footprints />}
-                Color={'Orange'}
-                Name="Reverse Run"
-                Subtext="Loop een parkour omgekeerd "
-                isActive={selected === 'Reverse Run'}
-                onSelect={() => {
-                  setSelected('Reverse Run');
-                  localStorage.setItem('selectedGameType', 'Reverse Run');
-                }}
-              />
+              <PlayCard Icon={<Footprints />} Color={'Orange'} Name="Reverse Run" Subtext="Loop een parkour omgekeerd " isActive={selected === 'Reverse Run'} onSelect={() => setSelected('Reverse Run')} />
             </div>
             <div className="PlayCard3">
-              <PlayCard
-                Icon={<Dice5 />}
-                Color={'Purple'}
-                Name="Randomizer"
-                Subtext="Een parkour in een willekeurige volgorde"
-                isActive={selected === 'Randomizer'}
-                onSelect={() => {
-                  setSelected('Randomizer');
-                  localStorage.setItem('selectedGameType', 'Randomizer');
-                }}
-              />
+              <PlayCard Icon={<Dice5 />} Color={'Purple'} Name="Randomizer" Subtext="Een parkour in een willekeurige volgorde" isActive={selected === 'Randomizer'} onSelect={() => setSelected('Randomizer')} />
             </div>
             <div className="PlayCard4">
-              <PlayCard
-                Icon={<MapPin />}
-                Color={'Yellow'}
-                Name="Checkpoint Hunt"
-                Subtext="Vind alle checkpoints in het terrein"
-                isActive={selected === 'Checkpoint Hunt'}
-                onSelect={() => {
-                  setSelected('Checkpoint Hunt');
-                  localStorage.setItem('selectedGameType', 'Checkpoint Hunt');
-                }}
-              />
+              <PlayCard Icon={<MapPin />} Color={'Yellow'} Name="Checkpoint Hunt" Subtext="Vind alle checkpoints in het terrein" isActive={selected === 'Checkpoint Hunt'} onSelect={() => setSelected('Checkpoint Hunt')} />
             </div>
             <div className="PlayCard5">
-              <PlayCard
-                Icon={<Timer />}
-                Color={'Pink'}
-                Name="Time Trial"
-                Subtext="Verbeter je persoonlijke record"
-                isActive={selected === 'Time Trial'}
-                onSelect={() => {
-                  setSelected('Time Trial');
-                  localStorage.setItem('selectedGameType', 'Time Trial');
-                }}
-              />
+              <PlayCard Icon={<Timer />} Color={'Pink'} Name="Time Trial" Subtext="Verbeter je persoonlijke record" isActive={selected === 'Time Trial'} onSelect={() => setSelected('Time Trial')} />
             </div>
             <div className="PlayCard6">
-              <PlayCard
-                Icon={<CirclePlus />}
-                Color={'Grey'}
-                Name="Custom parkour"
-                Subtext="Pas de volgorde aan en kies je eigen naam."
-                isActive={selected === 'Custom parkour'}
-                onSelect={() => {
-                  setSelected('Custom parkour');
-                  localStorage.setItem('selectedGameType', 'Custom parkour');
-                }}
-                onEdit={() => navigate('/admin/custom-edit')}
-              />
+              <PlayCard Icon={<CirclePlus />} Color={'Grey'} Name="Custom parkour" Subtext="Pas de volgorde aan en kies je eigen naam." isActive={selected === 'Custom parkour'} onSelect={() => setSelected('Custom parkour')} onEdit={() => navigate('/admin/custom-edit')} />
             </div>
           </div>
         </div>
       </div>
       <div className="StartButton">
-        <StartButton disabled={selected === 'Custom parkour'} onStart={handleStart} />
+        <StartButton />
       </div>
       <BasicNav />
     </div>

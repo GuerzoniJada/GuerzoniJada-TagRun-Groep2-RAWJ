@@ -440,16 +440,10 @@
   cursor: pointer;
 }
 .save-modal-close:active {
-  font-size: 0; /* ensure SVG sizing */
+   transform: scale(0.98);
  }
 
 /* iPad & Tablet Responsive Styles */
-
-.save-modal-icon svg {
-  width: 28px;
-  height: 28px;
-  display: block;
-}
 @media screen and (min-width: 768px) {
   .tvt-content {
     padding: 2rem 1.5rem;
