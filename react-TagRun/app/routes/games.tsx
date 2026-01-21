@@ -72,28 +72,107 @@ export default function Games() {
   const { socket, isConnected } = useSocket();
   const [isMatchLive, setIsMatchLive] = useState(false);
   const [matchMode, setMatchMode] = useState<string>('');
-  const [timeLeft, setTimeLeft] = useState<string>('');
+  const [liveMatchSubtext, setLiveMatchSubtext] = useState<string>('');
+  const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
 
+  // Socket event listeners
   useEffect(() => {
     if (!socket) return;
-    const handleLiveMatchUpdate = (data: any) => {
-      console.log('[Games] live_match_update:', data);
-      setIsMatchLive(!!data?.isLive);
-      setMatchMode(data?.mode || data?.name || '');
-      setTimeLeft(data?.timeLeft || data?.remaining || '');
+
+    const applyLivePayload = (data: any, source: string) => {
+      console.log(`[Games] ${source} data ontvangen:`, data);
+
+      // Bepaal live status: expliciete flag of aanwezigheid van starttime/type
+      const isLive = data?.isLive !== undefined ? !!data.isLive : !!(data?.starttime || data?.type_run_name);
+      setIsMatchLive(isLive);
+
+      // Haal type run naam op
+      const runTypeName = data?.type_run_name || data?.mode || data?.name || '';
+      setMatchMode(runTypeName);
+
+      // Parse starttime ALLEEN eerste keer
+      if (isLive && data?.starttime && !startTimeRef.current) {
+        const timeStr = data.starttime.toString();
+        const parts = timeStr.split(':');
+        if (parts.length >= 2) {
+          const startMinutes = parseInt(parts[0], 10) || 0;
+          const secParts = parts[1].split('.');
+          const startSeconds = parseInt(secParts[0], 10) || 0;
+          const startMs = parseInt(secParts[1], 10) || 0;
+          const startTimeMs = startMinutes * 60000 + startSeconds * 1000 + startMs;
+          startTimeRef.current = { raw: timeStr, parsed: startTimeMs };
+          // Eerste subtext direct invullen
+          const startTimeFormatted = timeStr.split('.')[0];
+          setLiveMatchSubtext(`${startTimeFormatted} - ${startTimeFormatted}`);
+        }
+      }
+
+      // Reset startTimeRef als de run stopt
+      if (!isLive) {
+        startTimeRef.current = null;
+        setLiveMatchSubtext('');
+      }
     };
+
+    const handleLiveGameUpdate = (data: any) => applyLivePayload(data, 'live_game');
+    const handleLiveMatchUpdate = (data: any) => applyLivePayload(data, 'live_match_update');
+
+    // Registreer event listeners
+    socket.on('live_game', handleLiveGameUpdate);
     socket.on('live_match_update', handleLiveMatchUpdate);
+
+    // Cleanup functie
     return () => {
+      socket.off('live_game', handleLiveGameUpdate);
       socket.off('live_match_update', handleLiveMatchUpdate);
     };
   }, [socket]);
 
+  // Request initial data wanneer de socket verbindt en polling interval
   useEffect(() => {
+    console.log('[Games] useEffect triggered - isConnected:', isConnected);
     if (isConnected && socket) {
-      console.log('[Games] requesting live match status');
+      console.log('[Games] Socket verbonden, requesting initial data...');
+      socket.emit('request_live_game');
       socket.emit('request_live_match');
+
+      // Zet interval om elke 2 seconde data op te vragen
+      const interval = setInterval(() => {
+        console.log('[Games] Polling live game data...');
+        socket.emit('request_live_game');
+      }, 1000);
+
+      return () => clearInterval(interval);
     }
   }, [isConnected, socket]);
+
+  // Timer effect: update live match tijd elke 100ms voor vloeiende animatie
+  useEffect(() => {
+    if (!isMatchLive || !startTimeRef.current) return;
+
+    const timer = setInterval(() => {
+      if (!startTimeRef.current) return;
+
+      const now = new Date();
+      const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
+      let elapsed = currentTimeMs - startTimeRef.current.parsed;
+
+      if (elapsed < 0) {
+        elapsed += 24 * 3600000;
+      }
+
+      const totalSeconds = Math.floor(elapsed / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      const currentTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+      // Format: "StartTijd - HuidigeTijd"
+      const startTimeFormatted = startTimeRef.current.raw.split('.')[0]; // Verwijder milliseconden
+      setLiveMatchSubtext(`${startTimeFormatted} - ${currentTime}`);
+    }, 100);
+
+    return () => clearInterval(timer);
+  }, [isMatchLive]);
 
   useEffect(() => {
     const fetchParcourNames = async () => {
@@ -191,7 +270,7 @@ export default function Games() {
     <div>
       <div className="scroll-container-games">
         <h3 className="big-text-header">Spelvormen</h3>
-        <LiveMatch text={matchMode} subtext={timeLeft} isActive={isMatchLive} onViewClick={() => navigate('/admin/scoreboard')} />
+        <LiveMatch text={matchMode} subtext={liveMatchSubtext} isActive={isMatchLive} onViewClick={() => navigate('/admin/scoreboard')} />
         <section className="field">
           <h5 className="mid-text">Kies een parkour</h5>
           <CustomSelect value={parkourType || 'Laden...'} onChange={(v) => setParkourType(v)} options={parkourNames.length > 0 ? parkourNames : ['Laden...']} />
