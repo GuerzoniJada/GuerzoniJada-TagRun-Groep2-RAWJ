@@ -4,6 +4,8 @@ import BasicNav from '../components/navbars/navbar/BasicNav';
 import NavLine from '~/components/navbars/navLine/navLine';
 import BandCard from '~/components/Card/BandCard/BandCard';
 import { useEffect, useState } from 'react';
+import ConfirmModal from '~/components/Modal/ConfirmModal';
+import SuccessModal from '~/components/Modal/SuccessModal';
 
 type Bracelet = { bracelet_id: string; name: string };
 
@@ -14,6 +16,8 @@ export function meta({}: Route.MetaArgs) {
 export default function ManagementBrace() {
   const [bracelets, setBracelets] = useState<Bracelet[]>([]);
   const [notification, setNotification] = useState<{ id: string; name: string } | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<{ id: string; name: string } | null>(null);
+  const [showSuccess, setShowSuccess] = useState<{ title?: string; message?: string } | null>(null);
 
   useEffect(() => {
     const fetchBracelets = async () => {
@@ -40,15 +44,37 @@ export default function ManagementBrace() {
 
   const removeBracelet = async (id: string, name: string) => {
     try {
-      const response = await fetch(`http://172.30.248.104:8000/bracelets/${id}`, {
-        method: 'PUT',
-      });
+      // Try call to backend PUT /bracelets/{id}
+      // eslint-disable-next-line no-console
+      console.log('removeBracelet: trying PUT /bracelets/{id}', id);
+      let response = await fetch(`http://172.30.248.104:8000/bracelets/${id}`, { method: 'PUT' });
+      // eslint-disable-next-line no-console
+      console.log('removeBracelet response status', response.status);
+      let text = await response.text();
+      // eslint-disable-next-line no-console
+      console.log('removeBracelet response body', text);
+
+      // If server rejects method (405) try alternate endpoint PUT /bracelets with JSON body
+      if (response.status === 405) {
+        // eslint-disable-next-line no-console
+        console.log('removeBracelet: fallback to PUT /bracelets with JSON body');
+        response = await fetch('http://172.30.248.104:8000/bracelets', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bracelet_id: id }),
+        });
+        // eslint-disable-next-line no-console
+        console.log('removeBracelet fallback status', response.status);
+        text = await response.text();
+        // eslint-disable-next-line no-console
+        console.log('removeBracelet fallback body', text);
+      }
 
       if (response.ok) {
         setBracelets((prev) => prev.filter((bracelet) => bracelet.bracelet_id !== id));
-        setNotification({ id, name });
+        setShowSuccess({ title: 'Verwijderd', message: `Bandje ${id} succesvol verwijderd` });
       } else {
-        console.error('Failed to remove bracelet from database');
+        console.error('Failed to remove bracelet from database', response.status, text);
       }
     } catch (error) {
       console.error('Error removing bracelet:', error);
@@ -63,7 +89,7 @@ export default function ManagementBrace() {
 
       if (response.ok) {
         setBracelets([]);
-        setNotification({ id: 'Alle', name: 'Alle gebruikers' });
+        setShowSuccess({ title: 'Reset', message: 'Alle bandjes succesvol gereset' });
       } else {
         console.error('Failed to reset all bracelets');
       }
@@ -85,12 +111,21 @@ export default function ManagementBrace() {
         </div>
         <div className="bands-container">
           {bracelets.map((bracelet) => (
-            <BandCard key={bracelet.bracelet_id} BandjeID={bracelet.bracelet_id} User={bracelet.name} onDelete={() => removeBracelet(bracelet.bracelet_id, bracelet.name)} />
+            <BandCard
+              key={bracelet.bracelet_id}
+              BandjeID={bracelet.bracelet_id}
+              User={bracelet.name}
+              onDelete={() => {
+                // debug log to ensure handler runs
+                // eslint-disable-next-line no-console
+                console.log('management-brace onDelete handler', bracelet.bracelet_id);
+                setConfirmTarget({ id: bracelet.bracelet_id, name: bracelet.name });
+              }}
+            />
           ))}
         </div>
       </div>
       <BasicNav />
-
       {notification && (
         <div className="notification-banner">
           <strong>Bandje verwijderd</strong>
@@ -99,6 +134,30 @@ export default function ManagementBrace() {
             <div>Gebruiker: {notification.name}</div>
           </div>
         </div>
+      )}
+
+      <ConfirmModal
+        open={!!confirmTarget}
+        title="Bandje verwijderen?"
+        message={confirmTarget ? `Weet je zeker dat je bandje ${confirmTarget.id} wilt verwijderen?` : ''}
+        confirmText="Verwijder"
+        cancelText="Annuleren"
+        onCancel={() => setConfirmTarget(null)}
+        onConfirm={() => {
+          if (!confirmTarget) return;
+          const { id, name } = confirmTarget;
+          setConfirmTarget(null);
+          removeBracelet(id, name);
+        }}
+      />
+
+      {showSuccess && (
+        <SuccessModal
+          open={!!showSuccess}
+          title={showSuccess.title}
+          message={showSuccess.message}
+          onClose={() => setShowSuccess(null)}
+        />
       )}
     </div>
   );

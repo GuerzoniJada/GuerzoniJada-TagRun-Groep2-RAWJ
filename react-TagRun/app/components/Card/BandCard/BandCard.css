@@ -5,6 +5,18 @@
     
 }
 
+.action-btn{
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    cursor: pointer;
+}
+
 /* iPad & Tablet Responsive Styles */
 @media screen and (min-width: 768px) {
     .icon-band {
