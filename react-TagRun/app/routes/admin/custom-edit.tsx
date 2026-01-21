@@ -65,6 +65,7 @@ export default function CustomEdit() {
   const [selectedParcourId, setSelectedParcourId] = useState<number | null>(null);
   const [isNewParkour, setIsNewParkour] = useState(false);
   const [checkpoints, setCheckpoints] = useState<string[]>(['Checkpoint 1', 'Checkpoint 2', 'Checkpoint 3', 'Checkpoint 4']);
+  const MAX_CHECKPOINTS = 5;
   const [maxPlayers, setMaxPlayers] = useState<number>(8);
   const [timeLimit, setTimeLimit] = useState<number>(10);
   const [unlimitedPlayers, setUnlimitedPlayers] = useState<boolean>(false);
@@ -200,7 +201,7 @@ export default function CustomEdit() {
         setShowSavedModal(true);
         setTimeout(() => {
           setShowSavedModal(false);
-          navigate('/custom');
+          navigate('/admin/games');
         }, 1200);
       } catch (error) {
         console.error('Error creating parcour:', error);
@@ -246,7 +247,7 @@ export default function CustomEdit() {
         setShowSavedModal(true);
         setTimeout(() => {
           setShowSavedModal(false);
-          navigate('/custom');
+          navigate('/admin/games');
         }, 1200);
       } catch (error) {
         console.error('Error updating parcour:', error);
@@ -277,7 +278,7 @@ export default function CustomEdit() {
       setShowDeletedModal(true);
       setTimeout(() => {
         setShowDeletedModal(false);
-        navigate(-1);
+        navigate('/admin/games');
       }, 1200);
     } catch (error) {
       console.error('Error deleting parcour:', error);
@@ -286,7 +287,27 @@ export default function CustomEdit() {
     }
   }, [selectedParcourId, navigate]);
 
-  const addCheckpoint = () => setCheckpoints((c) => [...c, `Checkpoint ${c.length + 1}`]);
+  const addCheckpoint = () =>
+    setCheckpoints((c) => {
+      if (c.length >= MAX_CHECKPOINTS) return c;
+      const nums = c
+        .map((cp) => {
+          const m = cp.match(/Checkpoint (\d+)/);
+          return m ? parseInt(m[1], 10) : null;
+        })
+        .filter((n) => n != null) as number[];
+      const existing = new Set(nums);
+      let missing: number | null = null;
+      for (let i = 1; i <= MAX_CHECKPOINTS; i++) {
+        if (!existing.has(i)) {
+          missing = i;
+          break;
+        }
+      }
+      if (missing == null) return c;
+      const label = `Checkpoint ${missing}`;
+      return [...c, label];
+    });
   const removeCheckpoint = (idx: number) => setCheckpoints((c) => c.filter((_, i) => i !== idx));
   const dragSrcIndex = useRef<number | null>(null);
 
@@ -455,9 +476,11 @@ export default function CustomEdit() {
               ))}
             </ul>
 
-            <button className="add-checkpoint" onClick={addCheckpoint}>
-              <Plus size={16} /> Voeg een checkpoint toe
-            </button>
+            {checkpoints.length < MAX_CHECKPOINTS && (
+              <button className="add-checkpoint" onClick={addCheckpoint}>
+                <Plus size={16} /> Voeg een checkpoint toe
+              </button>
+            )}
           </section>
 
           <section className="settings">
@@ -539,7 +562,7 @@ export default function CustomEdit() {
           aria-modal="true"
           onClick={() => {
               setShowSavedModal(false);
-              navigate('/custom');
+              navigate('/admin/games');
             }}
         >
           <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
@@ -555,7 +578,7 @@ export default function CustomEdit() {
               className="save-modal-close"
               onClick={() => {
                 setShowSavedModal(false);
-                navigate('/custom');
+                navigate('/admin/games');
               }}
             >
               Sluiten
@@ -572,7 +595,7 @@ export default function CustomEdit() {
         message="Parkour succesvol verwijderd"
         onClose={() => {
           setShowDeletedModal(false);
-          navigate('/custom');
+          navigate('/admin/games');
         }}
       />
     </div>
