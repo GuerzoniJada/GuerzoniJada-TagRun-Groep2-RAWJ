@@ -6,6 +6,8 @@ import BasicButton from '~/components/Buttons/BasicButton/BasicButton';
 import { useState, useRef, useEffect } from 'react';
 import { useCallback } from 'react';
 import { useSocket } from '~/hooks/useSocket';
+import ConfirmModal from '~/components/Modal/ConfirmModal';
+import SuccessModal from '~/components/Modal/SuccessModal';
 
 type ParcourOption = { parcourid: number; name: string };
 
@@ -259,7 +261,7 @@ export default function CustomEdit() {
     } catch (error) {
       console.error('Error deleting parcour:', error);
       setShowDeleteModal(false);
-      // Could add error modal here if needed
+      alert('Er is een fout opgetreden bij het verwijderen van de parkour');
     }
   }, [selectedParcourId, navigate]);
 
@@ -376,10 +378,10 @@ export default function CustomEdit() {
                 if (v === '+ Nieuwe parkour maken') {
                   setIsNewParkour(true);
                   setSelectedParcourId(null);
+                  setName('');
                   setCheckpoints([]);
                   setMaxPlayers(0);
                   setTimeLimit(0);
-                  setName('');
                 } else {
                   setIsNewParkour(false);
                   setParkourType(v);
@@ -488,68 +490,17 @@ export default function CustomEdit() {
         </div>
       )}
 
-      {/* Delete confirmation modal */}
-      {showDeleteModal && (
-        <div className="save-modal" role="dialog" aria-modal="true" onClick={() => setShowDeleteModal(false)}>
-          <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="save-modal-icon" style={{ backgroundColor: 'var(--error-color)' }}>
-              ⚠
-            </div>
-            <h4>Parkour verwijderen?</h4>
-            <p>Weet je zeker dat je "{name}" wilt verwijderen?</p>
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '20px' }}>
-              <button
-                className="save-modal-close"
-                onClick={() => setShowDeleteModal(false)}
-                style={{
-                  backgroundColor: '#ccc',
-                  border: 'none',
-                }}
-              >
-                Annuleren
-              </button>
-              <button
-                className="save-modal-close"
-                onClick={confirmDelete}
-                style={{
-                  backgroundColor: 'var(--error-color)',
-                  border: 'none',
-                }}
-              >
-                Verwijderen
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal open={showDeleteModal} title="Parkour verwijderen?" message={`Weet je zeker dat je "${name}" wilt verwijderen?`} confirmText="Verwijderen" cancelText="Annuleren" onCancel={() => setShowDeleteModal(false)} onConfirm={confirmDelete} />
 
-      {/* Deleted success modal */}
-      {showDeletedModal && (
-        <div
-          className="save-modal"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => {
-            setShowDeletedModal(false);
-            navigate(-1);
-          }}
-        >
-          <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="save-modal-icon">✓</div>
-            <h4>Verwijderd</h4>
-            <p>Parkour succesvol verwijderd</p>
-            <button
-              className="save-modal-close"
-              onClick={() => {
-                setShowDeletedModal(false);
-                navigate(-1);
-              }}
-            >
-              Sluiten
-            </button>
-          </div>
-        </div>
-      )}
+      <SuccessModal
+        open={showDeletedModal}
+        title="Verwijderd"
+        message="Parkour succesvol verwijderd"
+        onClose={() => {
+          setShowDeletedModal(false);
+          navigate(-1);
+        }}
+      />
     </div>
   );
 }

@@ -80,9 +80,23 @@ export default function Profile() {
     return `${min}:${sec.toString().padStart(2, '0')}.${ms}`;
   }
 
-  // Laatste run eerst (hoogste runid)
-  const sortedRuns = [...runs].sort((a, b) => b.runid - a.runid);
-  const latestRun = sortedRuns[0];
+  // Helper: pak laatste log timestamp (ms) voor een run
+  function laatsteTimestamp(logs: any[]) {
+    if (!logs || logs.length === 0) return -Infinity;
+    const last = logs[logs.length - 1].logged_at;
+    const t = new Date(last).getTime();
+    return Number.isNaN(t) ? -Infinity : t;
+  }
+
+  // Sorteer runs op meest recente logtijd, fallback op runid
+  const runsByRecency = [...runs].sort((a, b) => {
+    const tA = laatsteTimestamp(runLogs[a.runid] || []);
+    const tB = laatsteTimestamp(runLogs[b.runid] || []);
+    if (tA === tB) return b.runid - a.runid;
+    return tB - tA;
+  });
+
+  const latestRun = runsByRecency[0];
   const latestRunLogs = latestRun ? runLogs[latestRun.runid] || [] : [];
   const tijdenLaatste = berekenTijden(latestRunLogs);
   const totalTimeLaatste = berekenTotalTime(latestRunLogs);
@@ -96,6 +110,7 @@ export default function Profile() {
       {loading && <div style={{ textAlign: 'center', padding: '2rem' }}>Loading...</div>}
       {error && <div style={{ color: 'red', textAlign: 'center', padding: '2rem' }}>Fout: {error}</div>}
 
+      <h5 className="Mid-Title">Laatste Prestatie</h5>
       {!loading && !error && runs.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '3rem 2rem', color: '#666' }}>
           <p style={{ fontSize: '1.1rem', fontWeight: '500' }}>Nog geen prestaties</p>
@@ -103,12 +118,15 @@ export default function Profile() {
         </div>
       ) : (
         <>
-          <h5 className="Mid-Title">Laatste Prestatie</h5>
-          {latestRun && latestRunLogs.length > 0 && <PersonalCardRun Text={latestRunLogs[0].type_run_name ? `Laatste run - ${latestRunLogs[0].type_run_name}` : `Laatste run - ${latestRunLogs[0].name || latestRun.name}`} TotalTime={totalTimeLaatste} Date={latestRunLogs[0].logged_at ? new Date(latestRunLogs[0].logged_at).toLocaleDateString('nl-BE') : '-'} TimeChechpoint1={tijdenLaatste[0]} TimeChechpoint2={tijdenLaatste[1]} TimeChechpoint3={tijdenLaatste[2]} TimeChechpoint4={tijdenLaatste[3]} TimeChechpoint5={tijdenLaatste[4]} />}
+          {latestRun && latestRunLogs.length > 0 && (
+            <div>
+              <PersonalCardRun Text={latestRunLogs[0].type_run_name ? `Laatste run - ${latestRunLogs[0].type_run_name}` : `Laatste run - ${latestRunLogs[0].name || latestRun.name}`} TotalTime={totalTimeLaatste} Date={latestRunLogs[0].logged_at ? new Date(latestRunLogs[0].logged_at).toLocaleDateString('nl-BE') : '-'} TimeChechpoint1={tijdenLaatste[0]} TimeChechpoint2={tijdenLaatste[1]} TimeChechpoint3={tijdenLaatste[2]} TimeChechpoint4={tijdenLaatste[3]} TimeChechpoint5={tijdenLaatste[4]} bestClassName={bestRun && bestRun.runid === latestRun.runid ? 'best' : undefined} />
+            </div>
+          )}
 
           <h5 className="Mid-Title">Vorige Prestatie</h5>
-          {sortedRuns.slice(1).length > 0 ? (
-            sortedRuns.slice(1).map((run) => {
+          {runsByRecency.slice(1).length > 0 ? (
+            runsByRecency.slice(1).map((run) => {
               const logs = runLogs[run.runid] || [];
               const tijden = berekenTijden(logs);
               const totalTime = berekenTotalTime(logs);
