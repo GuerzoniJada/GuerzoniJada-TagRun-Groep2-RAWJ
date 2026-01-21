@@ -1,7 +1,7 @@
 import "./rankigcard.css";
 
-const RankingCard = ({ name, time, rank, icon, avatar }: { name: string, time: string, rank: number, icon: React.ReactNode, avatar: React.ReactNode }) => (
-    <div className="ranking-card">
+const RankingCard = ({ name, time, rank, icon, avatar, isCurrent }: { name: string, time: string, rank: number, icon: React.ReactNode, avatar: React.ReactNode, isCurrent?: boolean }) => (
+    <div className={`ranking-card ${isCurrent ? 'current-player' : ''}`}>
         <div className="rank-number">{rank}</div>
         <div className="avatar-circle">{avatar}</div>
         <div className="player-name">{name}</div>

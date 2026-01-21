@@ -293,7 +293,14 @@ export default function Scoreboard() {
     return (
       <div className="top-three-ranks" style={{ animation: animationDirection === 'left' ? 'slideIn 0.4s ease-out' : 'slideInRight 0.4s ease-out' }}>
         {topThree.map((player, index) => (
-          <ScoreboardCard key={`${player.name}-${index}`} name={player.name} time={player.time} rank={index + 1} avatar={<img src={player.avatar} alt={player.name} className="Avatar" />} />
+          <ScoreboardCard
+            key={`${player.name}-${index}`}
+            name={player.name}
+            time={player.time}
+            rank={index + 1}
+            isCurrent={currentUser && player.name && currentUser.name && player.name.toLowerCase() === currentUser.name.toLowerCase()}
+            avatar={<img src={player.avatar} alt={player.name} className="Avatar" />}
+          />
         ))}
       </div>
     );
@@ -319,7 +326,15 @@ export default function Scoreboard() {
         <h4 className="other-ranks-title">Overige ranks</h4>
         <div className="ranking-cards-container">
           {otherRanks.map((player, index) => (
-            <RankingCard key={`${player.name}-${index + 4}`} name={player.name} time={player.time} rank={index + 4} icon={getTrendIcon(player.trend)} avatar={<img src={player.avatar} alt={player.name} className="Avatar" />} />
+            <RankingCard
+              key={`${player.name}-${index + 4}`}
+              name={player.name}
+              time={player.time}
+              rank={index + 4}
+              isCurrent={currentUser && player.name && currentUser.name && player.name.toLowerCase() === currentUser.name.toLowerCase()}
+              icon={getTrendIcon(player.trend)}
+              avatar={<img src={player.avatar} alt={player.name} className="Avatar" />}
+            />
           ))}
         </div>
       </div>
