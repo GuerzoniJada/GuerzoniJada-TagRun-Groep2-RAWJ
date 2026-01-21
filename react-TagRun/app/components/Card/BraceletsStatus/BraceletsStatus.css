@@ -91,7 +91,7 @@
     display: flex;
     align-items: center;
     gap: .5rem;
-    padding-left: 1.8rem;
+    
 }   
 
 @media screen and (min-width: 768px) {
