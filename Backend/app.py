@@ -589,9 +589,23 @@ async def handle_rfid(data: dict):
         case 1:  # Team Vs Team
             pass
         case 2:  # Reverse Run
-            pass
+            global current_checkpoint_index, checkpoint_sequence
+            if checkpoint_sequence and checkpoint_id["checkpointid"] == checkpoint_sequence[current_checkpoint_index]:
+                current_checkpoint_index += 1
+                if current_checkpoint_index < len(checkpoint_sequence):
+                    await activate_checkpoint(checkpoint_sequence[current_checkpoint_index])
+                else:
+                    DataRepository.add_stoptime_run(seconds_to_time(time.time()))
+                    print("Reverse voltooid!")
         case 3:  # Randomizer
-            pass
+            global current_checkpoint_index, checkpoint_sequence
+            if checkpoint_sequence and checkpoint_id["checkpointid"] == checkpoint_sequence[current_checkpoint_index]:
+                current_checkpoint_index += 1
+                if current_checkpoint_index < len(checkpoint_sequence):
+                    await activate_checkpoint(checkpoint_sequence[current_checkpoint_index])
+                else:
+                    DataRepository.add_stoptime_run(seconds_to_time(time.time()))
+                    print("Randomizer voltooid!")
         case 4:  # Checkpoint Hunt
             scanned_checkpoints_per_run.append(checkpoint_id["checkpointid"])
             print("Scanned checkpoints: ", scanned_checkpoints_per_run)
@@ -788,20 +802,39 @@ def handle_team_vs_team(data: dict):
     
     
 
-def handle_reverse_run(data: dict):
+async def handle_reverse_run(data: dict):
     parcour_id = data.get("parcour_id")
     user_id = data.get("user_id")
     DataRepository.add_run(
         starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=2
     )
+
+    parcour = DataRepository.get_parcour_by_id(parcour_id)
+    global checkpoint_sequence, current_checkpoint_index
+    checkpoint_sequence = parcour.get("checkpoint_order", [])
+    checkpoint_sequence = json.loads(checkpoint_sequence)
+    checkpoint_sequence.reverse()
+    print(checkpoint_sequence," ",type(checkpoint_sequence))
+    current_checkpoint_index = 0
+    if checkpoint_sequence:
+        await activate_checkpoint(checkpoint_sequence[0])
     
 
-def handle_randomizer(data: dict):
+async def handle_randomizer(data: dict):
     parcour_id = data.get("parcour_id")
     user_id = data.get("user_id")
     DataRepository.add_run(
         starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=3
     )
+
+    global checkpoint_sequence, current_checkpoint_index
+    checkpoints = [1,2,3,4,5]  
+    import random 
+    checkpoint_sequence = random.shuffle(checkpoints)
+    current_checkpoint_index = 0
+    if checkpoint_sequence:
+        await activate_checkpoint(checkpoint_sequence[0])
+
     
 async def checkpoint_hunt(data: dict):
     user_id = data.get("user_id")
