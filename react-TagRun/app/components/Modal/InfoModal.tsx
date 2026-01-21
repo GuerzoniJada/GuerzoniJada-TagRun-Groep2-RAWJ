@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Info } from 'lucide-react';
 
 type Props = {
   open: boolean;
@@ -22,7 +23,9 @@ export default function InfoModal({ open, onClose }: Props) {
         <div className="modal-scroll">
           <div className="modal-header">
             <div className="modal-icon-outer">
-              <div className="modal-icon-inner" aria-hidden="true">i</div>
+              <div className="modal-icon-inner" aria-hidden="true">
+                <Info size={18} />
+              </div>
             </div>
             <h3>Probleemoplossing</h3>
             <p className="modal-status">NIET VERBONDEN</p>

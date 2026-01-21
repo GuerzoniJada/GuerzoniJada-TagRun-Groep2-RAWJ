@@ -49,7 +49,13 @@
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  
+  font-size: 0; /* ensure SVG icons are not affected by font baseline */
+}
+
+.modal-icon-inner svg{
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 .modal-status{
   color: var(--error-color);
@@ -180,7 +186,7 @@
 .info-btn{
   background: transparent;
   border: none;
-  padding: 0;
+  padding-right: 1.0rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
