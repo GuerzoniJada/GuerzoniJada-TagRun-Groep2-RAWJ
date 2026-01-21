@@ -574,15 +574,17 @@ def seconds_to_time(seconds: int) -> str:
 async def handle_rfid(data: dict):
     rfid_tag = data.get("uid")
     checkpoint_name = data.get("device")
+    run_id = data.get("run_id")
     logger.info(f"Handling RFID tag: {rfid_tag}")
     checkpoint_id = DataRepository.get_checkpoint_by_name(checkpoint_name)
     DataRepository.add_log(
-        runid=2, checkpointid=checkpoint_id["checkpointid"], bracelet_id=rfid_tag
+        runid=run_id, checkpointid=checkpoint_id["checkpointid"], bracelet_id=rfid_tag
     )
 
     if run_id not in scanned_checkpoints_per_run:
         scanned_checkpoints_per_run[run_id] = set()
     scanned_checkpoints_per_run[run_id].add(checkpoint_id)
+    print(scanned_checkpoints_per_run)
 
 
 async def handle_confirm(data: dict):
