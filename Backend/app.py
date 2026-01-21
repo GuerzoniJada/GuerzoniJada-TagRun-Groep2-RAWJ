@@ -528,13 +528,13 @@ async def receive_game(data:dict):
     current_game = type_id
     match type_id:
         case 1: # Team Vs Team
-            handle_team_vs_team(data)
+            await handle_team_vs_team(data)
             pass
         case 2: # Reverse Run
-            handle_reverse_run(data)
+            await handle_reverse_run(data)
             pass
         case 3: # Randomizer
-            handle_randomizer(data)
+            await handle_randomizer(data)
             pass
         case 4: # Checkpoint Hunt
             await checkpoint_hunt(data)
@@ -583,19 +583,44 @@ async def handle_rfid(data: dict):
     DataRepository.add_log(
         runid=run_id, checkpointid=checkpoint_id["checkpointid"], bracelet_id=rfid_tag
     )
+    global current_checkpoint_index, checkpoint_sequence
 
     match current_game:
         case 1:  # Team Vs Team
             pass
         case 2:  # Reverse Run
-            pass
+            current_checkpoint_index, checkpoint_sequence
+            if checkpoint_sequence and checkpoint_id["checkpointid"] == checkpoint_sequence[current_checkpoint_index]:
+                current_checkpoint_index += 1
+                if current_checkpoint_index < len(checkpoint_sequence):
+                    await activate_checkpoint(checkpoint_sequence[current_checkpoint_index])
+                else:
+                    DataRepository.add_stoptime_run(seconds_to_time(time.time()))
+                    print("Reverse voltooid!")
         case 3:  # Randomizer
-            pass
+            current_checkpoint_index, checkpoint_sequence
+            if checkpoint_sequence and checkpoint_id["checkpointid"] == checkpoint_sequence[current_checkpoint_index]:
+                current_checkpoint_index += 1
+                if current_checkpoint_index < len(checkpoint_sequence):
+                    await activate_checkpoint(checkpoint_sequence[current_checkpoint_index])
+                else:
+                    DataRepository.add_stoptime_run(seconds_to_time(time.time()))
+                    print("Randomizer voltooid!")
         case 4:  # Checkpoint Hunt
             scanned_checkpoints_per_run.append(checkpoint_id["checkpointid"])
             print("Scanned checkpoints: ", scanned_checkpoints_per_run)
             if len(scanned_checkpoints_per_run) == 5:
                 DataRepository.add_stoptime_run(seconds_to_time(time.time()))
+        case 5:  # Time Trial
+            current_checkpoint_index, checkpoint_sequence
+            if checkpoint_sequence and checkpoint_id["checkpointid"] == checkpoint_sequence[current_checkpoint_index]:
+                current_checkpoint_index += 1
+                if current_checkpoint_index < len(checkpoint_sequence):
+                    await activate_checkpoint(checkpoint_sequence[current_checkpoint_index])
+                else:
+                    DataRepository.add_stoptime_run(seconds_to_time(time.time()))
+                    print("Time Trial voltooid!")
+                
 
 
 async def handle_confirm(data: dict):
@@ -786,12 +811,22 @@ def handle_reverse_run(data: dict):
     )
     
 
-def handle_randomizer(data: dict):
-    parcour_id = data.get("parcour_id")
+async def handle_randomizer(data: dict):
     user_id = data.get("user_id")
     DataRepository.add_run(
-        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=3
+        starttime=None, stoptime=None, userid=user_id, parcourid=0, type_run_id=3
     )
+
+    global checkpoint_sequence, current_checkpoint_index
+    
+    checkpoints = [1,2,3,4,5]  
+    import random 
+    checkpoint_sequence = random.sample(checkpoints, len(checkpoints))
+    print(checkpoint_sequence)
+    current_checkpoint_index = 0
+    if checkpoint_sequence:
+        await activate_checkpoint(checkpoint_sequence[0])
+
     
 async def checkpoint_hunt(data: dict):
     user_id = data.get("user_id")
