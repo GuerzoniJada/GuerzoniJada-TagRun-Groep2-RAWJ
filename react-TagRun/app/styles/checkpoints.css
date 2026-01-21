@@ -180,7 +180,7 @@
 .info-btn{
   background: transparent;
   border: none;
-  padding: 0;
+  padding-right: 1.0rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
