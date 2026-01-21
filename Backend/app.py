@@ -696,7 +696,7 @@ async def get_formatted_scoreboard_data():
                 "name": live_data["name"],
                 "avatar": live_data["avatar_path"],
                 "ch_done": live_data["checkpoints_gehaald"],
-                "ch_total": live_data["checkpoint_totaal"]
+                "ch_total": live_data["checkpoints_totaal"]
             }
 
         return {
@@ -742,11 +742,11 @@ async def request_scoreboard_data(sid):
 
     # logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
 
-@sio.on("message")
-async def handle_message(data):
-    if not socket_enabled:
-        return
-    print("Ontvangen:", data)
+# @sio.on("message")
+# async def handle_message(data):
+#     if not socket_enabled:
+#         return
+#     print("Ontvangen:", data)
 
 # Helper functie: Broadcast scoreboard updates naar alle clients
 async def broadcast_scoreboard_update():
@@ -762,9 +762,7 @@ async def broadcast_scoreboard_update():
     await sio.emit("sessie_ranking_update", {"rankings": data["sessie"]})
     await sio.emit("allertijden_ranking_update", {"rankings": data["allertijden"]})
     await sio.emit("teams_ranking_update", {"rankings": data["teams"]})
-    await sio.emit(
-        "live_runner_update", {"runner": data["live_runner"], "isLive": data["is_live"]}
-    )
+    await sio.emit("live_runner_update", {"runner": data["live_runner"], "isLive": data["is_live"]})
 
     # logger.info("[Socket.IO] Scoreboard update succesvol gebroadcast!")
 
@@ -818,7 +816,7 @@ def handle_time_trial(data: dict):
         starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=5
     )
 
-socket_enabled = False
+# socket_enabled = False
 
 # Run the app
 if __name__ == "__main__":
