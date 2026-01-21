@@ -679,6 +679,12 @@ def format_timedelta_mmss(td):
     minutes, seconds = divmod(total_seconds, 60)
     return f"{int(minutes):02}:{seconds:06.3f}"
 
+def format_timedelta_hhmmss(td):
+    total_seconds = int(td.total_seconds())
+    hours, remainder = divmod(total_seconds, 3600)
+    minutes, seconds = divmod(remainder, 60)
+    return f"{int(hours):02}:{int(minutes):02}:{seconds:06.3f}"
+
 # Helper functie: Haal scoreboard data op en format het
 async def get_formatted_scoreboard_data():
     try:
@@ -768,7 +774,8 @@ async def request_scoreboard_data(sid):
 @sio.event
 async def request_live_game(sid):
     data = DataRepository.get_current_game()
-    await sio.emit("live_game",{"game": data["game"],})
+    data["starttime"] = format_timedelta_hhmmss(data["starttime"])
+    await sio.emit("live_game",{"game": data},to=sid)
 
     # logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
 
