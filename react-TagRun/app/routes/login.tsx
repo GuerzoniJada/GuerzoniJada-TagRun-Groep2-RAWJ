@@ -1,6 +1,6 @@
 import type { Route } from './+types/login';
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import '../styles/login.css';
 import InputField from '../components/Fields/InputFields/InputField';
 import BasicButton from '../components/Buttons/BasicButton/BasicButton';
@@ -12,11 +12,22 @@ export function meta({}: Route.MetaArgs) {
 
 export default function Home() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [naam, setNaam] = useState('');
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [braceletId, setBraceletId] = useState<string | null>(null);
+
+  // Extract bracelet ID from URL on mount
+  useEffect(() => {
+    const id = searchParams.get('bracelet_id');
+    if (id) {
+      setBraceletId(id);
+      console.log('[Login] Bandje ID uit URL:', id);
+    }
+  }, [searchParams]);
 
   const isEmailValid = email.includes('@') && email.includes('.');
   const isFormValid = naam.trim() !== '' && email.trim() !== '' && isEmailValid;
@@ -49,7 +60,7 @@ export default function Home() {
         // Nieuwe user
         console.log('[Login] Nieuwe user aanmaken');
         const avatarPath = pickRandomAvatarPath();
-        userId = await createUser(naam, email, avatarPath);
+        userId = await createUser(naam, email, avatarPath, braceletId || undefined);
         userName = naam;
         userAvatar = avatarPath;
         console.log('[Login] User succesvol aangemaakt met ID:', userId);
