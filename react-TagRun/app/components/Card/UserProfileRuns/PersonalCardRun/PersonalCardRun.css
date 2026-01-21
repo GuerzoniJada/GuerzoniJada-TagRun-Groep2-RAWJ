@@ -16,16 +16,16 @@
 }
 
 .card-header {
-    padding-top: 5rem;
-    padding-left: 1rem;
-    height: 100%;
-    width: 100%;
-    background-image: url(../../../images/Background-pictures/Running-person.jpg);
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
     position: relative;
     overflow: hidden;
+  padding-top: 7rem;
+  padding-left: 1rem;
+  height: 100%;
+  width: 100%;
+  background-image: url(../../../images/Background-pictures/Running-person.jpg);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .card-header::after{
