@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { Check } from 'lucide-react';
 
 type Props = {
   open: boolean;
@@ -21,7 +22,12 @@ export default function SuccessModal({ open, title = 'Succes', message = '', onC
   return (
     <div className="save-modal" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="save-modal-icon">✓</div>
+        <div
+          className="save-modal-icon"
+          style={{ background: '#e6fbef', border: '2px solid #cdeed8', color: '#1e7a3a' }}
+        >
+          <Check size={28} />
+        </div>
         <h4>{title}</h4>
         <p>{message}</p>
         <button

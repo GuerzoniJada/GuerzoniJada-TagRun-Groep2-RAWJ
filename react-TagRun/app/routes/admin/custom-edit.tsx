@@ -1,6 +1,7 @@
 import type { Route } from './+types/custom-edit';
 import '../../styles/custom-edit.css';
 import { ChevronLeft, Trash2, Plus, Minus, List } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import BasicButton from '~/components/Buttons/BasicButton/BasicButton';
 import { useState, useRef, useEffect } from 'react';
@@ -179,7 +180,7 @@ export default function CustomEdit() {
         setShowSavedModal(true);
         setTimeout(() => {
           setShowSavedModal(false);
-          navigate(-1);
+          navigate('/custom');
         }, 1200);
       } catch (error) {
         console.error('Error creating parcour:', error);
@@ -225,7 +226,7 @@ export default function CustomEdit() {
         setShowSavedModal(true);
         setTimeout(() => {
           setShowSavedModal(false);
-          navigate(-1);
+          navigate('/custom');
         }, 1200);
       } catch (error) {
         console.error('Error updating parcour:', error);
@@ -469,19 +470,24 @@ export default function CustomEdit() {
           role="dialog"
           aria-modal="true"
           onClick={() => {
-            setShowSavedModal(false);
-            navigate(-1);
-          }}
+              setShowSavedModal(false);
+              navigate('/custom');
+            }}
         >
           <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="save-modal-icon">✓</div>
+            <div
+              className="save-modal-icon"
+              style={{ background: '#e6fbef', border: '2px solid #cdeed8', color: '#1e7a3a' }}
+            >
+              <Check size={28} />
+            </div>
             <h4>Opgeslagen</h4>
             <p>Custom playcard opgeslagen</p>
             <button
               className="save-modal-close"
               onClick={() => {
                 setShowSavedModal(false);
-                navigate(-1);
+                navigate('/custom');
               }}
             >
               Sluiten
@@ -498,7 +504,7 @@ export default function CustomEdit() {
         message="Parkour succesvol verwijderd"
         onClose={() => {
           setShowDeletedModal(false);
-          navigate(-1);
+          navigate('/custom');
         }}
       />
     </div>

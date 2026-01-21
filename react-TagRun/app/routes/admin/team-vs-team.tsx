@@ -1,6 +1,6 @@
 import type { Route } from "./+types/team-vs-team";
 import "../../styles/team-vs-team.css";
-import { ChevronLeft , Shuffle, Plus, Users, Minus } from "lucide-react";
+import { ChevronLeft , Shuffle, Plus, Users, Minus, Check } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useState, useEffect } from "react";
 
@@ -298,7 +298,12 @@ export default function TeamVsTeam() {
         {showSavedModal && (
           <div className="save-modal" role="dialog" aria-modal="true" onClick={() => { setShowSavedModal(false); navigate(-1); }}>
             <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
-              <div className="save-modal-icon">✓</div>
+              <div
+                className="save-modal-icon"
+                style={{ background: '#e6fbef', border: '2px solid #cdeed8', color: '#1e7a3a' }}
+              >
+                <Check size={28} />
+              </div>
               <h4>Opgeslagen</h4>
               <p>Teams succesvol opgeslagen</p>
               <button className="save-modal-close" onClick={() => { setShowSavedModal(false); navigate(-1); }}>Sluiten</button>
