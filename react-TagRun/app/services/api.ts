@@ -200,3 +200,59 @@ export async function findUserByEmail(email: string): Promise<any | null> {
     return null;
   }
 }
+
+// Haal alle bracelets op
+export async function getAllBracelets(): Promise<any[]> {
+  let lastError: Error | null = null;
+  for (const baseUrl of API_URLS) {
+    try {
+      const response = await fetch(`${baseUrl}/bracelets`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      return data.bracelets || [];
+    } catch (error) {
+      lastError = error as Error;
+    }
+  }
+  throw new Error(`Kon bracelets niet ophalen. Laatste fout: ${lastError?.message}`);
+}
+
+// Verwijder een bracelet (koppel los van gebruiker)
+export async function deleteBracelet(braceletId: string): Promise<void> {
+  let lastError: Error | null = null;
+  for (const baseUrl of API_URLS) {
+    try {
+      const response = await fetch(`${baseUrl}/bracelets/${braceletId}`, {
+        method: 'PUT',
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return;
+    } catch (error) {
+      lastError = error as Error;
+    }
+  }
+  throw new Error(`Kon bracelet niet verwijderen. Laatste fout: ${lastError?.message}`);
+}
+
+// Reset alle bracelets
+export async function resetAllBracelets(): Promise<void> {
+  let lastError: Error | null = null;
+  for (const baseUrl of API_URLS) {
+    try {
+      const response = await fetch(`${baseUrl}/bracelets_reset`, {
+        method: 'PUT',
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return;
+    } catch (error) {
+      lastError = error as Error;
+    }
+  }
+  throw new Error(`Kon bracelets niet resetten. Laatste fout: ${lastError?.message}`);
+}
