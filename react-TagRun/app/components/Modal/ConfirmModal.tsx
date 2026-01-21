@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { AlertTriangle } from 'lucide-react';
 
 type Props = {
   open: boolean;
@@ -24,21 +25,23 @@ export default function ConfirmModal({ open, title = 'Bevestigen', message = '',
   return (
     <div className="save-modal" role="dialog" aria-modal="true" onClick={onCancel}>
       <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="save-modal-icon">⚠</div>
+        <div className="save-modal-icon">
+          <AlertTriangle size={28} />
+        </div>
         <h4>{title}</h4>
         <p>{message}</p>
         <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '20px' }}>
           <button
             className="save-modal-close"
             onClick={onCancel}
-            style={{ backgroundColor: '#ccc', border: 'none' }}
+            style={{ backgroundColor: '#ccc', border: 'none', color: '#333', padding: '0.5rem 1rem', borderRadius: 8, outline: 'none' }}
           >
             {cancelText}
           </button>
           <button
             className="save-modal-close"
             onClick={onConfirm}
-            style={{ backgroundColor: 'var(--error-color)', border: 'none' }}
+            style={{ backgroundColor: 'var(--error-color)', border: 'none', color: '#fff', padding: '0.5rem 1rem', borderRadius: 8, outline: 'none' }}
           >
             {confirmText}
           </button>

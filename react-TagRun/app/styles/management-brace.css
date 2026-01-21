@@ -112,9 +112,15 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 34px;
+    font-size: 0; /* ensure SVG sizing, remove text baseline */
     margin-bottom: 0.5rem;
     border: 2px solid #ffcccc;
+}
+
+.save-modal-icon svg {
+    width: 28px;
+    height: 28px;
+    display: block;
 }
 
 .save-modal-content h4 {
