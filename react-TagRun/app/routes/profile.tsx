@@ -80,9 +80,23 @@ export default function Profile() {
     return `${min}:${sec.toString().padStart(2, '0')}.${ms}`;
   }
 
-  // Laatste run eerst (hoogste runid)
-  const sortedRuns = [...runs].sort((a, b) => b.runid - a.runid);
-  const latestRun = sortedRuns[0];
+  // Helper: pak laatste log timestamp (ms) voor een run
+  function laatsteTimestamp(logs: any[]) {
+    if (!logs || logs.length === 0) return -Infinity;
+    const last = logs[logs.length - 1].logged_at;
+    const t = new Date(last).getTime();
+    return Number.isNaN(t) ? -Infinity : t;
+  }
+
+  // Sorteer runs op meest recente logtijd, fallback op runid
+  const runsByRecency = [...runs].sort((a, b) => {
+    const tA = laatsteTimestamp(runLogs[a.runid] || []);
+    const tB = laatsteTimestamp(runLogs[b.runid] || []);
+    if (tA === tB) return b.runid - a.runid;
+    return tB - tA;
+  });
+
+  const latestRun = runsByRecency[0];
   const latestRunLogs = latestRun ? runLogs[latestRun.runid] || [] : [];
   const tijdenLaatste = berekenTijden(latestRunLogs);
   const totalTimeLaatste = berekenTotalTime(latestRunLogs);
@@ -111,8 +125,8 @@ export default function Profile() {
           )}
 
           <h5 className="Mid-Title">Vorige Prestatie</h5>
-          {sortedRuns.slice(1).length > 0 ? (
-            sortedRuns.slice(1).map((run) => {
+          {runsByRecency.slice(1).length > 0 ? (
+            runsByRecency.slice(1).map((run) => {
               const logs = runLogs[run.runid] || [];
               const tijden = berekenTijden(logs);
               const totalTime = berekenTotalTime(logs);

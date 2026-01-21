@@ -16,7 +16,7 @@ const LiverunCard = ({ name, time, checkpoints, avatar }: { name: String; time: 
               <h5>{name}</h5>
             </div>
             <div className="checkpoints">
-              <p>{checkpoints}</p>
+              <p>{checkpoints} Checkpoints</p>
             </div>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import type { Route } from './+types/scoreboard';
 import { Link, useNavigate } from 'react-router';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import '../styles/scoreboard.css';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
@@ -45,6 +45,7 @@ export default function Scoreboard() {
   const [liveRunner, setLiveRunner] = useState<LiveRunner | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ id: number; name: string; avatar?: string } | null>(null);
+  const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
 
   // Socket.IO connectie - alleen 1 keer aanroepen!
   const { isConnected, emit, socket } = useSocket();
@@ -57,11 +58,41 @@ export default function Scoreboard() {
       if (!raw) return null;
       const name = raw.name || raw.username || 'Onbekend';
 
-      // Bereken tijd vanaf starttime tot nu
+      // Bereken tijd vanaf starttime tot nu (gebruik cachedstarttime voor vloeiende timer)
       let time = '-';
       if (raw.starttime !== undefined && raw.starttime !== null) {
-        // Als starttime een getal is, is het een Unix timestamp in milliseconds
-        if (typeof raw.starttime === 'number') {
+        // Sla starttime op ALLEEN als het nog niet ingesteld is (eerste keer)
+        if (!startTimeRef.current && typeof raw.starttime === 'string') {
+          // Parse "MM:SS.mmm" formaat en sla op - maar ALLEEN de eerste keer
+          const timeStr = raw.starttime.toString();
+          const parts = timeStr.split(':');
+          if (parts.length >= 2) {
+            const startMinutes = parseInt(parts[0], 10) || 0;
+            const secParts = parts[1].split('.');
+            const startSeconds = parseInt(secParts[0], 10) || 0;
+            const startMs = parseInt(secParts[1], 10) || 0;
+            const startTimeMs = startMinutes * 60000 + startSeconds * 1000 + startMs;
+            startTimeRef.current = { raw: timeStr, parsed: startTimeMs };
+          }
+        }
+
+        // Gebruik cached starttime voor berekening (laat socket starttime niet meer overwrite)
+        if (startTimeRef.current) {
+          const now = new Date();
+          const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
+          let elapsed = currentTimeMs - startTimeRef.current.parsed;
+
+          if (elapsed < 0) {
+            elapsed += 24 * 3600000;
+          }
+
+          const totalSeconds = Math.floor(elapsed / 1000);
+          const minutes = Math.floor(totalSeconds / 60);
+          const seconds = totalSeconds % 60;
+          const ms = elapsed % 1000;
+          time = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+        } else if (typeof raw.starttime === 'number') {
+          // Fallback voor Unix timestamp
           const elapsed = Date.now() - raw.starttime;
           const totalSeconds = Math.floor(elapsed / 1000);
           const minutes = Math.floor(totalSeconds / 60);
@@ -69,11 +100,12 @@ export default function Scoreboard() {
           const ms = elapsed % 1000;
           time = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
         } else {
-          // Als het een string is, gewoon tonen
           time = raw.starttime.toString();
         }
       } else {
         time = raw.time || raw.totalTime || raw.duration || '-';
+        // Reset startTimeRef als de run stopt
+        if (!raw.starttime) startTimeRef.current = null;
       }
 
       const done = raw.ch_done ?? raw.checkpoints_done ?? raw.completed ?? raw.checkpoints ?? 0;
@@ -177,15 +209,44 @@ export default function Scoreboard() {
       console.log('Socket verbonden, requesting initial data...');
       socket.emit('request_scoreboard_data');
 
-      // Zet interval om elke 1 seconde data op te vragen
+      // Zet interval om elke 2 seconde data op te vragen (niet elke seconde)
       const interval = setInterval(() => {
         console.log('Polling scoreboard data...');
         socket.emit('request_scoreboard_data');
-      }, 1000);
+      }, 2000);
 
       return () => clearInterval(interval);
     }
   }, [isConnected, socket]);
+
+  // Timer effect: update live runner tijd elke 100ms voor vloeiende animatie
+  useEffect(() => {
+    if (!isLive || !liveRunner || !startTimeRef.current) return;
+
+    const timer = setInterval(() => {
+      setLiveRunner((prev) => {
+        if (!prev || !startTimeRef.current) return prev;
+
+        const now = new Date();
+        const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
+        let elapsed = currentTimeMs - startTimeRef.current!.parsed;
+
+        if (elapsed < 0) {
+          elapsed += 24 * 3600000;
+        }
+
+        const totalSeconds = Math.floor(elapsed / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        const ms = elapsed % 1000;
+        const newTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+
+        return { ...prev, time: newTime };
+      });
+    }, 100);
+
+    return () => clearInterval(timer);
+  }, [isLive, startTimeRef]);
 
   useEffect(() => {
     const currentIndex = tabOrder.indexOf(activeTab);
@@ -201,8 +262,8 @@ export default function Scoreboard() {
     };
   }, [activeTab]);
 
-  console.log('Current activeTab:', activeTab);
-  console.log('Socket connected:', isConnected);
+  // console.log('Current activeTab:', activeTab);
+  // console.log('Socket connected:', isConnected);
 
   const handleTabClick = (tab: string) => {
     const currentIndex = tabOrder.indexOf(activeTab);
