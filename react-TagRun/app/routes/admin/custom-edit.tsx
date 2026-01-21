@@ -1,14 +1,11 @@
 import type { Route } from './+types/custom-edit';
 import '../../styles/custom-edit.css';
 import { ChevronLeft, Trash2, Plus, Minus, List } from 'lucide-react';
-import { Check } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import BasicButton from '~/components/Buttons/BasicButton/BasicButton';
 import { useState, useRef, useEffect } from 'react';
 import { useCallback } from 'react';
 import { useSocket } from '~/hooks/useSocket';
-import ConfirmModal from '~/components/Modal/ConfirmModal';
-import SuccessModal from '~/components/Modal/SuccessModal';
 
 type ParcourOption = { parcourid: number; name: string };
 
@@ -283,7 +280,7 @@ export default function CustomEdit() {
     } catch (error) {
       console.error('Error deleting parcour:', error);
       setShowDeleteModal(false);
-      alert('Er is een fout opgetreden bij het verwijderen van de parkour');
+      // Could add error modal here if needed
     }
   }, [selectedParcourId, navigate]);
 
@@ -442,10 +439,10 @@ export default function CustomEdit() {
                 if (v === '+ Nieuwe parkour maken') {
                   setIsNewParkour(true);
                   setSelectedParcourId(null);
-                  setName('');
                   setCheckpoints([]);
                   setMaxPlayers(0);
                   setTimeLimit(0);
+                  setName('');
                 } else {
                   setIsNewParkour(false);
                   setParkourType(v);
@@ -566,12 +563,7 @@ export default function CustomEdit() {
             }}
         >
           <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div
-              className="save-modal-icon"
-              style={{ background: '#e6fbef', border: '2px solid #cdeed8', color: '#1e7a3a' }}
-            >
-              <Check size={28} />
-            </div>
+            <div className="save-modal-icon">✓</div>
             <h4>Opgeslagen</h4>
             <p>Custom playcard opgeslagen</p>
             <button
@@ -587,7 +579,40 @@ export default function CustomEdit() {
         </div>
       )}
 
-      <ConfirmModal open={showDeleteModal} title="Parkour verwijderen?" message={`Weet je zeker dat je "${name}" wilt verwijderen?`} confirmText="Verwijderen" cancelText="Annuleren" onCancel={() => setShowDeleteModal(false)} onConfirm={confirmDelete} />
+      {/* Delete confirmation modal */}
+      {showDeleteModal && (
+        <div className="save-modal" role="dialog" aria-modal="true" onClick={() => setShowDeleteModal(false)}>
+          <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="save-modal-icon" style={{ backgroundColor: 'var(--error-color)' }}>
+              ⚠
+            </div>
+            <h4>Parkour verwijderen?</h4>
+            <p>Weet je zeker dat je "{name}" wilt verwijderen?</p>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '20px' }}>
+              <button
+                className="save-modal-close"
+                onClick={() => setShowDeleteModal(false)}
+                style={{
+                  backgroundColor: '#ccc',
+                  border: 'none',
+                }}
+              >
+                Annuleren
+              </button>
+              <button
+                className="save-modal-close"
+                onClick={confirmDelete}
+                style={{
+                  backgroundColor: 'var(--error-color)',
+                  border: 'none',
+                }}
+              >
+                Verwijderen
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <SuccessModal
         open={showDeletedModal}

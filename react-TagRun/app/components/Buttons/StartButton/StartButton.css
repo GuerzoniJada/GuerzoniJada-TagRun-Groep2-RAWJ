@@ -10,17 +10,10 @@
     border-radius: 1rem;
         margin-left: 0;
         margin-right: 0;
-    cursor: pointer;
 }
 
 .start-button-container.active{
     background-color: var(--error-color);
-}
-
-.start-button-container.disabled{
-    background-color: var(--blue-grey-stroke-color);
-    cursor: not-allowed;
-    
 }
 
 .icon-button{
@@ -42,11 +35,6 @@
 .text-button{
     color: var(--white-layer2);
 
-}
-
-.start-button-container.disabled .icon-button,
-.start-button-container.disabled .text-button{
-    color: var(--secondary-color);
 }
 
 .text-button.Stop.hidden{

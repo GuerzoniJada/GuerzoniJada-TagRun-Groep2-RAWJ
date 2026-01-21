@@ -4,9 +4,6 @@ import BasicNav from '../components/navbars/navbar/BasicNav';
 import NavLine from '~/components/navbars/navLine/navLine';
 import BandCard from '~/components/Card/BandCard/BandCard';
 import { useEffect, useState } from 'react';
-import ConfirmModal from '~/components/Modal/ConfirmModal';
-import SuccessModal from '~/components/Modal/SuccessModal';
-import { getAllBracelets, deleteBracelet, resetAllBracelets as resetAllBraceletsAPI } from '~/services/api';
 
 type Bracelet = { bracelet_id: string; name: string };
 
@@ -17,57 +14,63 @@ export function meta({}: Route.MetaArgs) {
 export default function ManagementBrace() {
   const [bracelets, setBracelets] = useState<Bracelet[]>([]);
   const [notification, setNotification] = useState<{ id: string; name: string } | null>(null);
-  const [confirmTarget, setConfirmTarget] = useState<{ id: string; name: string } | null>(null);
-  const [showSuccess, setShowSuccess] = useState<{ title?: string; message?: string } | null>(null);
 
-  // Haal alle bracelets op bij het laden van de pagina
   useEffect(() => {
-    loadBracelets();
+    const fetchBracelets = async () => {
+      try {
+        const response = await fetch('http://172.30.248.104:8000/bracelets');
+        const data = await response.json();
+        setBracelets(data.bracelets);
+      } catch (error) {
+        console.error('Error fetching bracelets:', error);
+      }
+    };
+
+    fetchBracelets();
   }, []);
 
-  const loadBracelets = async () => {
-    try {
-      const data = await getAllBracelets();
-      setBracelets(data);
-    } catch (error) {
-      console.error('Fout bij ophalen bracelets:', error);
+  useEffect(() => {
+    if (notification) {
+      const timer = setTimeout(() => {
+        setNotification(null);
+      }, 3000);
+      return () => clearTimeout(timer);
     }
-  };
+  }, [notification]);
 
   const removeBracelet = async (id: string, name: string) => {
     try {
-      await deleteBracelet(id);
-      setNotification({ id, name });
-      // Verwijder de bracelet uit de lijst
-      setBracelets(bracelets.filter((b) => b.bracelet_id !== id));
-      
-      // Verberg notificatie na 3 seconden
-      setTimeout(() => {
-        setNotification(null);
-      }, 3000);
+      const response = await fetch(`http://172.30.248.104:8000/bracelets/${id}`, {
+        method: 'PUT',
+      });
+
+      if (response.ok) {
+        setBracelets((prev) => prev.filter((bracelet) => bracelet.bracelet_id !== id));
+        setNotification({ id, name });
+      } else {
+        console.error('Failed to remove bracelet from database');
+      }
     } catch (error) {
-      console.error('Fout bij verwijderen bracelet:', error);
-      alert('Er is een fout opgetreden bij het verwijderen van het bandje.');
+      console.error('Error removing bracelet:', error);
     }
   };
 
   const resetAllBracelets = async () => {
     try {
-      await resetAllBraceletsAPI();
-      setShowSuccess({
-        title: 'Alle bandjes gereset',
-        message: 'Alle bandjes zijn succesvol losgekoppeld van gebruikers.',
+      const response = await fetch('http://172.30.248.104:8000/bracelets_reset', {
+        method: 'PUT',
       });
-      // Herlaad de bracelets
-      await loadBracelets();
+
+      if (response.ok) {
+        setBracelets([]);
+        setNotification({ id: 'Alle', name: 'Alle gebruikers' });
+      } else {
+        console.error('Failed to reset all bracelets');
+      }
     } catch (error) {
-      console.error('Fout bij resetten bracelets:', error);
-      alert('Er is een fout opgetreden bij het resetten van de bandjes.');
+      console.error('Error resetting all bracelets:', error);
     }
   };
-
-
-
 
   return (
     <div>
@@ -82,18 +85,12 @@ export default function ManagementBrace() {
         </div>
         <div className="bands-container">
           {bracelets.map((bracelet) => (
-            <BandCard
-              key={bracelet.bracelet_id}
-              BandjeID={bracelet.bracelet_id}
-              User={bracelet.name}
-              onDelete={() => {
-                setConfirmTarget({ id: bracelet.bracelet_id, name: bracelet.name });
-              }}
-            />
+            <BandCard key={bracelet.bracelet_id} BandjeID={bracelet.bracelet_id} User={bracelet.name} onDelete={() => removeBracelet(bracelet.bracelet_id, bracelet.name)} />
           ))}
         </div>
       </div>
       <BasicNav />
+
       {notification && (
         <div className="notification-banner">
           <strong>Bandje verwijderd</strong>
@@ -102,30 +99,6 @@ export default function ManagementBrace() {
             <div>Gebruiker: {notification.name}</div>
           </div>
         </div>
-      )}
-
-      <ConfirmModal
-        open={!!confirmTarget}
-        title="Bandje verwijderen?"
-        message={confirmTarget ? `Weet je zeker dat je bandje ${confirmTarget.id} wilt verwijderen?` : ''}
-        confirmText="Verwijder"
-        cancelText="Annuleren"
-        onCancel={() => setConfirmTarget(null)}
-        onConfirm={() => {
-          if (!confirmTarget) return;
-          const { id, name } = confirmTarget;
-          setConfirmTarget(null);
-          removeBracelet(id, name);
-        }}
-      />
-
-      {showSuccess && (
-        <SuccessModal
-          open={!!showSuccess}
-          title={showSuccess.title}
-          message={showSuccess.message}
-          onClose={() => setShowSuccess(null)}
-        />
       )}
     </div>
   );

@@ -5,12 +5,6 @@ import { Trash } from 'lucide-react';
 type Props = { BandjeID: string; User: string; onDelete: () => void };
 
 const BandCard = ({ BandjeID, User, onDelete }: Props) => {
-  const handleClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    // invoke delete handler
-    onDelete();
-  };
-
   return (
     <div className="basic-card-container">
       <div className="basic-card-start-container">
@@ -26,7 +20,7 @@ const BandCard = ({ BandjeID, User, onDelete }: Props) => {
           <p className="Band">Verbonden aan: {User}</p>
         </div>
       </div>
-      <button className="action-btn action-icon" type="button" aria-label="Verwijder bandje" onClick={handleClick}>
+      <button className="action-icon" type="button" aria-label="Verwijder bandje" onClick={onDelete}>
         <Trash />
       </button>
     </div>

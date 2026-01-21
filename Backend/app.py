@@ -31,8 +31,6 @@ ENDPOINT = ""
 
 active_connections = []
 pending_confirms = {}
-current_checkpoint_index = 0
-checkpoint_sequence = []
 
 
 # Websocket Config
@@ -524,6 +522,7 @@ async def deactivate_checkpoint(checkpoint_id: int):
 @app.post("/game/setup")
 async def receive_game(data:dict): 
     print("Received game data: ", data)
+    print("game type: ", data.get("run_type"))
     type_id =  data.get("run_type")
     global current_game
     current_game = type_id
@@ -540,7 +539,7 @@ async def receive_game(data:dict):
         case 4: # Checkpoint Hunt
             await checkpoint_hunt(data)
         case 5: # Time Trial
-            await handle_time_trial(data)
+            handle_time_trial(data)
             pass
         case _:
             print("Unknown game type")
@@ -622,6 +621,7 @@ async def handle_rfid(data: dict):
                     DataRepository.add_stoptime_run(seconds_to_time(time.time()))
                     print("Time Trial voltooid!")
                 
+
 
 async def handle_confirm(data: dict):
     ip = data.get("ip")
@@ -785,6 +785,23 @@ async def request_live_game(sid):
 #         return
 #     print("Ontvangen:", data)
 
+# Helper functie: Broadcast scoreboard updates naar alle clients
+async def broadcast_scoreboard_update():
+    """
+    Broadcast een scoreboard update naar ALLE verbonden clients
+    Gebruik dit wanneer er een nieuwe run voltooid is
+    """
+    # logger.info("[Socket.IO] Broadcasting scoreboard update naar alle clients...")
+
+    data = await get_formatted_scoreboard_data()
+
+    # Broadcast naar alle verbonden clients
+    await sio.emit("sessie_ranking_update", {"rankings": data["sessie"]})
+    await sio.emit("allertijden_ranking_update", {"rankings": data["allertijden"]})
+    await sio.emit("teams_ranking_update", {"rankings": data["teams"]})
+    await sio.emit("live_runner_update", {"runner": data["live_runner"], "isLive": data["is_live"]})
+
+    # logger.info("[Socket.IO] Scoreboard update succesvol gebroadcast!")
 
 
 threading.Thread(target=check_checkpoint_status, daemon=True).start()
@@ -798,22 +815,12 @@ def handle_team_vs_team(data: dict):
     
     
 
-async def handle_reverse_run(data: dict):
+def handle_reverse_run(data: dict):
     parcour_id = data.get("parcour_id")
     user_id = data.get("user_id")
     DataRepository.add_run(
         starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=2
     )
-
-    parcour = DataRepository.get_parcour_by_id(parcour_id)
-    global checkpoint_sequence, current_checkpoint_index
-    checkpoint_sequence = parcour.get("checkpoint_order", [])
-    checkpoint_sequence = json.loads(checkpoint_sequence)
-    checkpoint_sequence.reverse()
-    print(checkpoint_sequence," ",type(checkpoint_sequence))
-    current_checkpoint_index = 0
-    if checkpoint_sequence:
-        await activate_checkpoint(checkpoint_sequence[0])
     
 
 async def handle_randomizer(data: dict):
@@ -849,26 +856,12 @@ async def checkpoint_hunt(data: dict):
 
     
         
-async def handle_time_trial(data: dict):
+def handle_time_trial(data: dict):
     parcour_id = data.get("parcour_id")
     user_id = data.get("user_id")
     DataRepository.add_run(
         starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=5
     )
-
-    parcour = DataRepository.get_parcour_by_id(parcour_id)
-    global checkpoint_sequence, current_checkpoint_index
-    checkpoint_sequence = parcour.get("checkpoint_order", [])
-    checkpoint_sequence = json.loads(checkpoint_sequence)
-    print(checkpoint_sequence," ",type(checkpoint_sequence))
-    current_checkpoint_index = 0
-    if checkpoint_sequence:
-        await activate_checkpoint(checkpoint_sequence[0])
-    
-
-
-
-
 
 # socket_enabled = False
 

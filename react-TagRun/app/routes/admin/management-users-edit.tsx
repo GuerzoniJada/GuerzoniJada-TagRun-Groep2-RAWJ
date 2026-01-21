@@ -3,8 +3,6 @@ import "../../styles/management-users-edit.css";
 import { ArrowLeft, Camera } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useState, useEffect } from "react";
-import ConfirmModal from '~/components/Modal/ConfirmModal';
-import SuccessModal from '~/components/Modal/SuccessModal';
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -75,7 +73,6 @@ export default function ManagementUsersEdit() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const handleDelete = () => {
     setShowConfirm(true);
@@ -92,13 +89,10 @@ export default function ManagementUsersEdit() {
       }
 
       // Toon success modal
-      setSuccessMessage('Speler succesvol verwijderd');
       setShowSuccess(true);
-
+      
       // Na 2 seconden navigeren naar gebruikerslijst
       setTimeout(() => {
-        setShowSuccess(false);
-        setSuccessMessage(null);
         navigate("/admin/management-users");
       }, 2000);
       
@@ -245,15 +239,18 @@ export default function ManagementUsersEdit() {
           </button>
         </div>
 
-        <ConfirmModal
-          open={showConfirm}
-          title="Speler verwijderen?"
-          message={'De speler wordt niet verwijderd uit de database, alleen uit de huidige actieve sessie. Weet je het zeker?'}
-          confirmText="Verwijder"
-          cancelText="Annuleren"
-          onCancel={() => setShowConfirm(false)}
-          onConfirm={confirmDelete}
-        />
+        {showConfirm && (
+          <div className="confirm-modal" role="dialog" aria-modal="true">
+            <div className="confirm-card">
+              <h4>Speler uit actieve sessie verwijderen?</h4>
+              <p>De speler wordt niet verwijderd uit de database, alleen uit de huidige actieve sessie. Weet je het zeker?</p>
+              <div className="confirm-actions">
+                <button className="confirm-cancel" onClick={() => setShowConfirm(false)}>Annuleren</button>
+                <button className="confirm-ok" onClick={confirmDelete}>Verwijder</button>
+              </div>
+            </div>
+          </div>
+        )}
         {showAvatarPicker && (
           <div className="avatar-picker-modal" role="dialog" aria-modal="true">
             <div className="avatar-picker-card">
@@ -271,15 +268,19 @@ export default function ManagementUsersEdit() {
             </div>
           </div>
         )}
-        <SuccessModal
-          open={showSuccess}
-          title={showSuccess ? 'Verwijderd' : 'Succes'}
-          message={successMessage || ''}
-          onClose={() => {
-            setShowSuccess(false);
-            setSuccessMessage(null);
-          }}
-        />
+        {showSuccess && (
+          <div className="toast-container" role="status" aria-live="polite">
+            <div className="toast success-toast">
+              <div className="toast-icon">✕</div>
+              <div className="toast-text">
+                <span className="toast-title">Speler verwijderd</span>
+              </div>
+              <button className="toast-close" aria-label="Sluiten" onClick={() => setShowSuccess(false)}>
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
