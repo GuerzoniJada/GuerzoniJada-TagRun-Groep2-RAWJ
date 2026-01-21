@@ -764,6 +764,11 @@ async def request_scoreboard_data(sid):
     await sio.emit("allertijden_ranking_update", {"rankings": data["allertijden"]}, to=sid)
     await sio.emit("teams_ranking_update", {"rankings": data["teams"]}, to=sid)
     await sio.emit("live_runner_update",{"runner": data["live_runner"], "isLive": data["is_live"]},to=sid,)
+    
+@sio.event
+async def request_live_game(sid):
+    data = DataRepository.get_current_game()
+    await sio.emit("live_game",{"game": data["game"],})
 
     # logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
 
@@ -773,23 +778,6 @@ async def request_scoreboard_data(sid):
 #         return
 #     print("Ontvangen:", data)
 
-# Helper functie: Broadcast scoreboard updates naar alle clients
-async def broadcast_scoreboard_update():
-    """
-    Broadcast een scoreboard update naar ALLE verbonden clients
-    Gebruik dit wanneer er een nieuwe run voltooid is
-    """
-    # logger.info("[Socket.IO] Broadcasting scoreboard update naar alle clients...")
-
-    data = await get_formatted_scoreboard_data()
-
-    # Broadcast naar alle verbonden clients
-    await sio.emit("sessie_ranking_update", {"rankings": data["sessie"]})
-    await sio.emit("allertijden_ranking_update", {"rankings": data["allertijden"]})
-    await sio.emit("teams_ranking_update", {"rankings": data["teams"]})
-    await sio.emit("live_runner_update", {"runner": data["live_runner"], "isLive": data["is_live"]})
-
-    # logger.info("[Socket.IO] Scoreboard update succesvol gebroadcast!")
 
 
 threading.Thread(target=check_checkpoint_status, daemon=True).start()
