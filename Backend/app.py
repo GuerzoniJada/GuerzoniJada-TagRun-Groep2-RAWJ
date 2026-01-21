@@ -566,17 +566,18 @@ async def delete_parcour(parcour_id: int):
 
 # Functions
 
-def seconds_to_time(seconds: int) -> str:
-    hours = seconds // 3600
-    minutes = (seconds % 3600) // 60
+def seconds_to_time(seconds: float) -> str:
+    seconds = seconds % 86400
+    hours = int(seconds // 3600)
+    minutes = int((seconds % 3600) // 60)
     secs = seconds % 60
-    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+    return f"{hours:02d}:{minutes:02d}:{secs:06.3f}"
 
 
 async def handle_rfid(data: dict):
     rfid_tag = data.get("uid")
     checkpoint_name = data.get("device")
-    run_id = data.get("run_id")
+    run_id = DataRepository.get_active_run()["runid"]
     logger.info(f"Handling RFID tag: {rfid_tag}")
     checkpoint_id = DataRepository.get_checkpoint_by_name(checkpoint_name)
     DataRepository.add_log(
@@ -593,7 +594,8 @@ async def handle_rfid(data: dict):
         case 4:  # Checkpoint Hunt
             scanned_checkpoints_per_run.append(checkpoint_id["checkpointid"])
             print("Scanned checkpoints: ", scanned_checkpoints_per_run)
-            
+            if len(scanned_checkpoints_per_run) == 5:
+                DataRepository.add_stoptime_run(seconds_to_time(time.time()))
 
 
 async def handle_confirm(data: dict):
@@ -802,15 +804,10 @@ async def checkpoint_hunt(data: dict):
         starttime=None, stoptime=None, userid=user_id, parcourid=0, type_run_id=4
     )
     
-    scanned_checkpoints_per_run[run_id] = set()
-
     checkpoints = DataRepository.get_checkpoints()
     for i in checkpoints:
         print(i["checkpointid"])
         await activate_checkpoint(i["checkpointid"])
-
-    if len(scanned_checkpoints_per_run[run_id]) == 5:
-        DataRepository.add_stoptime_run(run_id, time.time())
 
     
         

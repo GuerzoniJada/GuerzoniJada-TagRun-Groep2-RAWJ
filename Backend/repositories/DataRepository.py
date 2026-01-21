@@ -165,6 +165,11 @@ class DataRepository:
         return Database.execute_sql(Query, params)
 
     @staticmethod
+    def get_active_run():
+        Query = "SELECT * FROM runs WHERE stoptime IS NULL ORDER BY runid DESC LIMIT 1"
+        return Database.get_one_row(Query)
+
+    @staticmethod
     def remove_user(user_id):
         Query = "DELETE FROM users WHERE userid = %s"
         params = [user_id]
