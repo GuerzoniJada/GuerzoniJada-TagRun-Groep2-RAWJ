@@ -31,6 +31,8 @@ ENDPOINT = ""
 
 active_connections = []
 pending_confirms = {}
+current_checkpoint_index = 0
+checkpoint_sequence = []
 
 
 # Websocket Config
@@ -539,7 +541,7 @@ async def receive_game(data:dict):
         case 4: # Checkpoint Hunt
             await checkpoint_hunt(data)
         case 5: # Time Trial
-            handle_time_trial(data)
+            await handle_time_trial(data)
             pass
         case _:
             print("Unknown game type")
@@ -596,7 +598,16 @@ async def handle_rfid(data: dict):
             print("Scanned checkpoints: ", scanned_checkpoints_per_run)
             if len(scanned_checkpoints_per_run) == 5:
                 DataRepository.add_stoptime_run(seconds_to_time(time.time()))
-
+        case 5:  # Time Trial
+            global current_checkpoint_index, checkpoint_sequence
+            if checkpoint_sequence and checkpoint_id["checkpointid"] == checkpoint_sequence[current_checkpoint_index]:
+                current_checkpoint_index += 1
+                if current_checkpoint_index < len(checkpoint_sequence):
+                    await activate_checkpoint(checkpoint_sequence[current_checkpoint_index])
+                else:
+                    DataRepository.add_stoptime_run(seconds_to_time(time.time()))
+                    print("Time Trial voltooid!")
+                
 
 async def handle_confirm(data: dict):
     ip = data.get("ip")
@@ -815,6 +826,19 @@ def handle_time_trial(data: dict):
     DataRepository.add_run(
         starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=5
     )
+
+    parcour = DataRepository.get_parcour_by_id(parcour_id)
+    global checkpoint_sequence, current_checkpoint_index
+    checkpoint_sequence = parcour.get("checkpoint_order", [])
+    current_checkpoint_index = 0
+
+    if checkpoint_sequence:
+        asyncio.run(activate_checkpoint(checkpoint_sequence[0]))
+    
+
+
+
+
 
 # socket_enabled = False
 
