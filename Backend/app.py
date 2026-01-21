@@ -630,6 +630,10 @@ def format_time(seconds):
 
     return f"{minutes:02d}:{whole_seconds:02d}.{milliseconds:03d}"
 
+def format_timedelta_mmss(td):
+    total_seconds = int(td.total_seconds())
+    minutes, seconds = divmod(total_seconds, 60)
+    return f"{int(minutes):02}:{seconds:06.3f}"
 
 # Helper functie: Haal scoreboard data op en format het
 async def get_formatted_scoreboard_data():
@@ -667,8 +671,9 @@ async def get_formatted_scoreboard_data():
 
         if live_data:
             is_live = True
+            
             live_runner = {
-                "starttime": live_data["starttime"],
+                "starttime": format_timedelta_mmss(live_data["starttime"]),
                 "name": live_data["name"],
                 "avatar": live_data["avatar_path"],
                 "ch_done": live_data["checkpoints_gehaald"],
@@ -708,7 +713,7 @@ async def disconnect(sid):
 @sio.event
 async def request_scoreboard_data(sid):
     data = await get_formatted_scoreboard_data()
-    print(data)
+    # print(data)
 
     # Stuur de data terug naar de client die het vroeg
     await sio.emit("sessie_ranking_update", {"rankings": data["sessie"]}, to=sid)
@@ -716,7 +721,7 @@ async def request_scoreboard_data(sid):
     await sio.emit("teams_ranking_update", {"rankings": data["teams"]}, to=sid)
     await sio.emit("live_runner_update",{"runner": data["live_runner"], "isLive": data["is_live"]},to=sid,)
 
-    logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
+    # logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
 
 
 # Helper functie: Broadcast scoreboard updates naar alle clients
@@ -725,7 +730,7 @@ async def broadcast_scoreboard_update():
     Broadcast een scoreboard update naar ALLE verbonden clients
     Gebruik dit wanneer er een nieuwe run voltooid is
     """
-    logger.info("[Socket.IO] Broadcasting scoreboard update naar alle clients...")
+    # logger.info("[Socket.IO] Broadcasting scoreboard update naar alle clients...")
 
     data = await get_formatted_scoreboard_data()
 
@@ -737,7 +742,7 @@ async def broadcast_scoreboard_update():
         "live_runner_update", {"runner": data["live_runner"], "isLive": data["is_live"]}
     )
 
-    logger.info("[Socket.IO] Scoreboard update succesvol gebroadcast!")
+    # logger.info("[Socket.IO] Scoreboard update succesvol gebroadcast!")
 
 
 threading.Thread(target=check_checkpoint_status, daemon=True).start()
