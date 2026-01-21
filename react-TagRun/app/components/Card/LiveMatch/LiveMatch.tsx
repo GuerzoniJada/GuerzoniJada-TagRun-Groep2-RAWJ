@@ -9,7 +9,7 @@ type LiveMatchProps = {
 };
 
 const LiveMatch = ({ text, subtext, isActive = false, onViewClick }: LiveMatchProps) => {
-  const label = isActive ? `${text ?? ''} - ${subtext ?? ''} over` : 'Geen match bezig';
+  const label = isActive && text && subtext ? `${text} -  ${subtext}` : 'Geen match bezig';
   return (
     <div className="live-match-container">
       <div className="header-container">
@@ -19,9 +19,7 @@ const LiveMatch = ({ text, subtext, isActive = false, onViewClick }: LiveMatchPr
           <p className="subtext-livematch">{label}</p>
         </div>
       </div>
-      <button onClick={onViewClick} >
-        <SmallButton Text="Bekijken" />
-      </button>
+      <SmallButton Text="Bekijken" onClick={onViewClick} />
     </div>
   );
 };
