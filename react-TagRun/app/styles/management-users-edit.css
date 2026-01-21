@@ -218,6 +218,79 @@
   cursor: pointer;
 }
 
+/* Toast success */
+.toast-container {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 260px;
+  max-width: 420px;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+  color: #fff;
+  background: #ff6257;
+  animation: toast-slide-in 0.35s ease-out;
+}
+
+.success-toast .toast-icon {
+  border: 2px solid #fff;
+}
+
+.toast-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.toast-text {
+  flex: 1;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.toast-title {
+  display: block;
+}
+
+.toast-close {
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 1.25rem;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+@keyframes toast-slide-in {
+  from {
+    transform: translateX(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
 /* Avatar picker modal (styled similar to Team vs Team picker) */
 .avatar-picker-modal {
   position: fixed;

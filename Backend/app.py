@@ -524,6 +524,8 @@ async def receive_game(data:dict):
     print("Received game data: ", data)
     print("game type: ", data.get("run_type"))
     type_id =  data.get("run_type")
+    global current_game
+    current_game = type_id
     match type_id:
         case 1: # Team Vs Team
             handle_team_vs_team(data)
@@ -555,6 +557,8 @@ async def delete_parcour(parcour_id: int):
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
+
+
 # @app.post("/game/teams")
 # async def receive_game(data: dict):
 #     print("Received game data: ", data)
@@ -562,21 +566,36 @@ async def delete_parcour(parcour_id: int):
 
 # Functions
 
-def seconds_to_time(seconds: int) -> str:
-    hours = seconds // 3600
-    minutes = (seconds % 3600) // 60
+def seconds_to_time(seconds: float) -> str:
+    seconds = seconds % 86400
+    hours = int(seconds // 3600)
+    minutes = int((seconds % 3600) // 60)
     secs = seconds % 60
-    return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+    return f"{hours:02d}:{minutes:02d}:{secs:06.3f}"
 
 
 async def handle_rfid(data: dict):
     rfid_tag = data.get("uid")
     checkpoint_name = data.get("device")
+    run_id = DataRepository.get_active_run()["runid"]
     logger.info(f"Handling RFID tag: {rfid_tag}")
     checkpoint_id = DataRepository.get_checkpoint_by_name(checkpoint_name)
     DataRepository.add_log(
-        runid=1, checkpointid=checkpoint_id["checkpointid"], bracelet_id=rfid_tag
+        runid=run_id, checkpointid=checkpoint_id["checkpointid"], bracelet_id=rfid_tag
     )
+
+    match current_game:
+        case 1:  # Team Vs Team
+            pass
+        case 2:  # Reverse Run
+            pass
+        case 3:  # Randomizer
+            pass
+        case 4:  # Checkpoint Hunt
+            scanned_checkpoints_per_run.append(checkpoint_id["checkpointid"])
+            print("Scanned checkpoints: ", scanned_checkpoints_per_run)
+            if len(scanned_checkpoints_per_run) == 5:
+                DataRepository.add_stoptime_run(seconds_to_time(time.time()))
 
 
 async def handle_confirm(data: dict):
@@ -677,7 +696,7 @@ async def get_formatted_scoreboard_data():
                 "name": live_data["name"],
                 "avatar": live_data["avatar_path"],
                 "ch_done": live_data["checkpoints_gehaald"],
-                "ch_total": live_data["checkpoint_totaal"]
+                "ch_total": live_data["checkpoints_totaal"]
             }
 
         return {
@@ -723,6 +742,11 @@ async def request_scoreboard_data(sid):
 
     # logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
 
+# @sio.on("message")
+# async def handle_message(data):
+#     if not socket_enabled:
+#         return
+#     print("Ontvangen:", data)
 
 # Helper functie: Broadcast scoreboard updates naar alle clients
 async def broadcast_scoreboard_update():
@@ -738,9 +762,7 @@ async def broadcast_scoreboard_update():
     await sio.emit("sessie_ranking_update", {"rankings": data["sessie"]})
     await sio.emit("allertijden_ranking_update", {"rankings": data["allertijden"]})
     await sio.emit("teams_ranking_update", {"rankings": data["teams"]})
-    await sio.emit(
-        "live_runner_update", {"runner": data["live_runner"], "isLive": data["is_live"]}
-    )
+    await sio.emit("live_runner_update", {"runner": data["live_runner"], "isLive": data["is_live"]})
 
     # logger.info("[Socket.IO] Scoreboard update succesvol gebroadcast!")
 
@@ -772,16 +794,20 @@ def handle_randomizer(data: dict):
     )
     
 async def checkpoint_hunt(data: dict):
-    parcour_id = data.get("parcour_id")
     user_id = data.get("user_id")
+    run_id = data.get("run_id")
+    global scanned_checkpoints_per_run
+    scanned_checkpoints_per_run = []
     DataRepository.add_run(
-        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=4
+        starttime=None, stoptime=None, userid=user_id, parcourid=0, type_run_id=4
     )
     
     checkpoints = DataRepository.get_checkpoints()
     for i in checkpoints:
         print(i["checkpointid"])
         await activate_checkpoint(i["checkpointid"])
+
+    
         
 def handle_time_trial(data: dict):
     parcour_id = data.get("parcour_id")
@@ -789,6 +815,8 @@ def handle_time_trial(data: dict):
     DataRepository.add_run(
         starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=5
     )
+
+# socket_enabled = False
 
 # Run the app
 if __name__ == "__main__":

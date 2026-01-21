@@ -165,6 +165,11 @@ class DataRepository:
         return Database.execute_sql(Query, params)
 
     @staticmethod
+    def get_active_run():
+        Query = "SELECT * FROM runs WHERE stoptime IS NULL ORDER BY runid DESC LIMIT 1"
+        return Database.get_one_row(Query)
+
+    @staticmethod
     def remove_user(user_id):
         Query = "DELETE FROM users WHERE userid = %s"
         params = [user_id]
@@ -172,7 +177,7 @@ class DataRepository:
 
     @staticmethod
     def remove_bracelet_from_user(bracelet_id):
-        Query = "UPDATE users SET bracelet_id = NULL WHERE bracelet_id = %s"
+        Query = "UPDATE users SET bracelet_id = NULL WHERE bracelet_id = %s LIMIT 1"
         params = [bracelet_id]
         return Database.execute_sql(Query, params)
 
@@ -187,8 +192,14 @@ class DataRepository:
     
     @staticmethod
     def set_all_bracelets_to_null():
-        Query = "UPDATE users SET bracelet_id = NULL"
+        Query = "UPDATE users SET bracelet_id = NULL LIMIT 50"
         return Database.execute_sql(Query)
+    
+    @staticmethod
+    def add_stoptime_run(runid, stoptime):
+        Query = "UPDATE runs SET stoptime = %s WHERE runid = %s"
+        params = [stoptime, runid]
+        return Database.execute_sql(Query, params)
 
     # ===== SCOREBOARD QUERIES =====
 
