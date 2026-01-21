@@ -177,7 +177,7 @@ class DataRepository:
 
     @staticmethod
     def remove_bracelet_from_user(bracelet_id):
-        Query = "UPDATE users SET bracelet_id = NULL WHERE bracelet_id = %s"
+        Query = "UPDATE users SET bracelet_id = NULL WHERE bracelet_id = %s LIMIT 1"
         params = [bracelet_id]
         return Database.execute_sql(Query, params)
 
@@ -192,7 +192,7 @@ class DataRepository:
     
     @staticmethod
     def set_all_bracelets_to_null():
-        Query = "UPDATE users SET bracelet_id = NULL"
+        Query = "UPDATE users SET bracelet_id = NULL LIMIT 50"
         return Database.execute_sql(Query)
     
     @staticmethod
