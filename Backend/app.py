@@ -31,7 +31,7 @@ ENDPOINT = ""
 
 active_connections = []
 pending_confirms = {}
-scanned_checkpoints_per_run = {}
+
 
 # Websocket Config
 async def ws_connect(websocket: WebSocket):
@@ -524,6 +524,8 @@ async def receive_game(data:dict):
     print("Received game data: ", data)
     print("game type: ", data.get("run_type"))
     type_id =  data.get("run_type")
+    global current_game
+    current_game = type_id
     match type_id:
         case 1: # Team Vs Team
             handle_team_vs_team(data)
@@ -581,10 +583,17 @@ async def handle_rfid(data: dict):
         runid=run_id, checkpointid=checkpoint_id["checkpointid"], bracelet_id=rfid_tag
     )
 
-    if run_id not in scanned_checkpoints_per_run:
-        scanned_checkpoints_per_run[run_id] = set()
-    scanned_checkpoints_per_run[run_id].add(checkpoint_id)
-    print(scanned_checkpoints_per_run)
+    match current_game:
+        case 1:  # Team Vs Team
+            pass
+        case 2:  # Reverse Run
+            pass
+        case 3:  # Randomizer
+            pass
+        case 4:  # Checkpoint Hunt
+            scanned_checkpoints_per_run.append(checkpoint_id["checkpointid"])
+            print("Scanned checkpoints: ", scanned_checkpoints_per_run)
+            
 
 
 async def handle_confirm(data: dict):
@@ -731,6 +740,11 @@ async def request_scoreboard_data(sid):
 
     # logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
 
+@sio.on("message")
+async def handle_message(data):
+    if not socket_enabled:
+        return
+    print("Ontvangen:", data)
 
 # Helper functie: Broadcast scoreboard updates naar alle clients
 async def broadcast_scoreboard_update():
@@ -780,11 +794,12 @@ def handle_randomizer(data: dict):
     )
     
 async def checkpoint_hunt(data: dict):
-    parcour_id = data.get("parcour_id")
     user_id = data.get("user_id")
     run_id = data.get("run_id")
+    global scanned_checkpoints_per_run
+    scanned_checkpoints_per_run = []
     DataRepository.add_run(
-        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=4
+        starttime=None, stoptime=None, userid=user_id, parcourid=0, type_run_id=4
     )
     
     scanned_checkpoints_per_run[run_id] = set()
@@ -805,6 +820,8 @@ def handle_time_trial(data: dict):
     DataRepository.add_run(
         starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=5
     )
+
+socket_enabled = False
 
 # Run the app
 if __name__ == "__main__":
