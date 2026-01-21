@@ -82,28 +82,40 @@ export default function Games() {
     const applyLivePayload = (data: any, source: string) => {
       console.log(`[Games] ${source} data ontvangen:`, data);
 
+      // Haal de game data uit - het kan genest zijn in een 'game' object
+      const gameData = data?.game || data;
+      console.log(`[Games] gameData:`, gameData);
+
       // Bepaal live status: expliciete flag of aanwezigheid van starttime/type
-      const isLive = data?.isLive !== undefined ? !!data.isLive : !!(data?.starttime || data?.type_run_name);
+      const isLive = gameData?.isLive !== undefined ? !!gameData.isLive : !!(gameData?.starttime || gameData?.type_run_name);
+      console.log(`[Games] isLive: ${isLive}, starttime: ${gameData?.starttime}, type_run_name: ${gameData?.type_run_name}`);
       setIsMatchLive(isLive);
 
       // Haal type run naam op
-      const runTypeName = data?.type_run_name || data?.mode || data?.name || '';
+      const runTypeName = gameData?.type_run_name || gameData?.mode || gameData?.name || '';
+      console.log(`[Games] runTypeName: ${runTypeName}`);
       setMatchMode(runTypeName);
 
       // Parse starttime ALLEEN eerste keer
-      if (isLive && data?.starttime && !startTimeRef.current) {
-        const timeStr = data.starttime.toString();
+      if (isLive && gameData?.starttime && !startTimeRef.current) {
+        const timeStr = gameData.starttime.toString();
+        console.log(`[Games] Parsing starttime: ${timeStr}`);
         const parts = timeStr.split(':');
-        if (parts.length >= 2) {
-          const startMinutes = parseInt(parts[0], 10) || 0;
-          const secParts = parts[1].split('.');
-          const startSeconds = parseInt(secParts[0], 10) || 0;
-          const startMs = parseInt(secParts[1], 10) || 0;
-          const startTimeMs = startMinutes * 60000 + startSeconds * 1000 + startMs;
+        if (parts.length >= 3) {
+          const hours = parseInt(parts[0], 10) || 0;
+          const minutes = parseInt(parts[1], 10) || 0;
+          const secParts = parts[2].split('.');
+          const seconds = parseInt(secParts[0], 10) || 0;
+          const milliseconds = parseInt(secParts[1], 10) || 0;
+
+          // Zet om naar milliseconden voor berekening
+          const startTimeMs = hours * 3600000 + minutes * 60000 + seconds * 1000 + milliseconds;
           startTimeRef.current = { raw: timeStr, parsed: startTimeMs };
-          // Eerste subtext direct invullen
-          const startTimeFormatted = timeStr.split('.')[0];
-          setLiveMatchSubtext(`${startTimeFormatted} - ${startTimeFormatted}`);
+
+          // Format als MM:SS voor weergave
+          const startTimeMMSS = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+          console.log(`[Games] Setting liveMatchSubtext to: ${startTimeMMSS}`);
+          setLiveMatchSubtext(startTimeMMSS);
         }
       }
 
@@ -146,7 +158,7 @@ export default function Games() {
     }
   }, [isConnected, socket]);
 
-  // Timer effect: update live match tijd elke 100ms voor vloeiende animatie
+  // Timer effect: update live match tijd elke seconde
   useEffect(() => {
     if (!isMatchLive || !startTimeRef.current) return;
 
@@ -164,12 +176,11 @@ export default function Games() {
       const totalSeconds = Math.floor(elapsed / 1000);
       const minutes = Math.floor(totalSeconds / 60);
       const seconds = totalSeconds % 60;
-      const currentTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+      const elapsedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 
-      // Format: "StartTijd - HuidigeTijd"
-      const startTimeFormatted = startTimeRef.current.raw.split('.')[0]; // Verwijder milliseconden
-      setLiveMatchSubtext(`${startTimeFormatted} - ${currentTime}`);
-    }, 100);
+      // Toon de elapsed time (hoelang bezig sinds start)
+      setLiveMatchSubtext(elapsedTime);
+    }, 1000);
 
     return () => clearInterval(timer);
   }, [isMatchLive]);
