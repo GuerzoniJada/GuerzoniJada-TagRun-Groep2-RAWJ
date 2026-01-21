@@ -7,11 +7,7 @@ type Props = { BandjeID: string; User: string; onDelete: () => void };
 const BandCard = ({ BandjeID, User, onDelete }: Props) => {
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    try {
-      // debug log to ensure click is received
-      // eslint-disable-next-line no-console
-      console.log('BandCard onDelete clicked', BandjeID);
-    } catch {}
+    // invoke delete handler
     onDelete();
   };
 
