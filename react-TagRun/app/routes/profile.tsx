@@ -120,7 +120,7 @@ export default function Profile() {
         <>
           {latestRun && latestRunLogs.length > 0 && (
             <div>
-              <PersonalCardRun Text={latestRunLogs[0].type_run_name ? `Laatste run - ${latestRunLogs[0].type_run_name}` : `Laatste run - ${latestRunLogs[0].name || latestRun.name}`} TotalTime={totalTimeLaatste} Date={latestRunLogs[0].logged_at ? new Date(latestRunLogs[0].logged_at).toLocaleDateString('nl-BE') : '-'} TimeChechpoint1={tijdenLaatste[0]} TimeChechpoint2={tijdenLaatste[1]} TimeChechpoint3={tijdenLaatste[2]} TimeChechpoint4={tijdenLaatste[3]} TimeChechpoint5={tijdenLaatste[4]} bestClassName={bestRun && bestRun.runid === latestRun.runid ? 'best' : undefined} />
+              <PersonalCardRun Text={latestRunLogs[0].type_run_name ? `Laatste run - ${latestRunLogs[0].type_run_name}` : `Laatste run - ${latestRunLogs[0].name || latestRun.name}`} TotalTime={totalTimeLaatste} Date={latestRunLogs[0].logged_at ? new Date(latestRunLogs[0].logged_at).toLocaleDateString('nl-BE') : '-'} TimeChechpoint1={tijdenLaatste[0]} TimeChechpoint2={tijdenLaatste[1]} TimeChechpoint3={tijdenLaatste[2]} TimeChechpoint4={tijdenLaatste[3]} TimeChechpoint5={tijdenLaatste[4]} ChecpointAmount={latestRunLogs.length} bestClassName={bestRun && bestRun.runid === latestRun.runid ? 'best' : undefined} />
             </div>
           )}
 
@@ -131,7 +131,7 @@ export default function Profile() {
               const tijden = berekenTijden(logs);
               const totalTime = berekenTotalTime(logs);
               const isBest = bestRun && bestRun.runid === run.runid;
-              return <PastRunCard key={run.runid} Date={logs[0]?.logged_at ? new Date(logs[0].logged_at).toLocaleDateString('nl-BE') : '-'} Time={totalTime} ChecpointAmount={logs.length} Text={logs[0]?.type_run_name ? `Run - ${logs[0].type_run_name}` : `Run - ${logs[0]?.name || run.name}`} TotalTime={totalTime} TimeChechpoint1={tijden[0]} TimeChechpoint2={tijden[1]} TimeChechpoint3={tijden[2]} TimeChechpoint4={tijden[3]} TimeChechpoint5={tijden[4]} bestClassName={isBest ? 'best' : undefined} />;
+              return <PastRunCard key={run.runid} Date={logs[0]?.logged_at ? new Date(logs[0].logged_at).toLocaleDateString('nl-BE') : '-'} Time={totalTime} ChecpointAmount={logs.length} TypeRunName={logs[0]?.type_run_name} Text={logs[0]?.type_run_name ? `Run - ${logs[0].type_run_name}` : `Run - ${logs[0]?.name || run.name}`} TotalTime={totalTime} TimeChechpoint1={tijden[0]} TimeChechpoint2={tijden[1]} TimeChechpoint3={tijden[2]} TimeChechpoint4={tijden[3]} TimeChechpoint5={tijden[4]} bestClassName={isBest ? 'best' : undefined} />;
             })
           ) : (
             <p style={{ textAlign: 'center', padding: '2rem', color: '#999' }}>Geen vorige prestaties</p>
