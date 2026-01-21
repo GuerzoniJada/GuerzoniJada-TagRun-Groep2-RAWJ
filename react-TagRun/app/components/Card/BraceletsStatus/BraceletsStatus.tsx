@@ -17,7 +17,7 @@ const BraceletsStatus = ({ count, lastUpdate, onManage, image }: BraceletsStatus
             <div className="Indication-point" aria-hidden="true"></div>
             <div className='text-container'>
               <h5>{count} Bandjes geconnecteerd</h5>
-              <p className="subtext-bracelets">update: {lastUpdate}</p>
+              
             </div>
           </div>
         </div>

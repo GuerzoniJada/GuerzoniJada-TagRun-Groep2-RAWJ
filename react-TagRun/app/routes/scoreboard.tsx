@@ -61,17 +61,17 @@ export default function Scoreboard() {
 
     const handleSessieUpdate = (data: any) => {
       console.log('Sessie ranking update ontvangen:', data);
-      setSessieRankings(data.rankings);
+      setSessieRankings(prev => computeTrends(prev, data.rankings));
     };
 
     const handleAllertijdenUpdate = (data: any) => {
       console.log('Allertijden ranking update ontvangen:', data);
-      setAllertijdenRankings(data.rankings);
+      setAllertijdenRankings(prev => computeTrends(prev, data.rankings));
     };
 
     const handleTeamsUpdate = (data: any) => {
       console.log('Teams ranking update ontvangen:', data);
-      setTeamsRankings(data.rankings);
+      setTeamsRankings(prev => computeTrends(prev, data.rankings));
     };
 
     // Registreer alle event listeners
@@ -88,6 +88,32 @@ export default function Scoreboard() {
       socket.off('teams_ranking_update', handleTeamsUpdate);
     };
   }, [socket]);
+
+  // Helper: compute trend (up/down/neutral) by comparing previous and new rankings
+  const computeTrends = (previous: Player[] | undefined, current: Player[]): Player[] => {
+    if (!previous || previous.length === 0) {
+      // No previous data -> neutral for all
+      return current.map(p => ({ ...p, trend: 'neutral' }));
+    }
+
+    // Build map from player identifier (name) to previous rank index (0-based)
+    const prevIndexMap = new Map<string, number>();
+    previous.forEach((p, idx) => {
+      if (p.name) prevIndexMap.set(p.name, idx);
+    });
+
+    return current.map((p, idx) => {
+      const prevIdx = prevIndexMap.get(p.name ?? '');
+      if (prevIdx === undefined) {
+        return { ...p, trend: 'neutral' };
+      }
+      const prevRank = prevIdx + 1;
+      const newRank = idx + 1;
+      if (newRank < prevRank) return { ...p, trend: 'up' }; // moved up in ranking (better)
+      if (newRank > prevRank) return { ...p, trend: 'down' }; // moved down (worse)
+      return { ...p, trend: 'neutral' };
+    });
+  };
 
   // Request initial data wanneer de socket verbindt
   useEffect(() => {
@@ -143,7 +169,14 @@ export default function Scoreboard() {
     return (
       <div className="top-three-ranks" style={{ animation: animationDirection === 'left' ? 'slideIn 0.4s ease-out' : 'slideInRight 0.4s ease-out' }}>
         {topThree.map((player, index) => (
-          <ScoreboardCard key={`${player.name}-${index}`} name={player.name} time={player.time} rank={index + 1} avatar={<img src={player.avatar} alt={player.name} className="Avatar" />} />
+          <ScoreboardCard
+            key={`${player.name}-${index}`}
+            name={player.name}
+            time={player.time}
+            rank={index + 1}
+            isCurrent={currentUser && player.name && currentUser.name && player.name.toLowerCase() === currentUser.name.toLowerCase()}
+            avatar={<img src={player.avatar} alt={player.name} className="Avatar" />}
+          />
         ))}
       </div>
     );
@@ -169,7 +202,15 @@ export default function Scoreboard() {
         <h4 className="other-ranks-title">Overige ranks</h4>
         <div className="ranking-cards-container">
           {otherRanks.map((player, index) => (
-            <RankingCard key={`${player.name}-${index + 4}`} name={player.name} time={player.time} rank={index + 4} icon={getTrendIcon(player.trend)} avatar={<img src={player.avatar} alt={player.name} className="Avatar" />} />
+            <RankingCard
+              key={`${player.name}-${index + 4}`}
+              name={player.name}
+              time={player.time}
+              rank={index + 4}
+              isCurrent={currentUser && player.name && currentUser.name && player.name.toLowerCase() === currentUser.name.toLowerCase()}
+              icon={getTrendIcon(player.trend)}
+              avatar={<img src={player.avatar} alt={player.name} className="Avatar" />}
+            />
           ))}
         </div>
       </div>
@@ -195,13 +236,15 @@ export default function Scoreboard() {
   const headerAvatar = currentUser?.avatar || '/images/avatars/avatar7-JordyB.jpg';
 
   return (
-    <div className="scoreboard-container">
-      <UserHeaderBar text="Scorebord" onBackClick={() => navigate('/')} onAvatarClick={() => navigate('/profile')} avatar={<img src={headerAvatar} alt="User" className="Avatar" />} />
-
-      <div className="live-section">
+    <div className="scoreboard-wrapper">
+      <div className="scoreboard-header-fixed">
+        <UserHeaderBar text="Scorebord" onBackClick={() => navigate('/')} onAvatarClick={() => navigate('/profile')} avatar={<img src={headerAvatar} alt="User" className="Avatar" />} />
+      </div>
+      <div className="scoreboard-scroll">
+        <div className="live-section">
         <div className="live-section-header">
           <h3 className="section-title">Aan het spelen</h3>
-          <LiveIndicationCard />
+          <LiveIndicationCard isLive={isLive} />
         </div>
         {isLive && liveRunner ? (
           <LiverunCard name={liveRunner.name} time={liveRunner.time} checkpoints={liveRunner.checkpoints} avatar={<img src={liveRunner.avatar} alt={liveRunner.name} className="Avatar" />} />
@@ -255,6 +298,7 @@ export default function Scoreboard() {
             )}
           </div>
         )}
+      </div>
       </div>
     </div>
   );

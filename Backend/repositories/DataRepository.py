@@ -6,32 +6,32 @@ class DataRepository:
     def get_active_users():
         Query = "SELECT * FROM users WHERE bracelet_id IS NOT NULL"
         return Database.get_rows(Query)
-    
+
     @staticmethod
     def get_checkpoints():
         Query = "SELECT * FROM checkpoints"
         return Database.get_rows(Query)
-    
+
     @staticmethod
     def get_runs():
         Query = "SELECT * FROM runs"
         return Database.get_rows(Query)
-    
+
     @staticmethod
     def get_runs_by_user(user_id):
         Query = "SELECT * FROM runs WHERE userid = %s ORDER BY runid desc"
         params = [user_id]
         return Database.get_rows(Query, params)
-    
+
     @staticmethod
     def get_top_by_parcourid(parcour_id):
         Query = "SELECT *, (stoptime - starttime) AS duration FROM tagrun.runs WHERE parcourid = %s ORDER BY duration ASC LIMIT 10;"
         params = [parcour_id]
         return Database.get_rows(Query, params)
-    
+
     @staticmethod
     def get_best_run_by_user(user_id):
-        Query = "SELECT *, (stoptime - starttime) AS duration FROM tagrun.runs WHERE userid = %s ORDER BY duration DESC LIMIT 1;"
+        Query = "SELECT *, (stoptime - starttime) AS duration FROM tagrun.runs WHERE userid = %s ORDER BY duration ASC LIMIT 1;"
         params = [user_id]
         return Database.get_one_row(Query, params)
 
@@ -40,23 +40,43 @@ class DataRepository:
         Query = "SELECT * FROM parcours WHERE parcourid = %s"
         params = [parcour_id]
         return Database.get_one_row(Query, params)
-    
+
     @staticmethod
     def get_parcour_names():
-        Query = "SELECT name FROM parcours"
+        Query = "SELECT parcourid,name FROM parcours WHERE parcourid != 0"
         return Database.get_rows(Query)
+
+    @staticmethod
+    def get_custom_info(parcour_id):
+        Query = """SELECT P.parcourid, P.name, P.max_time, P.max_persons, jt.place, C.*
+            FROM parcours P
+            JOIN JSON_TABLE(
+                P.checkpoint_order,
+                '$[*]' COLUMNS(
+                    place FOR ORDINALITY,
+                    checkpointid INT PATH '$'
+                )
+            ) jt
+                ON TRUE
+            JOIN checkpoints C
+                ON C.checkpointid = jt.checkpointid
+            WHERE parcourid = %s
+            ORDER BY jt.place;"""
+        params = [parcour_id]
+        return Database.get_rows(Query, params)
     
+
     @staticmethod
     def get_user_by_email(email):
         Query = "SELECT * FROM users WHERE email = %s"
         params = [email]
         return Database.get_one_row(Query, params)
-    
+
     @staticmethod
     def get_users():
         Query = "SELECT * FROM users"
         return Database.get_rows(Query)
-    
+
     @staticmethod
     def get_runs_by_date(date):
         Query = "SELECT * FROM runs WHERE DATE(date) = %s"
@@ -67,28 +87,28 @@ class DataRepository:
     def get_checkpoint_names():
         Query = "SELECT DISTINCT checkpoint_name FROM checkpoints"
         return Database.get_rows(Query)
-    
+
     @staticmethod
     def get_checkpoint_by_name(name):
         Query = "SELECT * FROM checkpoints WHERE checkpoint_name = %s"
         params = [name]
         return Database.get_one_row(Query, params)
-    
+
     @staticmethod
     def get_checkpoint_ip_by_id(checkpoint_id):
         Query = "SELECT checkpoint_ip FROM checkpoints WHERE checkpointid = %s"
         params = [checkpoint_id]
         result = Database.get_one_row(Query, params)
         if result:
-            return result['checkpoint_ip']
+            return result["checkpoint_ip"]
         return None
-    
+
     @staticmethod
     def get_user_by_id(user_id):
         Query = "SELECT * FROM users WHERE userid = %s"
         params = [user_id]
         return Database.get_one_row(Query, params)
-    
+
     @staticmethod
     def get_logs_per_run_per_user(user_id, run_id):
         Query = "SELECT L.*, U.name, T.type_run_name FROM timelogs as L INNER JOIN runs as R ON R.runid = L.runid INNER JOIN users AS U ON U.userid = R.userid INNER JOIN type_runs as T ON T.type_run_id = R.parcourid WHERE U.userid = %s AND R.runid = %s;"
@@ -102,20 +122,22 @@ class DataRepository:
 
     @staticmethod
     def update_user_info(user_id, name, email, avatar_path):
-        Query = "UPDATE users SET name = %s, email = %s, avatar_path = %s WHERE userid = %s"
+        Query = (
+            "UPDATE users SET name = %s, email = %s, avatar_path = %s WHERE userid = %s"
+        )
         params = [name, email, avatar_path, user_id]
         return Database.execute_sql(Query, params)
-    
+
     @staticmethod
     def update_parcour_info(name, max_time, max_persons, checkpoint_order, parcour_id):
         Query = "UPDATE parcours SET name = %s, max_time = %s, max_persons = %s, checkpoint_order = %s WHERE parcourid = %s"
         params = [name, max_time, max_persons, checkpoint_order, parcour_id]
         return Database.execute_sql(Query, params)
-    
+
     @staticmethod
-    def update_checkpoints(checkpoint_ip, checkpoint_name):
-        Query = "UPDATE checkpoints SET checkpoint_ip = %s WHERE checkpoint_name = %s"
-        params = [checkpoint_ip, checkpoint_name]
+    def update_checkpoints(checkpoint_ip, available, checkpoint_name):
+        Query = "UPDATE checkpoints SET checkpoint_ip = %s, available = %s WHERE checkpoint_name = %s"
+        params = [checkpoint_ip, available, checkpoint_name]
         return Database.execute_sql(Query, params)
 
     @staticmethod
@@ -123,44 +145,66 @@ class DataRepository:
         Query = "INSERT INTO parcours (name, max_time, max_persons, checkpoint_order) VALUES (%s, %s, %s, %s)"
         params = [name, max_time, max_persons, checkpoint_order]
         return Database.execute_sql(Query, params)
-    
+
     @staticmethod
     def add_user(email, name, avatar_path):
         Query = "INSERT INTO users (email, name, avatar_path) VALUES (%s, %s, %s)"
         params = [email, name, avatar_path]
         return Database.execute_sql(Query, params)
-    
+
     @staticmethod
     def add_log(runid, checkpointid, bracelet_id):
         Query = "INSERT INTO timelogs (runid, checkpointid, bracelet_id) VALUES (%s, %s, %s)"
         params = [runid, checkpointid, bracelet_id]
         return Database.execute_sql(Query, params)
-    
+
+    @staticmethod
+    def add_run(starttime, stoptime, userid, parcourid, type_run_id):
+        Query = "INSERT INTO runs (starttime, stoptime, userid, parcourid, type_run_id) VALUES (%s, %s, %s, %s, %s)"
+        params = [starttime, stoptime, userid, parcourid, type_run_id]
+        return Database.execute_sql(Query, params)
+
+    @staticmethod
+    def get_active_run():
+        Query = "SELECT * FROM runs WHERE stoptime IS NULL ORDER BY runid DESC LIMIT 1"
+        return Database.get_one_row(Query)
+
     @staticmethod
     def remove_user(user_id):
         Query = "DELETE FROM users WHERE userid = %s"
         params = [user_id]
         return Database.execute_sql(Query, params)
-    
+
     @staticmethod
     def remove_bracelet_from_user(bracelet_id):
-        Query = "UPDATE users SET bracelet_id = NULL WHERE bracelet_id = %s"
+        Query = "UPDATE users SET bracelet_id = NULL WHERE bracelet_id = %s LIMIT 1"
         params = [bracelet_id]
+        return Database.execute_sql(Query, params)
+
+    @staticmethod
+    def remove_parcour(parcour_id):
+        Query = "UPDATE runs SET parcourid = NULL WHERE parcourid = %s;"
+        params = [parcour_id]
+        Database.execute_sql(Query, params)
+        Query = "DELETE FROM parcours WHERE parcourid = %s"
+        params = [parcour_id]
         return Database.execute_sql(Query, params)
     
     @staticmethod
     def set_all_bracelets_to_null():
-        Query = "UPDATE users SET bracelet_id = NULL"
+        Query = "UPDATE users SET bracelet_id = NULL LIMIT 50"
         return Database.execute_sql(Query)
-
-    # ===== SCOREBOARD QUERIES =====
     
     @staticmethod
+    def add_stoptime_run(runid, stoptime):
+        Query = "UPDATE runs SET stoptime = %s WHERE runid = %s"
+        params = [stoptime, runid]
+        return Database.execute_sql(Query, params)
+
+    # ===== SCOREBOARD QUERIES =====
+
+    @staticmethod
     def get_scoreboard_sessie():
-        """
-        Haalt alle runs van vandaag op, gesorteerd op tijd (snelste eerst)
-        Alleen voltooide runs (met stoptime)
-        """
         Query = """
             SELECT 
                 users.name, 
@@ -174,7 +218,7 @@ class DataRepository:
             ORDER BY duration ASC
         """
         return Database.get_rows(Query)
-    
+
     @staticmethod
     def get_scoreboard_allertijden():
         """
@@ -193,33 +237,50 @@ class DataRepository:
             ORDER BY duration ASC
         """
         return Database.get_rows(Query)
-    
+
     @staticmethod
     def get_live_runner():
-        """
-        Haalt de actieve runner op die nu aan het spelen is
-        Een run zonder stoptime is een actieve run
-        """
-        Query = """
-            SELECT 
-                users.name, 
-                users.avatar_path, 
-                runs.starttime,
-                runs.runid,
-                users.bracelet_id
-            FROM runs 
-            INNER JOIN users ON runs.userid = users.userid
-            WHERE runs.stoptime IS NULL
-            ORDER BY runs.starttime DESC 
-            LIMIT 1
-        """
+        Query = """SELECT
+                R.starttime,
+                U.name,
+                U.avatar_path,
+                COUNT(DISTINCT T.checkpointid) AS checkpoints_gehaald,
+                CASE
+                    WHEN P.checkpoint_order IS NULL OR P.checkpoint_order = ''
+                    THEN 0
+                    ELSE
+                        LENGTH(P.checkpoint_order)
+                        - LENGTH(REPLACE(P.checkpoint_order, ',', ''))
+                        + 1
+                END AS checkpoints_totaal
+            FROM runs R
+            INNER JOIN users U ON R.userid = U.userid
+            INNER JOIN parcours P ON R.parcourid = P.parcourid
+            LEFT JOIN timelogs T ON R.runid = T.runid
+            WHERE R.stoptime IS NULL
+            GROUP BY
+                R.runid,
+                R.starttime,
+                U.name,
+                U.avatar_path,
+                P.checkpoint_order;
+            """
         return Database.get_one_row(Query)
-    
+
     @staticmethod
     def finish_run(run_id, stoptime):
-        """
-        Zet de stoptime van een run (voltooit de run)
-        """
         Query = "UPDATE runs SET stoptime = %s WHERE runid = %s"
         params = [stoptime, run_id]
+        return Database.execute_sql(Query, params)
+
+    @staticmethod
+    def start_run(run_id, starttime):
+        Query = "UPDATE runs SET starttime = %s WHERE runid = %s"
+        params = [starttime, run_id]
+        return Database.execute_sql(Query, params)
+
+    @staticmethod
+    def run_set_user(run_id, user_id):
+        Query = "UPDATE runs SET userid = %s WHERE runid = %s"
+        params = [user_id, run_id]
         return Database.execute_sql(Query, params)

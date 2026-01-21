@@ -5,13 +5,16 @@
     background:hsl(209deg 90% 42% / 10%);
     border-radius: 1rem;
     padding:  1rem .375rem;
-    min-width: 6.3125rem;
     min-height: 12.5rem;
     gap: 0.5rem;
     border-color: var(--blue-grey-stroke-color);
     border-width: 0.0625rem;    
     border-style: solid;
     overflow: visible;
+}
+
+.scoreboard-card{
+    position: relative;
 }
 
 .avatar-container{
@@ -29,6 +32,22 @@
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+/* When a top-3 card is the logged-in user, emphasize the avatar circle */
+.scoreboard-card.rank-1.is-current .avatar-wrapper,
+.scoreboard-card.rank-2.is-current .avatar-wrapper,
+.scoreboard-card.rank-3.is-current .avatar-wrapper{
+    border-color: rgba(59,130,246,0.95) !important; /* override inline color */
+    border-width: 0.35rem !important;
+    box-shadow: 0 6px 18px rgba(14,165,233,0.12);
+}
+
+/* Slightly raise the avatar so border doesn't overlap bottom accent */
+.scoreboard-card.rank-1.is-current .avatar-container,
+.scoreboard-card.rank-2.is-current .avatar-container,
+.scoreboard-card.rank-3.is-current .avatar-container{
+    margin-top: -3.25rem;
 }
 
 .avatar-wrapper img{
@@ -68,6 +87,19 @@
     background-color: #CD7F32;
 }
 
+/* Emphasize the rank badge when the top-3 card is the logged-in user */
+.scoreboard-card.rank-1.is-current .rank-badge,
+.scoreboard-card.rank-2.is-current .rank-badge,
+.scoreboard-card.rank-3.is-current .rank-badge{
+    background: rgba(59,130,246,0.95);
+    color: #fff;
+    border: 0.15rem solid #ffffff;
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 0.95rem;
+    box-shadow: 0 6px 18px rgba(14,165,233,0.18);
+}
+
 .player-name{
     font-size: 18px;
     font-weight: 600;
@@ -76,9 +108,77 @@
     margin-top: auto;
 }
 
+/* Make rank 1 and 2 names use primary blue color to match design */
+.scoreboard-card.rank-1.is-current .player-name{
+    color: #1e3a8a;
+}
+
+/* If the logged-in user is rank 2 or 3, make their name blue as well */
+.scoreboard-card.rank-2.is-current .player-name,
+.scoreboard-card.rank-3.is-current .player-name{
+    color: #1e3a8a;
+}
+
+/* Bottom accent for top-3 when that card is the logged-in user */
+.scoreboard-card.rank-1.is-current,
+.scoreboard-card.rank-2.is-current,
+.scoreboard-card.rank-3.is-current{
+    border-bottom: 0.5rem solid rgba(59,130,246,0.95);
+    border-bottom-left-radius: 0.75rem;
+    border-bottom-right-radius: 0.75rem;
+    padding-bottom: 1rem; /* give space for the thicker border */
+}
+
 .player-time{
     font-size: .875rem;
     font-weight: 500;
     color: var(--primary-color);
     text-align: center;
+}
+
+/* Highlight for the currently logged-in user */
+.scoreboard-card.current-player{
+    box-shadow: 0 1px 0 rgba(16,24,40,0.02);
+    border-left: 0.5rem solid rgba(59,130,246,0.9);
+}
+
+.scoreboard-card.current-player .player-name{
+    color: #1e3a8a; /* darker blue */
+}
+
+/* removed .current-label as 'Jij' badge is disabled */
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) and (max-width: 1024px) {
+    .scoreboard-card {
+        padding: 1.25rem 0.5rem;
+        min-height: 14rem;
+        gap: 0.75rem;
+    }
+
+    .avatar-container {
+        margin-bottom: 0.75rem;
+        margin-top: -3.5rem;
+    }
+
+    .avatar-wrapper {
+        width: 6rem;
+        height: 6rem;
+        border-width: 0.3rem;
+    }
+
+    .rank-badge {
+        width: 2.5rem;
+        height: 2.5rem;
+        font-size: 1rem;
+        bottom: -0.85rem;
+    }
+
+    .player-name {
+        font-size: 1.25rem;
+    }
+
+    .player-time {
+        font-size: 1rem;
+    }
 }

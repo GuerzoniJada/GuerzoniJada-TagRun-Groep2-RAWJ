@@ -1,3 +1,29 @@
+.scoreboard-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.scoreboard-header-fixed {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background-color: var(--blue-grey-color);
+    width: 100%;
+}
+
+.scoreboard-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+
 .scoreboard-container{
     min-height: 100vh; 
     min-width: auto;
@@ -9,6 +35,7 @@
     max-width: 100%;
     margin: 0 auto;
     width: 100%;
+    background-color: var(--blue-grey-color);
 }
 
 .live-section{
@@ -160,3 +187,51 @@
     text-align: center;
 }
 
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+  .scoreboard-container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  .live-section {
+    padding: 2rem;
+    gap: 1.5rem;
+  }
+
+  .scoreboard-content {
+    padding: 2rem;
+    gap: 2.5rem;
+  }
+
+  .top-three-ranks {
+    gap: 1.5rem;
+    padding: 2.5rem 0;
+  }
+
+  .other-ranks {
+    gap: 1.25rem;
+  }
+
+  .tab {
+    padding: 1rem 2rem;
+    font-size: 1.125rem;
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+  }
+
+  .other-ranks-title {
+    font-size: 1.125rem;
+  }
+}
+
+/* Grotere tablets */
+@media screen and (min-width: 1024px) {
+  .scoreboard-container {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+}

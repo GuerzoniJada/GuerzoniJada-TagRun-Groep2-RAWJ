@@ -36,14 +36,12 @@ const PlayCard = ({ Icon, Color, Name, Subtext, isActive, onSelect, onEdit }: Pl
         <p className="subtext-navcard">{Subtext}</p>
       </div>
 
-      <button
-        type="button"
-        className={`edit-card ${isActive ? 'visible' : 'hidden'}`}
-        onClick={handleEditClick}
-      >
-        <Settings className={`edit-card-icon ${isActive ? 'visible' : 'hidden'}`} />
-        <h6 className={`edit-card-text ${isActive ? 'visible' : 'hidden'}`}>Bewerken</h6>
-      </button>
+      {isActive && onEdit && (
+        <button type="button" className="edit-card visible" onClick={handleEditClick}>
+          <Settings className="edit-card-icon visible" />
+          <h6 className="edit-card-text visible">Bewerken</h6>
+        </button>
+      )}
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import "./scoreboard.css";
 
-const scoreboardCard = ({ name, time, rank, avatar }: { name: string, time: string, rank: number, avatar: React.ReactNode }) => {
+const scoreboardCard = ({ name, time, rank, avatar, isCurrent }: { name: string, time: string, rank: number, avatar: React.ReactNode, isCurrent?: boolean }) => {
   const getBadgeClass = () => {
     switch(rank) {
       case 1:
@@ -27,11 +27,14 @@ const scoreboardCard = ({ name, time, rank, avatar }: { name: string, time: stri
     }
   };
 
+  const effectiveIsCurrent = !!isCurrent && rank > 3; // keep left-accent for ranks > 3
+  const isCurrentClass = !!isCurrent ? 'is-current' : '';
+
   return (
-    <div className="scoreboard-card">
+    <div className={`scoreboard-card rank-${rank} ${isCurrentClass} ${effectiveIsCurrent ? 'current-player' : ''}`}>
         <div className="avatar-container">
-            <div className="avatar-wrapper" style={{ borderColor: getAvatarBorderColor() }}>{avatar}</div>
-            <div className={getBadgeClass()}>#{rank}</div>
+          <div className="avatar-wrapper" style={{ borderColor: getAvatarBorderColor() }}>{avatar}</div>
+          <div className={getBadgeClass()}>#{rank}</div>
         </div>
         <div className="player-name">{name}</div>
         <div className="player-time">{time}</div>

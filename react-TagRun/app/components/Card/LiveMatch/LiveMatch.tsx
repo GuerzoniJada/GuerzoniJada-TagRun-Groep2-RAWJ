@@ -1,19 +1,25 @@
 import './LiveMatch.css';
 import SmallButton from '~/components/Buttons/SmallButton/SmallButton';
 
-const LiveMatch = ({ text, subtext }: { text: String; subtext: String }) => {
+type LiveMatchProps = {
+  text?: string;
+  subtext?: string;
+  isActive?: boolean;
+  onViewClick?: () => void;
+};
+
+const LiveMatch = ({ text, subtext, isActive = false, onViewClick }: LiveMatchProps) => {
+  const label = isActive && text && subtext ? `${text} -  ${subtext}` : 'Geen match bezig';
   return (
     <div className="live-match-container">
       <div className="header-container">
         <div className="Indication-point"></div>
         <div className="text-container">
           <h5>Live Spel</h5>
-          <p className="subtext-livematch">
-            {text} - {subtext} over
-          </p>
+          <p className="subtext-livematch">{label}</p>
         </div>
       </div>
-      <SmallButton Text="Bekijken" />
+      <SmallButton Text="Bekijken" onClick={onViewClick} />
     </div>
   );
 };

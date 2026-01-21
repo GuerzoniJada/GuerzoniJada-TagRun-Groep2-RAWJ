@@ -13,9 +13,20 @@
   justify-content: space-between;
 }
 
-.custom-header h2 {
+.custom-header h3 {
   margin: 0;
-  font-size: 18px;
+
+}
+
+.arrow-back-left{
+  width: 2rem;
+  height: 2rem;
+
+}
+
+.scroll-container-edit{
+  overflow-y: auto;
+
 }
 
 .back {
@@ -251,6 +262,29 @@ option{
   font-weight: 700;
 }
 
+/* Styling when counter-value is an input */
+.counter .counter-value[type="number"]{
+  -moz-appearance: textfield;
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 56px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1rem;
+  outline: none;
+}
+
+/* Remove spinner in WebKit browsers */
+.counter .counter-value[type="number"]::-webkit-outer-spin-button,
+.counter .counter-value[type="number"]::-webkit-inner-spin-button{
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .custom-content {
   padding: 16px;
   display: flex;
@@ -258,7 +292,7 @@ option{
   gap: 18px;
   flex: 1 1 auto;
   overflow-y: auto;
-  padding-bottom: 140px; /* space for fixed save button */
+  
 }
 .text-input {
   padding: 12px;
@@ -269,27 +303,152 @@ option{
 
 
 .save-row {
-  position: fixed;
   left: 0;
   right: 0;
   bottom: 16px;
-  padding: 0 16px;
   z-index: 40;
   justify-content: center;
 }
 
-.save-row {
-  padding: 8px 0;
-}
 
 
-.basic-button-container
-{
-  padding-left: 1rem;
-  padding-right: 1rem;
-}
+
+
 
 
 .back-displaynone {
   visibility: hidden;
+}
+
+/* Success modal styles (same look as team-vs-team) */
+.save-modal {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.35);
+  z-index: 80;
+}
+.save-modal-content {
+  width: min(420px, 92%);
+  background: white;
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+  text-align: center;
+}
+.save-modal-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #e6fbef;
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  margin-bottom: 0.5rem;
+  border: 2px solid #cdeed8;
+}
+.save-modal-content h4 { margin: 0.25rem 0; }
+.save-modal-content p { margin: 0.5rem 0 1rem 0; color: #444; }
+.save-modal-close {
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  border: none;
+  background: var(--primary-color);
+  color: white;
+  cursor: pointer;
+}
+.save-modal-close:active { transform: scale(0.98); }
+
+.delete-button {
+  background: var(--blue-grey-color);
+  border: none;
+  padding: 1rem;
+  font-size: 1rem;
+  color: var(--error-color);
+  cursor: pointer;
+  border: solid 1px var(--error-color);
+  border-radius: 1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  background-color: var(--blue-grey-color);
+}
+
+/* Styles for "Geen limiet" checkbox and disabled counter state */
+.limit-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  width: 100%;
+  justify-content: flex-start;
+  color: var(--secondary-color);
+  font-size: 13px;
+}
+
+.limit-checkbox {
+  padding-left: .1875rem; /* align with other card padding */
+  box-sizing: border-box;
+}
+
+.limit-checkbox input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1.5px solid var(--blue-grey-stroke-color);
+  border-radius: 6px; /* rounded corners */
+  background: var(--white-layer2);
+  display: inline-block;
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+}
+
+.limit-checkbox input[type="checkbox"]:checked {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.limit-checkbox input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 6px;
+  height: 10px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.counter-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.counter .counter-value:disabled {
+  opacity: 0.6;
+  color: var(--muted);
+}
+
+.setting-card .limit-checkbox label {
+  cursor: pointer;
+}
+
+.delete-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  color: var(--secondary-color);
+  border-color: var(--blue-grey-stroke-color);
+  background-color: var(--white-layer2);
+}
+
+.delete-button:disabled h4 {
+  color: var(--secondary-color);
 }

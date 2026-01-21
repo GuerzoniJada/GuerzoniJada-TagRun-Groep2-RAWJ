@@ -72,6 +72,7 @@ export default function ManagementUsersEdit() {
 
   const [showConfirm, setShowConfirm] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   const handleDelete = () => {
     setShowConfirm(true);
@@ -87,32 +88,14 @@ export default function ManagementUsersEdit() {
         console.warn("No bracelet id for user, skipping session removal");
       }
 
-      // short pause for UX
-      await new Promise((r) => setTimeout(r, 600));
-
-      // fetch active users and navigate to next one if available
-      try {
-        const listRes = await fetch("http://172.30.248.104:8000/active_users");
-        if (listRes.ok) {
-          const json = await listRes.json();
-          const users = json.active_users || [];
-          // find next user that is not the removed bracelet (by braceletId) or not the current userid
-          const next = users.find((u: any) => {
-            if (braceletId && u.bracelet_id && u.bracelet_id === braceletId) return false;
-            if (userid && u.userid && u.userid === userid) return false;
-            return true;
-          });
-          if (next) {
-            navigate(`/admin/management-users-edit?name=${encodeURIComponent(next.name)}`);
-            return;
-          }
-        }
-      } catch (e) {
-        // ignore fetch errors and fallback to list
-        console.warn("Could not fetch next user", e);
-      }
-
-      navigate("/admin/management-users");
+      // Toon success modal
+      setShowSuccess(true);
+      
+      // Na 2 seconden navigeren naar gebruikerslijst
+      setTimeout(() => {
+        navigate("/admin/management-users");
+      }, 2000);
+      
     } catch (e: any) {
       alert("Fout bij het verwijderen uit sessie: " + (e.message || e));
     }
@@ -128,6 +111,28 @@ export default function ManagementUsersEdit() {
     '/images/avatars/avatar-7.jpg',
     '/images/avatars/avatar-8.jpg',
     '/images/avatars/avatar-9.jpg',
+    '/images/avatars/avatar-10.jpg',
+    '/images/avatars/avatar-11.jpg',
+    '/images/avatars/avatar-12.jpg',
+    '/images/avatars/avatar-13.jpg',
+    '/images/avatars/avatar-14.jpg',
+    '/images/avatars/avatar-15.jpg',
+    '/images/avatars/avatar-16.jpg',
+    '/images/avatars/avatar-17.jpg',
+    '/images/avatars/avatar-18.jpg',
+    '/images/avatars/avatar-19.jpg',
+    '/images/avatars/avatar-20.jpg',
+    '/images/avatars/avatar-21.jpg',
+    '/images/avatars/avatar-22.jpg',
+    '/images/avatars/avatar-23.jpg',
+    '/images/avatars/avatar-24.jpg',
+    '/images/avatars/avatar-25.jpg',
+    '/images/avatars/avatar-26.jpg',
+    '/images/avatars/avatar-27.jpg',
+    '/images/avatars/avatar-28.jpg',
+    '/images/avatars/avatar-29.jpg',
+    '/images/avatars/avatar-30.jpg',
+    '/images/avatars/avatar-31.jpg',
   ];
 
   const openAvatarPicker = () => {
@@ -260,6 +265,19 @@ export default function ManagementUsersEdit() {
               <div className="avatar-picker-actions">
                 <button className="confirm-cancel" onClick={() => setShowAvatarPicker(false)}>Annuleren</button>
               </div>
+            </div>
+          </div>
+        )}
+        {showSuccess && (
+          <div className="toast-container" role="status" aria-live="polite">
+            <div className="toast success-toast">
+              <div className="toast-icon">✕</div>
+              <div className="toast-text">
+                <span className="toast-title">Speler verwijderd</span>
+              </div>
+              <button className="toast-close" aria-label="Sluiten" onClick={() => setShowSuccess(false)}>
+                ✕
+              </button>
             </div>
           </div>
         )}

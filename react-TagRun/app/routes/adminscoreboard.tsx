@@ -112,8 +112,8 @@ export default function AdminScoreboard() {
     };
   }, [activeTab]);
 
-  console.log('Current activeTab:', activeTab);
-  console.log('Socket connected:', isConnected);
+  // console.log('Current activeTab:', activeTab);
+  // console.log('Socket connected:', isConnected);
 
   const handleTabClick = (tab: string) => {
     const currentIndex = tabOrder.indexOf(activeTab);
@@ -177,7 +177,8 @@ export default function AdminScoreboard() {
   };
 
   return (
-    <div>
+    <div className="adminscoreboard-wrapper">
+      <div className="adminscoreboard-scroll">
       <h3 className='Title-page'>Scorebord</h3>
 
       <div className="live-section">
@@ -238,7 +239,7 @@ export default function AdminScoreboard() {
           </div>
         )}
       </div>
-
+      </div>
       <BasicNav />
     </div>
   );

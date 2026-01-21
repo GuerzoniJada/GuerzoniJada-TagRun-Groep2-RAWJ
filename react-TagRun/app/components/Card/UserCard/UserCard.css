@@ -51,7 +51,33 @@
 
 .action-icon{
     color: var(--secondary-color);
-    max-width: 24px;
-    max-height: 24px;
 }
 
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+    .basic-card-container {
+        padding: 1.5rem 2rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .Avatar {
+        width: 4rem;
+        height: 4rem;
+    }
+
+    .basic-card-start-container {
+        gap: 1.5rem;
+    }
+
+    .text-group {
+        gap: 0.375rem;
+    }
+
+    .text-group h5 {
+        font-size: 1.125rem;
+    }
+
+    .Band {
+        font-size: 1rem;
+    }
+}

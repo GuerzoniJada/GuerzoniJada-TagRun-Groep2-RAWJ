@@ -20,6 +20,18 @@
     cursor: pointer;
 }
 
+/* lighter variant for use where button should be subtle */
+.basic-button.light {
+    background-color: var(--primary-color-fill-lighter);
+    color: var(--primary-color);
+}
+
+/* filled/active variant uses the normal primary color */
+.basic-button.filled {
+    background-color: var(--primary-color);
+    color: white;
+}
+
 .basic-button:disabled {
     background-color: #cccccc;
     cursor: not-allowed;
@@ -32,4 +44,16 @@
     background-color: transparent;
     border: none;
     color: white;
+}
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) and (max-width: 1024px) {
+    .basic-button {
+        padding: 1.25rem 2rem;
+        border-radius: 1.25rem;
+    }
+
+    .basic-button h4 {
+        font-size: 1.25rem;
+    }
 }
