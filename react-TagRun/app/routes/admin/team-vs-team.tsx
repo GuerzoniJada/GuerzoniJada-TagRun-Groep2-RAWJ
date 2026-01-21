@@ -113,11 +113,13 @@ export default function TeamVsTeam() {
     if (assigned) return;
     if (!addModal.team) return;
 
+    const maxPerTeam = sessionPlayers.length;
+
     if (addModal.team === 'blue') {
-      if (teamBlue.length >= 5) return;
+      if (teamBlue.length >= maxPerTeam) return;
       setTeamBlue((prev) => [...prev, player]);
     } else {
-      if (teamRed.length >= 5) return;
+      if (teamRed.length >= maxPerTeam) return;
       setTeamRed((prev) => [...prev, player]);
     }
     closeAddModal();
@@ -176,7 +178,6 @@ export default function TeamVsTeam() {
       </header>
 
       <main className="tvt-content">
-        
         <div className="shuffle-row">
           <button className="shuffle-button" onClick={handleShuffle} aria-label="Shuffle teams">
             <Shuffle size={18} />
@@ -187,7 +188,7 @@ export default function TeamVsTeam() {
         {/* Team Blauw */}
         <div className="team-card blue">
           <div className="team-header">
-            <span className="team-count">{teamBlue.length}/3 <Users size={16} /></span>
+            <span className="team-count">{teamBlue.length}/{sessionPlayers.length} <Users size={16} /></span>
              <h3 className="team-name">Team Blauw</h3>
           </div>
 
@@ -209,7 +210,7 @@ export default function TeamVsTeam() {
                 <span>{player.name}</span>
               </div>
             ))}
-            {teamBlue.length < 3 && (
+            {teamBlue.length < sessionPlayers.length && (
               <div className="add-player" onClick={() => handleAddPlayer('blue')}>
                 <div className="add-player-circle">
                   <Plus size={24} strokeWidth={3} />
@@ -232,7 +233,7 @@ export default function TeamVsTeam() {
         {/* Team Rood */}
         <div className="team-card red">
           <div className="team-header">
-            <span className="team-count">{teamRed.length}/3 <Users size={16} /></span>
+            <span className="team-count">{teamRed.length}/{sessionPlayers.length} <Users size={16} /></span>
             <h3 className="team-name">Team Rood</h3>
           </div>
 
@@ -254,7 +255,7 @@ export default function TeamVsTeam() {
                 <span>{player.name}</span>
               </div>
             ))}
-            {teamRed.length < 3 && (
+            {teamRed.length < sessionPlayers.length && (
               <div className="add-player" onClick={() => handleAddPlayer('red')}>
                 <div className="add-player-circle">
                   <Plus size={24} strokeWidth={3} />
@@ -274,7 +275,8 @@ export default function TeamVsTeam() {
               <div className="session-players">
                 {sessionPlayers.map((p) => {
                   const assigned = [...teamBlue, ...teamRed].some((t) => t.id === p.id);
-                  const teamFull = (addModal.team === 'blue' && teamBlue.length >= 5) || (addModal.team === 'red' && teamRed.length >= 5);
+                  const maxPerTeam = sessionPlayers.length;
+                  const teamFull = (addModal.team === 'blue' && teamBlue.length >= maxPerTeam) || (addModal.team === 'red' && teamRed.length >= maxPerTeam);
                   return (
                     <button key={p.id} type="button" className={`session-player ${assigned ? 'assigned' : ''}`} onClick={() => addExistingPlayer(p)} disabled={assigned || teamFull} title={assigned ? 'Al in een team' : teamFull ? 'Team is vol' : `Voeg ${p.name} toe`}>
                       <img src={p.avatar} alt={p.name} />
