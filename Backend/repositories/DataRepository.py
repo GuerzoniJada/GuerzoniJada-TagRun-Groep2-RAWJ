@@ -196,9 +196,9 @@ class DataRepository:
         return Database.execute_sql(Query)
     
     @staticmethod
-    def add_stoptime_run(runid, stoptime):
-        Query = "UPDATE runs SET stoptime = %s WHERE runid = %s"
-        params = [stoptime, runid]
+    def add_stoptime_run(stoptime):
+        Query = "UPDATE runs SET stoptime = %s WHERE stoptime IS NULL ORDER BY runid DESC LIMIT 1"
+        params = [stoptime]
         return Database.execute_sql(Query, params)
 
     # ===== SCOREBOARD QUERIES =====

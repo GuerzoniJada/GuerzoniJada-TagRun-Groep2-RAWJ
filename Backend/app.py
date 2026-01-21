@@ -524,7 +524,6 @@ async def deactivate_checkpoint(checkpoint_id: int):
 @app.post("/game/setup")
 async def receive_game(data:dict): 
     print("Received game data: ", data)
-    print("game type: ", data.get("run_type"))
     type_id =  data.get("run_type")
     global current_game
     current_game = type_id
@@ -820,7 +819,7 @@ async def checkpoint_hunt(data: dict):
 
     
         
-def handle_time_trial(data: dict):
+async def handle_time_trial(data: dict):
     parcour_id = data.get("parcour_id")
     user_id = data.get("user_id")
     DataRepository.add_run(
@@ -830,10 +829,11 @@ def handle_time_trial(data: dict):
     parcour = DataRepository.get_parcour_by_id(parcour_id)
     global checkpoint_sequence, current_checkpoint_index
     checkpoint_sequence = parcour.get("checkpoint_order", [])
+    checkpoint_sequence = json.loads(checkpoint_sequence)
+    print(checkpoint_sequence," ",type(checkpoint_sequence))
     current_checkpoint_index = 0
-
     if checkpoint_sequence:
-        asyncio.run(activate_checkpoint(checkpoint_sequence[0]))
+        await activate_checkpoint(checkpoint_sequence[0])
     
 
 
