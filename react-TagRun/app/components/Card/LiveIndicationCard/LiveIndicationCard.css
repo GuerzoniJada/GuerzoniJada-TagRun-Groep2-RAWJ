@@ -32,3 +32,14 @@
 .live-container.active{
     background: rgba(255,0,0,0.8);
 }
+
+@media screen and (min-width: 1500px) {
+    .live-text{
+        font-size: 1rem;
+    }
+
+    .live-icon{
+        height: 1.65rem;
+        width: 1.65rem;
+    }
+}
