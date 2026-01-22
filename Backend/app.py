@@ -378,6 +378,7 @@ async def create_user(user_data: dict):
         new_user = DataRepository.add_user(
             user_data.get("email"), user_data.get("name"), user_data.get("avatar_path")
         )
+        print(user_data)
         return {"new_user": new_user}
     except Exception as e:
         logger.error(f"Error creating user: {e}")
