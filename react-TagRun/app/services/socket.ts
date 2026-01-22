@@ -9,7 +9,6 @@ const SOCKET_URL = 'http://172.30.248.104:8000';
  * Deze verbindt met de Flask backend voor real-time updates
  */
 export const socket: Socket = io(SOCKET_URL, {
-  transports: ["websocket"],
   // Opties voor de socket connectie
   autoConnect: false, // We connecteren handmatig wanneer nodig
   reconnection: true, // Probeer automatisch opnieuw te connecteren

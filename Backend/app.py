@@ -1048,4 +1048,4 @@ async def handle_time_trial(data: dict):
 
 # Run the app
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(sio_app, host="0.0.0.0", port=8000)
