@@ -126,11 +126,11 @@ class DataRepository:
         return Database.get_rows(Query)
 
     @staticmethod
-    def update_user_info(user_id, name, email, avatar_path):
+    def update_user_info(user_id, name, email, bracelet_id,avatar_path):
         Query = (
-            "UPDATE users SET name = %s, email = %s, avatar_path = %s WHERE userid = %s"
+            "UPDATE users SET name = %s, email = %s, bracelet_id = %s, avatar_path = %s WHERE userid = %s"
         )
-        params = [name, email, avatar_path, user_id]
+        params = [name, email, bracelet_id, avatar_path, user_id]
         return Database.execute_sql(Query, params)
 
     @staticmethod
@@ -152,9 +152,9 @@ class DataRepository:
         return Database.execute_sql(Query, params)
 
     @staticmethod
-    def add_user(email, name, avatar_path):
-        Query = "INSERT INTO users (email, name, avatar_path, bracelet_id) VALUES (%s, %s, %s)"
-        params = [email, name, avatar_path]
+    def add_user(email, name, bracelet_id, avatar_path):
+        Query = "INSERT INTO users (email, name, bracelet_id, avatar_path) VALUES (%s, %s, %s, %s)"
+        params = [email, name, bracelet_id, avatar_path]
         return Database.execute_sql(Query, params)
     
     @staticmethod
