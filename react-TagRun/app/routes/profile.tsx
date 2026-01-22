@@ -46,8 +46,17 @@ export default function Profile() {
       setRunLogs(logsPerRun);
       setLoading(false);
     } catch (err: any) {
-      setError(err.message);
-      setLoading(false);
+      console.error('[Profile] Fout bij ophalen runs:', err);
+      // Als er geen runs zijn (422 of 404), toon gewoon lege staat
+      // Anders toon error
+      if (err.message && err.message.includes('422')) {
+        setRuns([]);
+        setRunLogs({});
+        setLoading(false);
+      } else {
+        setError(err.message || 'Kon gegevens niet laden');
+        setLoading(false);
+      }
     }
   }
 
@@ -101,14 +110,29 @@ export default function Profile() {
   const tijdenLaatste = berekenTijden(latestRunLogs);
   const totalTimeLaatste = berekenTotalTime(latestRunLogs);
 
-  const avatarSrc = currentUser?.avatar ;
+  const avatarSrc = currentUser?.avatar;
 
   return (
     <div className="profile-container">
       <UserHeaderBar text="Profiel" avatar={<img src={avatarSrc} alt="Avatar" className="Avatar" />} />
 
       {loading && <div style={{ textAlign: 'center', padding: '2rem' }}>Loading...</div>}
-      {error && <div style={{ color: 'red', textAlign: 'center', padding: '2rem' }}>Fout: {error}</div>}
+      {error && (
+        <div
+          style={{
+            color: '#dc3545',
+            textAlign: 'center',
+            padding: '2rem',
+            backgroundColor: '#f8d7da',
+            borderRadius: '0.5rem',
+            margin: '1rem',
+            border: '1px solid #f5c6cb',
+          }}
+        >
+          <p style={{ margin: 0, fontSize: '1rem', fontWeight: '500' }}>Oops! Kon gegevens niet laden</p>
+          <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.9rem', opacity: 0.8 }}>{error}</p>
+        </div>
+      )}
 
       <h5 className="Mid-Title">Laatste Prestatie</h5>
       {!loading && !error && runs.length === 0 ? (

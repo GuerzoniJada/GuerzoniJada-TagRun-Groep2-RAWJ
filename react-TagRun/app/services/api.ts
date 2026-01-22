@@ -21,6 +21,10 @@ export async function getAllUserRuns(userId: number): Promise<any[]> {
   for (const baseUrl of API_URLS) {
     try {
       const response = await fetch(`${baseUrl}/users/${userId}/runs`);
+      // 404 en 422 betekenen dat er geen runs zijn
+      if (response.status === 404 || response.status === 422) {
+        return [];
+      }
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
