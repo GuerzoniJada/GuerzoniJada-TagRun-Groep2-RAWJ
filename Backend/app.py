@@ -11,6 +11,20 @@ import uvicorn
 import json
 from repositories.DataRepository import DataRepository
 import asyncio
+import logging
+
+from Classes.ESPState import ESPState
+from Classes.ESPConnectionManager import ESPConnectionManager
+
+manager = ESPConnectionManager()
+
+# Initalisaties
+esp_states = {}
+current_checkpoint_index = 0
+checkpoint_sequence = []
+scanned_checkpoints_per_run = []
+current_game = None
+
 
 # import RPi.GPIO as GPIO
 import threading
@@ -39,51 +53,6 @@ app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
 
 SESSION_KEY = "admin_authenticated"
 
-active_connections = []
-pending_confirms = {}
-
-
-# Websocket Config
-async def ws_connect(websocket: WebSocket):
-    await websocket.accept()
-    websocket.client_ip = websocket.client.host
-    active_connections.append(websocket)
-
-
-async def ws_disconnect(websocket: WebSocket):
-    print("Disconnecting websocket", websocket.client_ip)
-    active_connections.remove(websocket)
-
-
-async def ws_broadcast(message: str):
-    for connection in active_connections:
-        await connection.send_text(message)
-
-
-async def ws_send_to_ip(ip: str, message: str):
-    for ws in active_connections:
-        if getattr(ws, "client_ip", None) == ip:
-            await ws.send_text(message)
-            return
-    raise Exception(f"No active WebSocket connection found for IP {ip}")
-
-
-def ws_send_to_ip_check(ip: str, message: str):
-    for conn in active_connections:
-        if conn in active_connections:
-            return True
-
-    event = threading.Event()
-    pending_confirms[ip] = event
-
-    # asyncio.run(send_json(json.loads(message)))
-
-    responded = event.wait(timeout=20)
-
-    pending_confirms.pop(ip, None)
-
-    return responded
-
 # Helper
 def admin_required(func):
     @wraps(func)
@@ -93,45 +62,19 @@ def admin_required(func):
         return await func(request, *args, **kwargs)
 
 # Websocket Routes
-@app.websocket("/ws")
-async def websocket_endpoint(websocket: WebSocket):
-    await ws_connect(websocket)
-    try:
-        while True:
-            data = await websocket.receive_text()
-            print(f"Received van ESP: {data}")
-            data = json.loads(data)
-            msg_type = data.get("type")
-            if msg_type == "rfid":
-                await handle_rfid(data)
-            if msg_type == "confirm":
-                await handle_confirm(data)
-
-            await websocket.send_text(f"ACK: {data}")
-    except WebSocketDisconnect:
-        ws_disconnect(websocket)
-        print("ESP32 disconnected")
-
-
-@app.websocket("/ws/{ip}")
-async def ws_endpoint_ip(websocket: WebSocket, ip: str):
-    await websocket.accept()
+@app.websocket("/ws/{device_id}")
+async def esp_ws(websocket: WebSocket, device_id: str):
+    await manager.connect(device_id, websocket)
 
     try:
         while True:
             data = await websocket.receive_json()
+            await handle_esp_message(device_id, data)
 
-            if data.get("type") == "confirm":
-                event = pending_confirms.get(ip)
-                if event:
-                    event.set()
-
-    except Exception:
-        pass
+    except WebSocketDisconnect:
+        await manager.disconnect(device_id)
 
 
-# Add logging
-import logging
 
 logging.basicConfig(
     level=logging.INFO,
@@ -157,12 +100,13 @@ async def lifespan_manager(app: FastAPI):
     # Geef controle aan FastAPI/Socket.IO
     yield
 
-    # GPIO cleanup and goodbye
-    GPIO.cleanup()
-    logger.info("GPIO cleaned up - bye!")
 
 
 # FastAPI endpoints
+@app.on_event("startup")
+async def startup():
+    asyncio.create_task(heartbeat_watchdog())
+
 @app.get("/")
 async def root():
     return {"message": "Welcome to the TagRun Backend!"}
@@ -430,22 +374,6 @@ async def create_run(run_data: dict):
     
 
 
-@app.post("/runs")
-async def create_run(run_data: dict):
-    try:
-        new_run = DataRepository.add_run(
-            run_data.get("starttime"),
-            run_data.get("stoptime"),
-            run_data.get("userid"),
-            run_data.get("parcourid"),
-            run_data.get("type_run_id"),
-        )
-        return {"new_run": new_run}
-    except Exception as e:
-        logger.error(f"Error creating run: {e}")
-        raise HTTPException(status_code=500, detail="Internal Server Error")
-
-
 @app.put("/bracelets/{bracelet_id}")
 async def update_bracelet_status(bracelet_id: str):
     try:
@@ -469,65 +397,59 @@ async def reset_all_bracelets():
 @app.get("/locate/{checkpoint_id}")
 async def locate_checkpoint(checkpoint_id: int):
     try:
-        ip = DataRepository.get_checkpoint_ip_by_id(checkpoint_id)
-        if not ip:
-            return {"message": f"No IP found for checkpoint {checkpoint_id}"}
+        device_id = DataRepository.get_device_id_by_checkpoint_id(checkpoint_id)
+        if not device_id:
+            return {"message": f"No device ID found for checkpoint {checkpoint_id}"}
         ws_message = json.dumps({"type": "locate"})
 
-        await ws_send_to_ip(ip, ws_message)
+        await manager.send(device_id, ws_message)
         return {
-            "message": f"Locate command sent to checkpoint {checkpoint_id} at IP {ip}"
+            "message": f"Locate command sent to checkpoint {device_id}"
         }
 
     except Exception as e:
         logger.error(f"Error sending locate command to checkpoint {checkpoint_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    finally:
-        return {"message": "Locate command sent"}
 
 
 @app.get("/checkpoint/on/{checkpoint_id}")
 async def activate_checkpoint(checkpoint_id: int):
     try:
-        ip = DataRepository.get_checkpoint_ip_by_id(checkpoint_id)
-        if not ip:
-            return {"message": f"No IP found for checkpoint {checkpoint_id}"}
+        device_id = DataRepository.get_device_id_by_checkpoint_id(checkpoint_id)
+        if not device_id:
+            return {"message": f"No device ID found for checkpoint {checkpoint_id}"}
         ws_message = json.dumps({"type": "checkpoint_on"})
 
-        await ws_send_to_ip(ip, ws_message)
+        await manager.send(device_id, ws_message)
         return {
-            "message": f"Activate command sent to checkpoint {checkpoint_id} at IP {ip}"
+            "message": f"Activate command sent to checkpoint {device_id}"
         }
 
     except Exception as e:
         logger.error(
-            f"Error sending activate command to checkpoint {checkpoint_id}: {e}"
+            f"Error sending activate command to checkpoint {device_id}: {e}"
         )
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    finally:
-        return {"message": "Activate command sent"}
 
 
 @app.get("/checkpoint/off/{checkpoint_id}")
 async def deactivate_checkpoint(checkpoint_id: int):
     try:
-        ip = DataRepository.get_checkpoint_ip_by_id(checkpoint_id)
-        if not ip:
-            return {"message": f"No IP found for checkpoint {checkpoint_id}"}
+        device_id = DataRepository.get_device_id_by_checkpoint_id(checkpoint_id)
+        if not device_id:
+            return {"message": f"No device ID found for checkpoint {checkpoint_id}"}
         ws_message = json.dumps({"type": "checkpoint_off"})
 
-        await ws_send_to_ip(ip, ws_message)
+        await manager.send(device_id, ws_message)
         return {
-            "message": f"Deactivate command sent to checkpoint {checkpoint_id} at IP {ip}"
+            "message": f"Deactivate command sent to checkpoint {device_id}"
         }
 
     except Exception as e:
         logger.error(
-            f"Error sending deactivate command to checkpoint {checkpoint_id}: {e}"
+            f"Error sending deactivate command to checkpoint {device_id}: {e}"
         )
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    finally:
-        return {"message": "Deactivate command sent"}
 
 
 @app.post("/admin/login")
@@ -616,6 +538,31 @@ async def delete_parcour(parcour_id: int):
 
 # Functions
 
+async def handle_esp_message(device_id: str, data: dict):
+    if device_id not in esp_states:
+        esp_states[device_id] = ESPState()
+    
+    esp_states[device_id].last_seen = time.time()
+    
+    match data.get("type"):
+        case "heartbeat":
+            return
+        case "rfid":
+            data["device"] = device_id
+            await handle_rfid(data)
+        case _:
+            logger.warning(f"Unknown message type from device {device_id}: {data.get('type')}")
+    
+async def heartbeat_watchdog():
+    while True:
+        now = time.time()
+        for device_id, state in esp_states.items():
+            if now - state.last_seen > 10:
+                print(f"Device {device_id} is offline")
+                await manager.disconnect(device_id)
+                esp_states.pop(device_id, None)
+        await asyncio.sleep(5)
+
 def seconds_to_time(seconds: float) -> str:
     seconds = seconds % 86400
     hours = int(seconds // 3600)
@@ -671,44 +618,6 @@ async def handle_rfid(data: dict):
                     DataRepository.add_stoptime_run(seconds_to_time(time.time()))
                     print("Time Trial voltooid!")
                 
-
-
-async def handle_confirm(data: dict):
-    ip = data.get("ip")
-    device = data.get("device")
-    DataRepository.update_checkpoints(ip, 1, device)
-    print(f"Checkpoint {device} updated with IP {ip}")
-    return
-
-
-async def handle_disconnect(data: dict):
-    device = data.get("device")
-    DataRepository.update_checkpoints("", 0, device)
-    print(f"Checkpoint {device} set to unavailable")
-    return
-
-
-def check_checkpoint_status():
-    while True:
-        print("Checking checkpoint status...")
-        checkpoints = DataRepository.get_checkpoints()
-
-        for checkpoint in checkpoints:
-            if checkpoint["available"]:
-                active = ws_send_to_ip_check(
-                    checkpoint["checkpoint_ip"], json.dumps({"type": "confirm"})
-                )
-
-                if not active:
-                    DataRepository.update_checkpoints(
-                        "", 0, checkpoint["checkpoint_name"]
-                    )
-                    logger.warning(
-                        f"Checkpoint {checkpoint['checkpoint_name']} gemarkeerd als inactief"
-                    )
-
-        time.sleep(60)
-
 
 # Socket.IO Handlers
 
@@ -861,9 +770,7 @@ async def broadcast_scoreboard_update():
     await sio.emit("live_runner_update", {"runner": data["live_runner"], "isLive": data["is_live"]})
 
     # logger.info("[Socket.IO] Scoreboard update succesvol gebroadcast!")
-
-
-threading.Thread(target=check_checkpoint_status, daemon=True).start()
+    
 
 # Games
 
