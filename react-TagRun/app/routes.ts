@@ -8,6 +8,9 @@ export default [
   // Admin login (PUBLIC)
   route("admin/login", "routes/admin/login.tsx"),
 
+  // 404 Not Found
+  route("*", "routes/404.tsx"),
+
   // Admin protected layout
   route("admin", "routes/admin/_layout.tsx", [
     route("scoreboard", "routes/adminscoreboard.tsx"),
