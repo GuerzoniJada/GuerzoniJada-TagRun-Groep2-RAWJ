@@ -83,7 +83,7 @@ export default function TeamVsTeam() {
         const users = (json.active_users || []).map((u: any) => ({
           id: u.userid,
           name: u.name || `User ${u.userid}`,
-          avatar: u.avatar_path || "/images/avatars/avatar1-EmmaW.jpg",
+          avatar: u.avatar_path ,
         }));
         setSessionPlayers(users);
 

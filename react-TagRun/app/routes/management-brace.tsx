@@ -78,7 +78,7 @@ export default function ManagementBrace() {
         <h3 className="title-page">Beheer</h3>
         <NavLine />
         <div className="rest-title-bar">
-          <h5 className="Mid-Title">Spelers beheren</h5>
+          <h5 className="Mid-Title">Bandjes beheren</h5>
           <button className="Reset-Button" onClick={resetAllBracelets}>
             Reset alles
           </button>

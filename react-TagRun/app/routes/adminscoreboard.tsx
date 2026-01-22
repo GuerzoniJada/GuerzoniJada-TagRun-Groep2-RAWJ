@@ -341,7 +341,7 @@ export default function AdminScoreboard() {
 
         <div className="live-section">
           <div className="live-section-header">
-            <h3 className="section-title">Aan het spelen</h3>
+            <h5 className="section-title">Aan het spelen</h5>
             <LiveIndicationCard isLive={isLive} />
           </div>
           {isLive && liveRunner ? (
@@ -356,7 +356,7 @@ export default function AdminScoreboard() {
 
         <div className="scoreboard-content">
           <div className="tabs-header">
-            <h3 className="section-title">Ranglijst</h3>
+            <h5 className="section-title">Ranglijst</h5>
             <div className="tabs">
               <button className={activeTab === 'sessie' ? 'tab active' : 'tab'} onClick={() => handleTabClick('sessie')}>
                 Sessie
