@@ -49,7 +49,13 @@ ENDPOINT = ""
 SECRET_KEY = "0aebd57aabf613c5977332c340450fe9e54b7329e9b1cd4df0ab36f2f5c456ab"
 ADMIN_PASSWORD_HASH = "ce0bb01fb0546673a17f6fa46f2c288809b0772340e9474368fc7a9634fb3b8e"
 
-app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
+app.add_middleware(
+    SessionMiddleware, 
+    secret_key=SECRET_KEY,
+    same_site="none",  # Nodig voor cross-origin requests
+    https_only=False,  # Zet op True in productie met HTTPS
+    max_age=60 * 60 * 24,  # Sessie geldig voor 24 uur
+)
 
 SESSION_KEY = "admin_authenticated"
 
@@ -461,6 +467,9 @@ async def admin_login(request: Request):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Wachtwoord is vereist.")
     
     hashed_password = hashlib.sha256(password.encode()).hexdigest()
+    logger.info(f"Login attempt - Input hash: {hashed_password}")
+    logger.info(f"Expected hash: {ADMIN_PASSWORD_HASH}")
+    
     if hashed_password == ADMIN_PASSWORD_HASH:
         request.session[SESSION_KEY] = True
         return {"message": "Inloggen succesvol."}
@@ -781,12 +790,22 @@ def handle_team_vs_team(data: dict):
     
     
 
-def handle_reverse_run(data: dict):
+async def handle_reverse_run(data: dict):
     parcour_id = data.get("parcour_id")
     user_id = data.get("user_id")
     DataRepository.add_run(
         starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=2
     )
+
+    parcour = DataRepository.get_parcour_by_id(parcour_id)
+    global checkpoint_sequence, current_checkpoint_index
+    checkpoint_sequence = parcour.get("checkpoint_order", [])
+    checkpoint_sequence = json.loads(checkpoint_sequence)
+    checkpoint_sequence.reverse()
+    print(checkpoint_sequence," ",type(checkpoint_sequence))
+    current_checkpoint_index = 0
+    if checkpoint_sequence:
+        await activate_checkpoint(checkpoint_sequence[0])
     
 
 async def handle_randomizer(data: dict):
@@ -822,12 +841,21 @@ async def checkpoint_hunt(data: dict):
 
     
         
-def handle_time_trial(data: dict):
+async def handle_time_trial(data: dict):
     parcour_id = data.get("parcour_id")
     user_id = data.get("user_id")
     DataRepository.add_run(
         starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=5
     )
+
+    parcour = DataRepository.get_parcour_by_id(parcour_id)
+    global checkpoint_sequence, current_checkpoint_index
+    checkpoint_sequence = parcour.get("checkpoint_order", [])
+    checkpoint_sequence = json.loads(checkpoint_sequence)
+    print(checkpoint_sequence," ",type(checkpoint_sequence))
+    current_checkpoint_index = 0
+    if checkpoint_sequence:
+        await activate_checkpoint(checkpoint_sequence[0])
 
 # socket_enabled = False
 
