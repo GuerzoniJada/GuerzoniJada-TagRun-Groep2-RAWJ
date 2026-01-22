@@ -1,5 +1,6 @@
 import { Outlet, Links, Meta, ScrollRestoration, Scripts } from 'react-router';
 import type { Route } from './+types/root';
+import { AuthProvider } from './contexts/AuthContext';
 
 import './app.css';
 
@@ -39,5 +40,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  return (
+    <AuthProvider>
+      <Outlet />
+    </AuthProvider>
+  );
 }

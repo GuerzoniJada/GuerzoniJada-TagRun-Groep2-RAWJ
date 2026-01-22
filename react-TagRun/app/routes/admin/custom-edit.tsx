@@ -76,7 +76,9 @@ export default function CustomEdit() {
   useEffect(() => {
     const fetchParcourNames = async () => {
       try {
-        const response = await fetch('http://172.30.248.104:8000/parcours_names');
+        const response = await fetch('http://172.30.248.104:8000/parcours_names', {
+          credentials: 'include'
+        });
         const data = await response.json();
         const items: ParcourOption[] = data.parcour_names.map((parcour: { parcourid: number; name: string }) => ({
           parcourid: parcour.parcourid,
@@ -114,7 +116,9 @@ export default function CustomEdit() {
 
       // Fetch parcour details from API
       setIsLoadingParcourDetails(true);
-      fetch(`http://172.30.248.104:8000/custom_info/${selectedParcourId}`)
+      fetch(`http://172.30.248.104:8000/custom_info/${selectedParcourId}`, {
+        credentials: 'include'
+      })
         .then((res) => res.json())
             .then((data) => {
           if (data.parcour && Array.isArray(data.parcour) && data.parcour.length > 0) {
@@ -188,6 +192,7 @@ export default function CustomEdit() {
           headers: {
             'Content-Type': 'application/json',
           },
+          credentials: 'include',
           body: JSON.stringify(body),
         });
 
@@ -234,6 +239,7 @@ export default function CustomEdit() {
           headers: {
             'Content-Type': 'application/json',
           },
+          credentials: 'include',
           body: JSON.stringify(body),
         });
 
@@ -265,6 +271,7 @@ export default function CustomEdit() {
     try {
       const response = await fetch(`http://172.30.248.104:8000/parcours/${selectedParcourId}`, {
         method: 'DELETE',
+        credentials: 'include',
       });
 
       if (!response.ok) {
