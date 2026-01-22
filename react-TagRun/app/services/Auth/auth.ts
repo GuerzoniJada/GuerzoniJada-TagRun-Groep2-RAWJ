@@ -1,12 +1,24 @@
 // auth.ts
-export async function checkAdmin() {
-  return fetch("/admin/check", {
-    credentials: "include",
-  });
+const API_BASE = "http://172.30.248.104:8000";
+
+export async function checkAdmin(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/admin/check`, {
+      credentials: "include",
+    });
+    if (!res.ok) {
+      return false;
+    }
+    const data = await res.json();
+    return data.logged_in === true;
+  } catch (error) {
+    console.error("Error checking admin status:", error);
+    return false;
+  }
 }
 
-export async function login(password: string) {
-  return fetch("/admin/login", {
+export async function login(password: string): Promise<Response> {
+  return fetch(`${API_BASE}/admin/login`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
@@ -14,8 +26,8 @@ export async function login(password: string) {
   });
 }
 
-export async function logout() {
-  return fetch("/admin/logout", {
+export async function logout(): Promise<Response> {
+  return fetch(`${API_BASE}/admin/logout`, {
     method: "POST",
     credentials: "include",
   });

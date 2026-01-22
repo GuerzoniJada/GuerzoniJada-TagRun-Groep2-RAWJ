@@ -5,6 +5,7 @@ import '../../styles/admin-login.css';
 import InputField from '../../components/Fields/InputFields/InputField';
 import BasicButton from '../../components/Buttons/BasicButton/BasicButton';
 import { useAuth } from '../../contexts/AuthContext';
+import { login } from '../../services/Auth/auth';
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: 'Admin Login - TagRun' }, { name: 'description', content: 'Admin wachtwoord invoer' }];
@@ -24,12 +25,7 @@ export default function AdminLogin() {
     setError(null);
     
     try {
-      const res = await fetch('http://172.30.248.104:8000/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ password }),
-      });
+      const res = await login(password);
 
       if (res.ok) {
         // Refresh auth state voor admin check
