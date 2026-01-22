@@ -73,6 +73,16 @@
     flex: 0 0 auto;
 }
 
+/* Highlight for the currently logged-in user */
+.ranking-card.current-player{
+    border-left: 0.4rem solid rgba(59,130,246,0.9);
+}
+
+.ranking-card.current-player .player-name,
+.ranking-card.current-player .player-time{
+    color: #1e3a8a;
+}
+
 .ranking-card:last-child{
     border-bottom: none;
 }

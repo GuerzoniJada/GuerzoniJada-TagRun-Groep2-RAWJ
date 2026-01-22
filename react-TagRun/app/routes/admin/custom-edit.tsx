@@ -1,14 +1,11 @@
 import type { Route } from './+types/custom-edit';
 import '../../styles/custom-edit.css';
 import { ChevronLeft, Trash2, Plus, Minus, List } from 'lucide-react';
-import { Check } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import BasicButton from '~/components/Buttons/BasicButton/BasicButton';
 import { useState, useRef, useEffect } from 'react';
 import { useCallback } from 'react';
 import { useSocket } from '~/hooks/useSocket';
-import ConfirmModal from '~/components/Modal/ConfirmModal';
-import SuccessModal from '~/components/Modal/SuccessModal';
 
 type ParcourOption = { parcourid: number; name: string };
 
@@ -65,8 +62,11 @@ export default function CustomEdit() {
   const [selectedParcourId, setSelectedParcourId] = useState<number | null>(null);
   const [isNewParkour, setIsNewParkour] = useState(false);
   const [checkpoints, setCheckpoints] = useState<string[]>(['Checkpoint 1', 'Checkpoint 2', 'Checkpoint 3', 'Checkpoint 4']);
+  const MAX_CHECKPOINTS = 5;
   const [maxPlayers, setMaxPlayers] = useState<number>(8);
   const [timeLimit, setTimeLimit] = useState<number>(10);
+  const [unlimitedPlayers, setUnlimitedPlayers] = useState<boolean>(false);
+  const [unlimitedTime, setUnlimitedTime] = useState<boolean>(false);
   const [name, setName] = useState<string>('');
   const [showSavedModal, setShowSavedModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -115,7 +115,7 @@ export default function CustomEdit() {
       setIsLoadingParcourDetails(true);
       fetch(`http://172.30.248.104:8000/custom_info/${selectedParcourId}`)
         .then((res) => res.json())
-        .then((data) => {
+            .then((data) => {
           if (data.parcour && Array.isArray(data.parcour) && data.parcour.length > 0) {
             const items = data.parcour;
 
@@ -128,8 +128,22 @@ export default function CustomEdit() {
 
             // Get max_time and max_persons from first item (same for all items of same parcour)
             const firstItem = items[0];
-            setTimeLimit(Math.ceil(firstItem.max_time / 60)); // Convert seconds to minutes
-            setMaxPlayers(firstItem.max_persons);
+            // If backend uses 0 to indicate no limit, map to unlimited flag
+            if (firstItem.max_time === 0) {
+              setUnlimitedTime(true);
+              setTimeLimit(0);
+            } else {
+              setUnlimitedTime(false);
+              setTimeLimit(Math.ceil(firstItem.max_time / 60)); // Convert seconds to minutes
+            }
+
+            if (firstItem.max_persons === 0) {
+              setUnlimitedPlayers(true);
+              setMaxPlayers(0);
+            } else {
+              setUnlimitedPlayers(false);
+              setMaxPlayers(firstItem.max_persons);
+            }
           }
           setIsLoadingParcourDetails(false);
         })
@@ -141,7 +155,11 @@ export default function CustomEdit() {
   }, [selectedParcourId, isNewParkour, emit]);
 
   // Form validation
-  const isFormValid = name.trim() !== '' && checkpoints.length > 0 && maxPlayers > 0 && timeLimit > 0;
+  const isFormValid =
+    name.trim() !== '' &&
+    checkpoints.length > 0 &&
+    (maxPlayers > 0 || unlimitedPlayers) &&
+    (timeLimit > 0 || unlimitedTime);
   const canDelete = !isNewParkour && selectedParcourId !== null;
 
   const handleSave = useCallback(async () => {
@@ -158,8 +176,8 @@ export default function CustomEdit() {
 
       const body = {
         name: name,
-        max_time: timeLimit * 60, // Convert minutes to seconds
-        max_persons: maxPlayers,
+        max_time: unlimitedTime ? 0 : timeLimit * 60, // 0 = no limit
+        max_persons: unlimitedPlayers ? 0 : maxPlayers,
         checkpoint_order: JSON.stringify(checkpointIds),
       };
 
@@ -180,7 +198,7 @@ export default function CustomEdit() {
         setShowSavedModal(true);
         setTimeout(() => {
           setShowSavedModal(false);
-          navigate('/custom');
+          navigate('/admin/games');
         }, 1200);
       } catch (error) {
         console.error('Error creating parcour:', error);
@@ -204,8 +222,8 @@ export default function CustomEdit() {
       const body = {
         parcourid: selectedParcourId,
         name: name,
-        max_time: timeLimit * 60, // Convert minutes to seconds
-        max_persons: maxPlayers,
+        max_time: unlimitedTime ? 0 : timeLimit * 60, // 0 = no limit
+        max_persons: unlimitedPlayers ? 0 : maxPlayers,
         checkpoint_order: JSON.stringify(checkpointIds),
       };
 
@@ -226,7 +244,7 @@ export default function CustomEdit() {
         setShowSavedModal(true);
         setTimeout(() => {
           setShowSavedModal(false);
-          navigate('/custom');
+          navigate('/admin/games');
         }, 1200);
       } catch (error) {
         console.error('Error updating parcour:', error);
@@ -257,16 +275,36 @@ export default function CustomEdit() {
       setShowDeletedModal(true);
       setTimeout(() => {
         setShowDeletedModal(false);
-        navigate(-1);
+        navigate('/admin/games');
       }, 1200);
     } catch (error) {
       console.error('Error deleting parcour:', error);
       setShowDeleteModal(false);
-      alert('Er is een fout opgetreden bij het verwijderen van de parkour');
+      // Could add error modal here if needed
     }
   }, [selectedParcourId, navigate]);
 
-  const addCheckpoint = () => setCheckpoints((c) => [...c, `Checkpoint ${c.length + 1}`]);
+  const addCheckpoint = () =>
+    setCheckpoints((c) => {
+      if (c.length >= MAX_CHECKPOINTS) return c;
+      const nums = c
+        .map((cp) => {
+          const m = cp.match(/Checkpoint (\d+)/);
+          return m ? parseInt(m[1], 10) : null;
+        })
+        .filter((n) => n != null) as number[];
+      const existing = new Set(nums);
+      let missing: number | null = null;
+      for (let i = 1; i <= MAX_CHECKPOINTS; i++) {
+        if (!existing.has(i)) {
+          missing = i;
+          break;
+        }
+      }
+      if (missing == null) return c;
+      const label = `Checkpoint ${missing}`;
+      return [...c, label];
+    });
   const removeCheckpoint = (idx: number) => setCheckpoints((c) => c.filter((_, i) => i !== idx));
   const dragSrcIndex = useRef<number | null>(null);
 
@@ -357,6 +395,28 @@ export default function CustomEdit() {
     dragSrcIndex.current = null;
   };
 
+    // Handlers to allow typing values into the counters
+    const handleMaxPlayersChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      // strip leading zeros while typing
+      const raw = e.target.value.replace(/^0+(?=\d)/, '');
+      const v = parseInt(raw === '' ? '0' : raw, 10);
+      setMaxPlayers(Number.isNaN(v) ? 0 : v);
+    };
+
+    const handleMaxPlayersBlur = () => {
+      setMaxPlayers((v) => Math.max(1, v));
+    };
+
+    const handleTimeLimitChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const raw = e.target.value.replace(/^0+(?=\d)/, '');
+      const v = parseInt(raw === '' ? '0' : raw, 10);
+      setTimeLimit(Number.isNaN(v) ? 0 : v);
+    };
+
+    const handleTimeLimitBlur = () => {
+      setTimeLimit((v) => Math.max(1, v));
+    };
+
   return (
     <div className="custom-page">
       <div className="scroll-container-edit">
@@ -379,10 +439,10 @@ export default function CustomEdit() {
                 if (v === '+ Nieuwe parkour maken') {
                   setIsNewParkour(true);
                   setSelectedParcourId(null);
-                  setName('');
                   setCheckpoints([]);
                   setMaxPlayers(0);
                   setTimeLimit(0);
+                  setName('');
                 } else {
                   setIsNewParkour(false);
                   setParkourType(v);
@@ -413,9 +473,11 @@ export default function CustomEdit() {
               ))}
             </ul>
 
-            <button className="add-checkpoint" onClick={addCheckpoint}>
-              <Plus size={16} /> Voeg een checkpoint toe
-            </button>
+            {checkpoints.length < MAX_CHECKPOINTS && (
+              <button className="add-checkpoint" onClick={addCheckpoint}>
+                <Plus size={16} /> Voeg een checkpoint toe
+              </button>
+            )}
           </section>
 
           <section className="settings">
@@ -425,26 +487,52 @@ export default function CustomEdit() {
               <div className="setting-card">
                 <label className="small-label">Max spelers</label>
                 <div className="counter">
-                  <button onClick={() => setMaxPlayers((v) => Math.max(1, v - 1))} className="counter-btn">
+                  <button onClick={() => setMaxPlayers((v) => Math.max(1, v - 1))} className="counter-btn" disabled={unlimitedPlayers}>
                     <Minus />
                   </button>
-                  <div className="counter-value">{maxPlayers}</div>
-                  <button onClick={() => setMaxPlayers((v) => v + 1)} className="counter-btn">
+                  <input
+                    className="counter-value"
+                    type="number"
+                    min={1}
+                    value={maxPlayers === 0 ? '' : maxPlayers}
+                    onChange={handleMaxPlayersChange}
+                    onBlur={handleMaxPlayersBlur}
+                    disabled={unlimitedPlayers}
+                    aria-label="Max spelers"
+                  />
+                  <button onClick={() => setMaxPlayers((v) => v + 1)} className="counter-btn" disabled={unlimitedPlayers}>
                     <Plus />
                   </button>
+                </div>
+                <div className="limit-checkbox">
+                  <input id="unlimitedPlayers" type="checkbox" checked={unlimitedPlayers} onChange={(e) => { setUnlimitedPlayers(e.target.checked); if (e.target.checked) setMaxPlayers(0); else setMaxPlayers(1); }} />
+                  <label htmlFor="unlimitedPlayers">Geen limiet</label>
                 </div>
               </div>
 
               <div className="setting-card">
                 <label className="small-label">Tijd limiet (min)</label>
                 <div className="counter">
-                  <button onClick={() => setTimeLimit((v) => Math.max(1, v - 1))} className="counter-btn">
+                  <button onClick={() => setTimeLimit((v) => Math.max(1, v - 1))} className="counter-btn" disabled={unlimitedTime}>
                     <Minus />
                   </button>
-                  <div className="counter-value">{timeLimit}</div>
-                  <button onClick={() => setTimeLimit((v) => v + 1)} className="counter-btn">
+                  <input
+                    className="counter-value"
+                    type="number"
+                    min={1}
+                    value={timeLimit === 0 ? '' : timeLimit}
+                    onChange={handleTimeLimitChange}
+                    onBlur={handleTimeLimitBlur}
+                    disabled={unlimitedTime}
+                    aria-label="Tijd limiet (min)"
+                  />
+                  <button onClick={() => setTimeLimit((v) => v + 1)} className="counter-btn" disabled={unlimitedTime}>
                     <Plus />
                   </button>
+                </div>
+                <div className="limit-checkbox">
+                  <input id="unlimitedTime" type="checkbox" checked={unlimitedTime} onChange={(e) => { setUnlimitedTime(e.target.checked); if (e.target.checked) setTimeLimit(0); else setTimeLimit(1); }} />
+                  <label htmlFor="unlimitedTime">Geen limiet</label>
                 </div>
               </div>
             </div>
@@ -471,23 +559,18 @@ export default function CustomEdit() {
           aria-modal="true"
           onClick={() => {
               setShowSavedModal(false);
-              navigate('/custom');
+              navigate('/admin/games');
             }}
         >
           <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
-            <div
-              className="save-modal-icon"
-              style={{ background: '#e6fbef', border: '2px solid #cdeed8', color: '#1e7a3a' }}
-            >
-              <Check size={28} />
-            </div>
+            <div className="save-modal-icon">✓</div>
             <h4>Opgeslagen</h4>
             <p>Custom playcard opgeslagen</p>
             <button
               className="save-modal-close"
               onClick={() => {
                 setShowSavedModal(false);
-                navigate('/custom');
+                navigate('/admin/games');
               }}
             >
               Sluiten
@@ -496,7 +579,40 @@ export default function CustomEdit() {
         </div>
       )}
 
-      <ConfirmModal open={showDeleteModal} title="Parkour verwijderen?" message={`Weet je zeker dat je "${name}" wilt verwijderen?`} confirmText="Verwijderen" cancelText="Annuleren" onCancel={() => setShowDeleteModal(false)} onConfirm={confirmDelete} />
+      {/* Delete confirmation modal */}
+      {showDeleteModal && (
+        <div className="save-modal" role="dialog" aria-modal="true" onClick={() => setShowDeleteModal(false)}>
+          <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="save-modal-icon" style={{ backgroundColor: 'var(--error-color)' }}>
+              ⚠
+            </div>
+            <h4>Parkour verwijderen?</h4>
+            <p>Weet je zeker dat je "{name}" wilt verwijderen?</p>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '20px' }}>
+              <button
+                className="save-modal-close"
+                onClick={() => setShowDeleteModal(false)}
+                style={{
+                  backgroundColor: '#ccc',
+                  border: 'none',
+                }}
+              >
+                Annuleren
+              </button>
+              <button
+                className="save-modal-close"
+                onClick={confirmDelete}
+                style={{
+                  backgroundColor: 'var(--error-color)',
+                  border: 'none',
+                }}
+              >
+                Verwijderen
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <SuccessModal
         open={showDeletedModal}
@@ -504,7 +620,7 @@ export default function CustomEdit() {
         message="Parkour succesvol verwijderd"
         onClose={() => {
           setShowDeletedModal(false);
-          navigate('/custom');
+          navigate('/admin/games');
         }}
       />
     </div>

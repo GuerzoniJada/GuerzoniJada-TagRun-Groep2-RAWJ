@@ -45,8 +45,6 @@ class DataRepository:
     def get_parcour_names():
         Query = "SELECT parcourid,name FROM parcours WHERE parcourid != 0"
         return Database.get_rows(Query)
-    
-    
 
     @staticmethod
     def get_custom_info(parcour_id):
@@ -150,9 +148,16 @@ class DataRepository:
 
     @staticmethod
     def add_user(email, name, avatar_path):
-        Query = "INSERT INTO users (email, name, avatar_path) VALUES (%s, %s, %s)"
+        Query = "INSERT INTO users (email, name, avatar_path, bracelet_id) VALUES (%s, %s, %s)"
         params = [email, name, avatar_path]
         return Database.execute_sql(Query, params)
+    
+    @staticmethod
+    def assign_bracelet_to_user(email, bracelet_id):
+        Query = "UPDATE users SET bracelet_id = %s WHERE email = %s"
+        params = [bracelet_id, email]
+        return Database.execute_sql(Query, params)  
+    
 
     @staticmethod
     def add_log(runid, checkpointid, bracelet_id):
@@ -198,9 +203,9 @@ class DataRepository:
         return Database.execute_sql(Query)
     
     @staticmethod
-    def add_stoptime_run(stoptime):
-        Query = "UPDATE runs SET stoptime = %s WHERE stoptime IS NULL ORDER BY runid DESC LIMIT 1"
-        params = [stoptime]
+    def add_stoptime_run(runid, stoptime):
+        Query = "UPDATE runs SET stoptime = %s WHERE runid = %s"
+        params = [stoptime, runid]
         return Database.execute_sql(Query, params)
 
     # ===== SCOREBOARD QUERIES =====
@@ -240,11 +245,6 @@ class DataRepository:
         """
         return Database.get_rows(Query)
 
-    @staticmethod
-    def get_current_game():
-        Query = "SELECT TR.type_run_name, R.starttime FROM runs R INNER JOIN type_runs TR ON R.type_run_id = TR.type_run_id WHERE R.stoptime IS NULL ORDER BY R.runid DESC LIMIT 1;"
-        return Database.get_one_row(Query)
-    
     @staticmethod
     def get_live_runner():
         Query = """SELECT

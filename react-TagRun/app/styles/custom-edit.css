@@ -5,11 +5,6 @@
   flex-direction: column;
 }
 
-.scroll-container-edit{
-  overflow-y: auto;
-    
-}
-
 .custom-header {
   display: flex;
   align-items: center;
@@ -45,7 +40,7 @@
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 1.125rem;
+  gap: 18px;
 }
 
 .field {
@@ -213,7 +208,6 @@
   gap: 8px;
   color: var(--primary-color);
   cursor: pointer;
-  width: 100%;
 }
 
 .settings {
@@ -268,6 +262,29 @@ option{
   font-weight: 700;
 }
 
+/* Styling when counter-value is an input */
+.counter .counter-value[type="number"]{
+  -moz-appearance: textfield;
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 56px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1rem;
+  outline: none;
+}
+
+/* Remove spinner in WebKit browsers */
+.counter .counter-value[type="number"]::-webkit-outer-spin-button,
+.counter .counter-value[type="number"]::-webkit-inner-spin-button{
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .custom-content {
   padding: 16px;
   display: flex;
@@ -286,24 +303,15 @@ option{
 
 
 .save-row {
-  
   left: 0;
   right: 0;
   bottom: 16px;
-
   z-index: 40;
   justify-content: center;
-  
-  
 }
 
 
 
-.delete-button h4 {
-
-  color: var(--error-color);
-  
-}
 
 
 
@@ -334,21 +342,15 @@ option{
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: var(--error-color);
+  background: #e6fbef;
   color: white;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0; /* ensure SVG sizing */
+  font-size: 34px;
   margin-bottom: 0.5rem;
+  border: 2px solid #cdeed8;
 }
-
-.save-modal-icon svg {
-  width: 28px;
-  height: 28px;
-  display: block;
-}
-
 .save-modal-content h4 { margin: 0.25rem 0; }
 .save-modal-content p { margin: 0.5rem 0 1rem 0; color: #444; }
 .save-modal-close {
@@ -362,11 +364,12 @@ option{
 .save-modal-close:active { transform: scale(0.98); }
 
 .delete-button {
+  background: var(--blue-grey-color);
+  border: none;
   padding: 1rem;
   font-size: 1rem;
   color: var(--error-color);
   cursor: pointer;
-  font-weight: 500;
   border: solid 1px var(--error-color);
   border-radius: 1rem;
   margin-bottom: 1rem;
@@ -374,6 +377,68 @@ option{
   width: 100%;
   justify-content: center;
   background-color: var(--blue-grey-color);
+}
+
+/* Styles for "Geen limiet" checkbox and disabled counter state */
+.limit-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  width: 100%;
+  justify-content: flex-start;
+  color: var(--secondary-color);
+  font-size: 13px;
+}
+
+.limit-checkbox {
+  padding-left: .1875rem; /* align with other card padding */
+  box-sizing: border-box;
+}
+
+.limit-checkbox input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1.5px solid var(--blue-grey-stroke-color);
+  border-radius: 6px; /* rounded corners */
+  background: var(--white-layer2);
+  display: inline-block;
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+}
+
+.limit-checkbox input[type="checkbox"]:checked {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.limit-checkbox input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 6px;
+  height: 10px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.counter-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.counter .counter-value:disabled {
+  opacity: 0.6;
+  color: var(--muted);
+}
+
+.setting-card .limit-checkbox label {
+  cursor: pointer;
 }
 
 .delete-button:disabled {

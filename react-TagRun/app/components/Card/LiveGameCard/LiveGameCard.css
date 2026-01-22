@@ -44,6 +44,10 @@
   background-color: rgba(0,0,0,0.32);
 }
 
+.live-badge.active {
+  background-color: rgba(255,0,0,0.8);
+}
+
 .live-icon {
   height: 1rem;
   width: 1rem;
@@ -70,6 +74,7 @@
   margin: 0;
   text-shadow: 0 2px 4px rgba(0,0,0,0.5);
   color: white;
+  margin-bottom: 0.5rem;
 }
 
 .game-time {

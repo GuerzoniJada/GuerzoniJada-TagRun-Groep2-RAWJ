@@ -77,37 +77,37 @@ const API_URLS = [
 
 const AVATAR_BASE_PATH = '/images/avatars';
 const AVATAR_FILES = [
- '/images/avatars/avatar-1.jpg',
-    '/images/avatars/avatar-2.jpg',
-    '/images/avatars/avatar-3.jpg',
-    '/images/avatars/avatar-4.jpg',
-    '/images/avatars/avatar-5.jpg',
-    '/images/avatars/avatar-6.jpg',
-    '/images/avatars/avatar-7.jpg',
-    '/images/avatars/avatar-8.jpg',
-    '/images/avatars/avatar-9.jpg',
-    '/images/avatars/avatar-10.jpg',
-    '/images/avatars/avatar-11.jpg',
-    '/images/avatars/avatar-12.jpg',
-    '/images/avatars/avatar-13.jpg',
-    '/images/avatars/avatar-14.jpg',
-    '/images/avatars/avatar-15.jpg',
-    '/images/avatars/avatar-16.jpg',
-    '/images/avatars/avatar-17.jpg',
-    '/images/avatars/avatar-18.jpg',
-    '/images/avatars/avatar-19.jpg',
-    '/images/avatars/avatar-20.jpg',
-    '/images/avatars/avatar-21.jpg',
-    '/images/avatars/avatar-22.jpg',
-    '/images/avatars/avatar-23.jpg',
-    '/images/avatars/avatar-24.jpg',
-    '/images/avatars/avatar-25.jpg',
-    '/images/avatars/avatar-26.jpg',
-    '/images/avatars/avatar-27.jpg',
-    '/images/avatars/avatar-28.jpg',
-    '/images/avatars/avatar-29.jpg',
-    '/images/avatars/avatar-30.jpg',
-    '/images/avatars/avatar-31.jpg',
+    'avatar-1.jpg',
+    'avatar-2.jpg',
+    'avatar-3.jpg',
+    'avatar-4.jpg',
+    'avatar-5.jpg',
+    'avatar-6.jpg',
+    'avatar-7.jpg',
+    'avatar-8.jpg',
+    'avatar-9.jpg',
+    'avatar-10.jpg',
+    'avatar-11.jpg',
+    'avatar-12.jpg',
+    'avatar-13.jpg',
+    'avatar-14.jpg',
+    'avatar-15.jpg',
+    'avatar-16.jpg',
+    'avatar-17.jpg',
+    'avatar-18.jpg',
+    'avatar-19.jpg',
+    'avatar-20.jpg',
+    'avatar-21.jpg',
+    'avatar-22.jpg',
+    'avatar-23.jpg',
+    'avatar-24.jpg',
+    'avatar-25.jpg',
+    'avatar-26.jpg',
+    'avatar-27.jpg',
+    'avatar-28.jpg',
+    'avatar-29.jpg',
+    'avatar-30.jpg',
+    'avatar-31.jpg',
 ];
 
 export function pickRandomAvatarPath(): string {
@@ -121,21 +121,28 @@ export function pickRandomAvatarPath(): string {
  * 
  * @param name - Naam van de gebruiker
  * @param email - Email van de gebruiker
+ * @param avatarPath - Avatar pad van de gebruiker
+ * @param braceletId - Optional bandje ID
  * @returns Promise met de nieuwe user ID
  */
-export async function createUser(name: string, email: string, avatarPath?: string): Promise<number> {
-  const userData: User = {
+export async function createUser(name: string, email: string, avatarPath?: string, braceletId?: string): Promise<number> {
+  const userData: any = {
     email,
     name,
     avatar_path: avatarPath ?? pickRandomAvatarPath(),
   };
+
+  // Voeg bracelet_id toe als deze beschikbaar is
+  if (braceletId) {
+    userData.bracelet_id = braceletId;
+  }
 
   let lastError: Error | null = null;
 
   // Probeer elke URL
   for (const baseUrl of API_URLS) {
     try {
-      console.log(`[API] Proberen te connecteren met ${baseUrl}/users`);
+      console.log(`[API] Proberen te connecteren met ${baseUrl}/users`, userData);
       
       const response = await fetch(`${baseUrl}/users`, {
         method: 'POST',
@@ -199,60 +206,4 @@ export async function findUserByEmail(email: string): Promise<any | null> {
     console.error('[API] Fout bij zoeken user:', error);
     return null;
   }
-}
-
-// Haal alle bracelets op
-export async function getAllBracelets(): Promise<any[]> {
-  let lastError: Error | null = null;
-  for (const baseUrl of API_URLS) {
-    try {
-      const response = await fetch(`${baseUrl}/bracelets`);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      const data = await response.json();
-      return data.bracelets || [];
-    } catch (error) {
-      lastError = error as Error;
-    }
-  }
-  throw new Error(`Kon bracelets niet ophalen. Laatste fout: ${lastError?.message}`);
-}
-
-// Verwijder een bracelet (koppel los van gebruiker)
-export async function deleteBracelet(braceletId: string): Promise<void> {
-  let lastError: Error | null = null;
-  for (const baseUrl of API_URLS) {
-    try {
-      const response = await fetch(`${baseUrl}/bracelets/${braceletId}`, {
-        method: 'PUT',
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      return;
-    } catch (error) {
-      lastError = error as Error;
-    }
-  }
-  throw new Error(`Kon bracelet niet verwijderen. Laatste fout: ${lastError?.message}`);
-}
-
-// Reset alle bracelets
-export async function resetAllBracelets(): Promise<void> {
-  let lastError: Error | null = null;
-  for (const baseUrl of API_URLS) {
-    try {
-      const response = await fetch(`${baseUrl}/bracelets_reset`, {
-        method: 'PUT',
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      return;
-    } catch (error) {
-      lastError = error as Error;
-    }
-  }
-  throw new Error(`Kon bracelets niet resetten. Laatste fout: ${lastError?.message}`);
 }
