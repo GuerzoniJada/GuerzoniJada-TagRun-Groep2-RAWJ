@@ -32,9 +32,7 @@ export default function AdminView() {
   const fetchBracelets = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('http://172.30.248.104:8000/bracelets', {
-        credentials: 'include'
-      });
+      const res = await fetch('http://172.30.248.104:8000/bracelets');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const list = json.bracelets || [];
@@ -51,9 +49,7 @@ export default function AdminView() {
 
   const fetchCheckpoints = useCallback(async () => {
     try {
-      const res = await fetch('http://172.30.248.104:8000/checkpoints', {
-        credentials: 'include'
-      });
+      const res = await fetch('http://172.30.248.104:8000/checkpoints');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const cps = json.checkpoints || [];

@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import '../styles/login.css';
 import InputField from '../components/Fields/InputFields/InputField';
 import BasicButton from '../components/Buttons/BasicButton/BasicButton';
-import { createUser, findUserByEmail, pickRandomAvatarPath } from '../services/api';
+import { createUser, findUserByEmail, pickRandomAvatarPath, updateUserBraceletId } from '../services/api';
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: 'TagRun - Login' }, { name: 'description', content: 'Geef je naam in om te spelen' }];
@@ -59,6 +59,12 @@ export default function Home() {
         userName = existingUser.name;
         // Gebruik avatar van bestaande user of genereer random
         userAvatar = existingUser.avatar_path || pickRandomAvatarPath();
+
+        // Update bracelet_id als deze beschikbaar is
+        if (braceletId) {
+          console.log('[Login] Updating bracelet_id voor bestaande user:', braceletId);
+          await updateUserBraceletId(userId, email, userName, userAvatar, braceletId);
+        }
       } else {
         // Nieuwe user
         console.log('[Login] Nieuwe user aanmaken');
