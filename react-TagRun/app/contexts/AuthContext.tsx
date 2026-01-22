@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { checkAdmin } from "../services/Auth/auth";
+// import { checkAdmin } from "../services/Auth/auth";
 
 interface AuthContextType {
   loading: boolean;
@@ -14,18 +14,23 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [loading, setLoading] = useState(true);
-  const [loggedIn, setLoggedIn] = useState(false);
+  // NOTE: Admin auth checks disabled to allow unconditional access.
+  const [loading, setLoading] = useState(false); // was: true
+  const [loggedIn, setLoggedIn] = useState(true); // was: false
 
   async function refresh() {
-    setLoading(true);
-    const ok = await checkAdmin();
-    setLoggedIn(ok);
+    // Original implementation:
+    // setLoading(true);
+    // const ok = await checkAdmin();
+    // setLoggedIn(ok);
+    // setLoading(false);
+    // Bypassed version:
     setLoading(false);
+    setLoggedIn(true);
   }
 
   useEffect(() => {
-    refresh();
+    // refresh(); // Keeping disabled; already logged in by default
   }, []);
 
   return (

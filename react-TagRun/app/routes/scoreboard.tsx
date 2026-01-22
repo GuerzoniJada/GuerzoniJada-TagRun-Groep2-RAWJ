@@ -9,7 +9,7 @@ import LiveIndicationCard from '~/components/Card/LiveIndicationCard/LiveIndicat
 import LiverunCard from '~/components/Card/LiverunCard/liverun';
 import ScoreboardCard from '~/components/Card/Scoreboardcard/scoreboard';
 import RankingCard from '~/components/Card/RankingCard/rankingcard';
-import useSocket from '~/hooks/useSocket';
+import { useSocket } from '~/hooks/useSocket';
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: 'Scoreboard - TagRun' }, { name: 'description', content: 'TagRun Scoreboard' }];

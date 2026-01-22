@@ -1,28 +1,9 @@
-async function apiFetch(
-  url: string,
-  options: RequestInit = {}
-): Promise<Response> {
-  const response = await fetch(url, {
-    ...options,
-    credentials: "include", 
-  });
-
-  if (response.status === 401) {
-    window.location.href = "/admin/login"; 
-    throw new Error("Unauthorized");
-  }
-  return response;
-}
-
-
-
-
 // Haal de beste run op van een user
 export async function getBestRun(userId: number): Promise<any | null> {
   let lastError: Error | null = null;
   for (const baseUrl of API_URLS) {
     try {
-      const response = await apiFetch(`${baseUrl}/users/${userId}/best_run`);
+      const response = await fetch(`${baseUrl}/users/${userId}/best_run`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -39,7 +20,7 @@ export async function getAllUserRuns(userId: number): Promise<any[]> {
   let lastError: Error | null = null;
   for (const baseUrl of API_URLS) {
     try {
-      const response = await apiFetch(`${baseUrl}/users/${userId}/runs`);
+      const response = await fetch(`${baseUrl}/users/${userId}/runs`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -57,7 +38,7 @@ export async function getLogsByRunId(userId: number, runId: number): Promise<any
   let lastError: Error | null = null;
   for (const baseUrl of API_URLS) {
     try {
-      const response = await apiFetch(`${baseUrl}/logs/${userId}/runs/${runId}`);
+      const response = await fetch(`${baseUrl}/logs/${userId}/runs/${runId}`);
       if (response.status === 404) {
         return [];
       }
@@ -162,7 +143,7 @@ export async function createUser(name: string, email: string, avatarPath?: strin
     try {
       console.log(`[API] Proberen te connecteren met ${baseUrl}/users`, userData);
       
-      const response = await apiFetch(`${baseUrl}/users`, {
+      const response = await fetch(`${baseUrl}/users`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -195,7 +176,7 @@ export async function getAllUsers(): Promise<any[]> {
   for (const baseUrl of API_URLS) {
     try {
       console.log(`[API] Proberen gebruikers op te halen van ${baseUrl}/users`);
-      const response = await apiFetch(`${baseUrl}/users`);
+      const response = await fetch(`${baseUrl}/users`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }

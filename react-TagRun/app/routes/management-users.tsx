@@ -32,7 +32,8 @@ export default function ManagementUsers() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch("http://172.30.248.104:8000/active_users");
+        // Via Vite dev proxy to avoid CORS during local dev
+        const res = await fetch("/api/active_users");
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         setUsers(json.active_users || []);
