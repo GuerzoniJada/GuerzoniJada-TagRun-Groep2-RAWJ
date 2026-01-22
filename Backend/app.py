@@ -11,11 +11,12 @@ from fastapi import (
     Depends,
     status,
 )
-from fastapi.responses import HTMLResponse, JSONResponse
-from starlette.middleware.sessions import SessionMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse, Response
+# from starlette.middleware.sessions import SessionMiddleware
+from starlette.responses import Response
 import hashlib
 from functools import wraps
-from fastapi.middleware.cors import CORSMiddleware
+# from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import json
 from repositories.DataRepository import DataRepository
@@ -24,6 +25,7 @@ import logging
 
 from Classes.ESPState import ESPState
 from Classes.ESPConnectionManager import ESPConnectionManager
+
 
 manager = ESPConnectionManager()
 
@@ -43,43 +45,60 @@ import time
 # App setup
 
 app = FastAPI()
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins="*", logger=False)
+
+sio = socketio.AsyncServer(
+    async_mode="asgi", 
+    cors_allowed_origins="*", 
+    logger=False)
 sio_app = socketio.ASGIApp(sio, app)
 
 ENDPOINT = ""
 
 # Configuratie
-SECRET_KEY = "0aebd57aabf613c5977332c340450fe9e54b7329e9b1cd4df0ab36f2f5c456ab"
-ADMIN_PASSWORD_HASH = "ce0bb01fb0546673a17f6fa46f2c288809b0772340e9474368fc7a9634fb3b8e"
+# SECRET_KEY = "0aebd57aabf613c5977332c340450fe9e54b7329e9b1cd4df0ab36f2f5c456ab"
+# ADMIN_PASSWORD_HASH = "ce0bb01fb0546673a17f6fa46f2c288809b0772340e9474368fc7a9634fb3b8e"
 
-app.add_middleware(
-    SessionMiddleware,
-    secret_key=SECRET_KEY,
-    same_site="none",  # Nodig voor cross-origin requests
-    https_only=False,  # Zet op True in productie met HTTPS
-    max_age=60 * 60 * 24,  # Sessie geldig voor 24 uur
-)
+# app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
 
-SESSION_KEY = "admin_authenticated"
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=["http://172.30.248.104","http://localhost:*"],
+#     allow_credentials=True,
+#     allow_methods=["*"],
+#     allow_headers=["*"],
+# )
+
+# SESSION_KEY = "admin_authenticated"
 
 
 # Helper
-def admin_required(func):
-    @wraps(func)
-    async def wrapper(request: Request, *args, **kwargs):
-        if not request.session.get(SESSION_KEY):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="U heeft geen toegang tot deze resource.",
-            )
-        return await func(request, *args, **kwargs)
+# @app.options("/{path:path}")
+# async def preflight_handler(request: Request, path: str):
+#     origin = request.headers.get("origin")
+
+#     headers = {
+#         "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
+#         "Access-Control-Allow-Headers": "Authorization,Content-Type",
+#         "Access-Control-Allow-Credentials": "true",
+#     }
+
+#     if origin and (
+#         origin.startswith("http://172.30.")
+#         or origin.startswith("http://localhost")
+#     ):
+#         headers["Access-Control-Allow-Origin"] = origin
+
+#     return Response(status_code=200, headers=headers)
+
+# def admin_required(func):
+#     @wraps(func)
+#     async def wrapper(request: Request, *args, **kwargs):
+#         if not request.session.get(SESSION_KEY):
+#             raise HTTPException(
+#                 status_code=status.HTTP_401_UNAUTHORIZED,
+#                 detail="U heeft geen toegang tot deze resource.",
+#             )
+#         return await func(request, *args, **kwargs)
 
 
 # Websocket Routes
@@ -125,6 +144,22 @@ async def lifespan_manager(app: FastAPI):
 @app.on_event("startup")
 async def startup():
     asyncio.create_task(heartbeat_watchdog())
+
+# @app.middleware("http")
+# async def dynamic_cors(request: Request, call_next):
+#     response = await call_next(request)
+
+#     origin = request.headers.get("origin")
+
+#     if origin and (
+#         origin.startswith("http://172.30.")
+#         or origin.startswith("http://localhost")
+#     ):
+#         response.headers["Access-Control-Allow-Origin"] = origin
+#         response.headers["Access-Control-Allow-Credentials"] = "true"
+
+#     return response
+
 
 
 @app.get("/")
@@ -467,39 +502,39 @@ async def deactivate_checkpoint(checkpoint_id: int):
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
-@app.post("/admin/login")
-async def admin_login(request: Request):
-    data = await request.json()
-    password = data.get("password")
+# @app.post("/admin/login")
+# async def admin_login(request: Request):
+#     data = await request.json()
+#     password = data.get("password")
 
-    if not password:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Wachtwoord is vereist."
-        )
+#     if not password:
+#         raise HTTPException(
+#             status_code=status.HTTP_400_BAD_REQUEST, detail="Wachtwoord is vereist."
+#         )
 
-    hashed_password = hashlib.sha256(password.encode()).hexdigest()
-    logger.info(f"Login attempt - Input hash: {hashed_password}")
-    logger.info(f"Expected hash: {ADMIN_PASSWORD_HASH}")
+#     hashed_password = hashlib.sha256(password.encode()).hexdigest()
+#     logger.info(f"Login attempt - Input hash: {hashed_password}")
+#     logger.info(f"Expected hash: {ADMIN_PASSWORD_HASH}")
 
-    if hashed_password == ADMIN_PASSWORD_HASH:
-        request.session[SESSION_KEY] = True
-        return {"message": "Inloggen succesvol."}
-    else:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Ongeldig wachtwoord."
-        )
-
-
-@app.post("/admin/logout")
-async def admin_logout(request: Request):
-    request.session.pop(SESSION_KEY, None)
-    return {"message": "Uitloggen succesvol."}
+#     if hashed_password == ADMIN_PASSWORD_HASH:
+#         request.session[SESSION_KEY] = True
+#         return {"message": "Inloggen succesvol."}
+#     else:
+#         raise HTTPException(
+#             status_code=status.HTTP_401_UNAUTHORIZED, detail="Ongeldig wachtwoord."
+#         )
 
 
-@app.get("/admin/check")
-async def admin_check(request: Request):
-    logged_in = bool(request.session.get(SESSION_KEY))
-    return {"logged_in": logged_in}
+# @app.post("/admin/logout")
+# async def admin_logout(request: Request):
+#     request.session.pop(SESSION_KEY, None)
+#     return {"message": "Uitloggen succesvol."}
+
+
+# @app.get("/admin/check")
+# async def admin_check(request: Request):
+#     logged_in = bool(request.session.get(SESSION_KEY))
+#     return {"logged_in": logged_in}
 
 
 # @app.get("/game/start/ch")
@@ -1005,4 +1040,4 @@ async def handle_time_trial(data: dict):
 
 # Run the app
 if __name__ == "__main__":
-    uvicorn.run(sio_app, host="0.0.0.0", port=8000, reload_dirs=["backend"])
+    uvicorn.run(sio_app, host="0.0.0.0", port=8000)
