@@ -356,6 +356,7 @@ async def update_user(user_id: int, user_data: dict):
             user_id,
             user_data.get("name"),
             user_data.get("email"),
+            user_data.get("bracelet_id"),
             user_data.get("avatar_path"),
         )
         print(user_data)
@@ -400,7 +401,7 @@ async def create_parcour(parcour_data: dict):
 async def create_user(user_data: dict):
     try:
         new_user = DataRepository.add_user(
-            user_data.get("email"), user_data.get("name"), user_data.get("avatar_path")
+            user_data.get("email"), user_data.get("name"), user_data.get("bracelet_id"), user_data.get("avatar_path")
         )
         print(user_data)
         return {"new_user": new_user}
