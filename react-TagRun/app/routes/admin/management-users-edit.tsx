@@ -43,7 +43,7 @@ export default function ManagementUsersEdit() {
           setUserId(found.userid);
           setName(found.name || decoded);
           setEmail(found.email || "");
-          setAvatar(found.avatar_path || "/images/avatars/avatar1-EmmaW.jpg");
+          setAvatar(found.avatar_path );
           setBraceletId(found.bracelet_id || null);
         } else {
           setError("Gebruiker niet gevonden in actieve sessie.");

@@ -101,7 +101,7 @@ export default function Profile() {
   const tijdenLaatste = berekenTijden(latestRunLogs);
   const totalTimeLaatste = berekenTotalTime(latestRunLogs);
 
-  const avatarSrc = currentUser?.avatar || '/images/avatars/avatar1-EmmaW.jpg';
+  const avatarSrc = currentUser?.avatar ;
 
   return (
     <div className="profile-container">
