@@ -1,8 +1,9 @@
 import type { Route } from './+types/custom-edit';
 import '../../styles/custom-edit.css';
-import { ChevronLeft, Trash2, Plus, Minus, List } from 'lucide-react';
+import { ChevronLeft, Trash2, Plus, Minus, List, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import BasicButton from '~/components/Buttons/BasicButton/BasicButton';
+import SuccessModal from '~/components/Modal/SuccessModal';
 import { useState, useRef, useEffect } from 'react';
 import { useCallback } from 'react';
 import { useSocket } from '~/hooks/useSocket';
@@ -490,22 +491,22 @@ export default function CustomEdit() {
                   <button onClick={() => setMaxPlayers((v) => Math.max(1, v - 1))} className="counter-btn" disabled={unlimitedPlayers}>
                     <Minus />
                   </button>
-                  <input
-                    className="counter-value"
-                    type="number"
-                    min={1}
-                    value={maxPlayers === 0 ? '' : maxPlayers}
-                    onChange={handleMaxPlayersChange}
-                    onBlur={handleMaxPlayersBlur}
-                    disabled={unlimitedPlayers}
-                    aria-label="Max spelers"
-                  />
+                  <input className="counter-value" type="number" min={1} value={maxPlayers === 0 ? '' : maxPlayers} onChange={handleMaxPlayersChange} onBlur={handleMaxPlayersBlur} disabled={unlimitedPlayers} aria-label="Max spelers" />
                   <button onClick={() => setMaxPlayers((v) => v + 1)} className="counter-btn" disabled={unlimitedPlayers}>
                     <Plus />
                   </button>
                 </div>
                 <div className="limit-checkbox">
-                  <input id="unlimitedPlayers" type="checkbox" checked={unlimitedPlayers} onChange={(e) => { setUnlimitedPlayers(e.target.checked); if (e.target.checked) setMaxPlayers(0); else setMaxPlayers(1); }} />
+                  <input
+                    id="unlimitedPlayers"
+                    type="checkbox"
+                    checked={unlimitedPlayers}
+                    onChange={(e) => {
+                      setUnlimitedPlayers(e.target.checked);
+                      if (e.target.checked) setMaxPlayers(0);
+                      else setMaxPlayers(1);
+                    }}
+                  />
                   <label htmlFor="unlimitedPlayers">Geen limiet</label>
                 </div>
               </div>
@@ -516,22 +517,22 @@ export default function CustomEdit() {
                   <button onClick={() => setTimeLimit((v) => Math.max(1, v - 1))} className="counter-btn" disabled={unlimitedTime}>
                     <Minus />
                   </button>
-                  <input
-                    className="counter-value"
-                    type="number"
-                    min={1}
-                    value={timeLimit === 0 ? '' : timeLimit}
-                    onChange={handleTimeLimitChange}
-                    onBlur={handleTimeLimitBlur}
-                    disabled={unlimitedTime}
-                    aria-label="Tijd limiet (min)"
-                  />
+                  <input className="counter-value" type="number" min={1} value={timeLimit === 0 ? '' : timeLimit} onChange={handleTimeLimitChange} onBlur={handleTimeLimitBlur} disabled={unlimitedTime} aria-label="Tijd limiet (min)" />
                   <button onClick={() => setTimeLimit((v) => v + 1)} className="counter-btn" disabled={unlimitedTime}>
                     <Plus />
                   </button>
                 </div>
                 <div className="limit-checkbox">
-                  <input id="unlimitedTime" type="checkbox" checked={unlimitedTime} onChange={(e) => { setUnlimitedTime(e.target.checked); if (e.target.checked) setTimeLimit(0); else setTimeLimit(1); }} />
+                  <input
+                    id="unlimitedTime"
+                    type="checkbox"
+                    checked={unlimitedTime}
+                    onChange={(e) => {
+                      setUnlimitedTime(e.target.checked);
+                      if (e.target.checked) setTimeLimit(0);
+                      else setTimeLimit(1);
+                    }}
+                  />
                   <label htmlFor="unlimitedTime">Geen limiet</label>
                 </div>
               </div>
@@ -558,9 +559,9 @@ export default function CustomEdit() {
           role="dialog"
           aria-modal="true"
           onClick={() => {
-              setShowSavedModal(false);
-              navigate('/admin/games');
-            }}
+            setShowSavedModal(false);
+            navigate('/admin/games');
+          }}
         >
           <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="save-modal-icon">✓</div>
@@ -584,7 +585,7 @@ export default function CustomEdit() {
         <div className="save-modal" role="dialog" aria-modal="true" onClick={() => setShowDeleteModal(false)}>
           <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="save-modal-icon" style={{ backgroundColor: 'var(--error-color)' }}>
-              ⚠
+              <AlertTriangle size={28} />
             </div>
             <h4>Parkour verwijderen?</h4>
             <p>Weet je zeker dat je "{name}" wilt verwijderen?</p>

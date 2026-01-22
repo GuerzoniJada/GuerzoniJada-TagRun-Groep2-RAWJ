@@ -16,7 +16,9 @@
 }
 
 .card-header {
-  padding-top: 5rem;
+    position: relative;
+    overflow: hidden;
+  padding-top: 7rem;
   padding-left: 1rem;
   height: 100%;
   width: 100%;
@@ -24,6 +26,20 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+}
+
+.card-header::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.30);
+    z-index: 1;
+    pointer-events: none;
+}
+
+.card-header > *{
+    position: relative;
+    z-index: 2;
 }
 
 .Header-run{

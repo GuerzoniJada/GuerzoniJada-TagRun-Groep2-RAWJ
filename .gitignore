@@ -210,3 +210,5 @@ cython_debug/
 /git-filter-repo
 /replacements.txt
 /Hardware/*
+
+ecosystem.config.js
