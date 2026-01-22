@@ -122,6 +122,23 @@ async def esp_ws(websocket: WebSocket, device_id: str):
     except WebSocketDisconnect:
         await manager.disconnect(device_id)
 
+# connected_clients = []
+
+# @app.websocket("/ws")
+# async def ws_endpoint(websocket: WebSocket):
+#     await websocket.accept()
+#     connected_clients.append(websocket)
+#     try:
+#         while True:
+#             data = await websocket.receive_text()
+#             print("Ontvangen:", data)
+
+#             # Optioneel: echo terug
+#             await websocket.send_text(f"Backend received: {data}")
+#     except:
+#         connected_clients.remove(websocket)
+
+
 
 logging.basicConfig(
     level=logging.INFO,
