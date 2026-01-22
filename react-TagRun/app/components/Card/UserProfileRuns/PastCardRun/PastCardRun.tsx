@@ -1,8 +1,8 @@
 import './PastCardRun.css';
 import { ChevronRight } from 'lucide-react';
 import React, { useState } from 'react';
-import {Timer} from "lucide-react";
-import "../PersonalCardRun/PersonalCardRun.css"
+import { Timer } from 'lucide-react';
+import '../PersonalCardRun/PersonalCardRun.css';
 
 interface PastRunCardProps {
   Date: string;
@@ -11,6 +11,7 @@ interface PastRunCardProps {
   bestClassName?: string;
   Text?: string;
   TotalTime?: string;
+  TypeRunName?: string;
   TimeChechpoint1?: string;
   TimeChechpoint2?: string;
   TimeChechpoint3?: string;
@@ -18,8 +19,10 @@ interface PastRunCardProps {
   TimeChechpoint5?: string;
 }
 
-const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTime, TimeChechpoint1, TimeChechpoint2, TimeChechpoint3, TimeChechpoint4, TimeChechpoint5 }: PastRunCardProps) => {
+const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTime, TypeRunName, TimeChechpoint1, TimeChechpoint2, TimeChechpoint3, TimeChechpoint4, TimeChechpoint5 }: PastRunCardProps) => {
   const [expanded, setExpanded] = useState(false);
+  const checkpointTimes = [TimeChechpoint1, TimeChechpoint2, TimeChechpoint3, TimeChechpoint4, TimeChechpoint5];
+  const checkpointsToShow = ChecpointAmount - 1; // aantal transities tussen checkpoints
 
   return (
     <div
@@ -32,31 +35,43 @@ const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTi
     >
       <div className="past-run-card-header">
         <div className="all-text">
-          <div className="Card-header">
-            <h5>{Date}</h5>
-            {bestClassName && (
-              <div className={`Best-Badge ${bestClassName}`}>
-                <h6 className="Best-Badge-Tekst">Beste</h6>
+          {!expanded && (
+            <>
+              <div className="Card-header">
+                <h5>{Date}</h5>
+                {bestClassName && (
+                  <div className={`Best-Badge ${bestClassName}`}>
+                    <h6 className="Best-Badge-Tekst">Beste</h6>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          <div className="card-subtext-container">
-            <h6 className="card-subtext">{Time}</h6>
-            <div className="BreakPoint"></div>
-            <h6 className="card-subtext">{ChecpointAmount} Checkpoints</h6>
-          </div>
+              <div className="card-subtext-container">
+                <h6 className="card-subtext">{Time}</h6>
+                <div className="BreakPoint"></div>
+                <h6 className="card-subtext">{TypeRunName}</h6>
+              </div>
+            </>
+          )}
         </div>
-        <ChevronRight className={`arrow-right${expanded ? ' rotated' : ''}`} />
+        {!expanded && <ChevronRight className={`arrow-right${expanded ? ' rotated' : ''}`} />}
       </div>
 
       {expanded && (
-        <div className="past-run-details">
+        <div className="past-run-details" style={{ position: 'relative' }}>
           <div className="personal-card-container past-personal-style">
-            <div className="Card-info">
+            <div className="Card-info" style={{ position: 'relative' }}>
+              <ChevronRight className={`arrow-right${expanded ? ' rotated' : ''}`} style={{ position: 'absolute', top: '50%', transform: expanded ? 'translateY(-50%) rotate(90deg)' : 'translateY(-50%)', right: '1rem', cursor: 'pointer' }} />
               <div className="card-info-text">
-                <h3 className="card-total-time">{TotalTime}</h3>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                  <h3 className="card-total-time">{TotalTime}</h3>
+                  {bestClassName && (
+                    <div className={`Best-Badge ${bestClassName}`}>
+                      <h6 className="Best-Badge-Tekst">Beste</h6>
+                    </div>
+                  )}
+                </div>
                 <div className="card-info-details">
-                  <p className="card-totaltime-text">Totale Tijd -&nbsp; </p>
+                  <p className="card-totaltime-text">{TypeRunName} -&nbsp; </p>
                   <p className="card-info-details-date"> {Date}</p>
                 </div>
               </div>
@@ -64,55 +79,24 @@ const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTi
             <div className="Checkpoint-info">
               <p className="Checpoints-title">Checkpoints</p>
               <div className="Checkpoints-All">
-                <div className="Checkpoint-one">
-                  <div className="Checkpoint-inner">
-                    <Timer className="Checkpoint-icon" />
-                    <h5 className="checkpoint-numbers">CP1</h5>
-                    <h5 className="checkpoint-numbers">&#8594; </h5>
-                    <h5 className="checkpoint-numbers">CP2:</h5>
-                    <h5 className="checkpoint-time">{TimeChechpoint1}</h5>
-                  </div>
-                  <div className="vertical-line" />
-                </div>
-                <div className="Checkpoint-one">
-                  <div className="Checkpoint-inner">
-                    <Timer className="Checkpoint-icon" />
-                    <h5 className="checkpoint-numbers">CP2</h5>
-                    <h5 className="checkpoint-numbers">&#8594; </h5>
-                    <h5 className="checkpoint-numbers">CP3:</h5>
-                    <h5 className="checkpoint-time">{TimeChechpoint2}</h5>
-                  </div>
-                  <div className="vertical-line" />
-                </div>
-                <div className="Checkpoint-one">
-                  <div className="Checkpoint-inner">
-                    <Timer className="Checkpoint-icon" />
-                    <h5 className="checkpoint-numbers">CP3</h5>
-                    <h5 className="checkpoint-numbers">&#8594; </h5>
-                    <h5 className="checkpoint-numbers">CP4:</h5>
-                    <h5 className="checkpoint-time">{TimeChechpoint3}</h5>
-                  </div>
-                  <div className="vertical-line" />
-                </div>
-                <div className="Checkpoint-one">
-                  <div className="Checkpoint-inner">
-                    <Timer className="Checkpoint-icon" />
-                    <h5 className="checkpoint-numbers">CP4</h5>
-                    <h5 className="checkpoint-numbers">&#8594; </h5>
-                    <h5 className="checkpoint-numbers">CP5:</h5>
-                    <h5 className="checkpoint-time">{TimeChechpoint4}</h5>
-                  </div>
-                  <div className="vertical-line" />
-                </div>
-                <div className="Checkpoint-one">
-                  <div className="Checkpoint-inner">
-                    <Timer className="Checkpoint-icon" />
-                    <h5 className="checkpoint-numbers">CP5</h5>
-                    <h5 className="checkpoint-numbers">&#8594; </h5>
-                    <h5 className="checkpoint-numbers">Stop:</h5>
-                    <h5 className="checkpoint-time">{TimeChechpoint5}</h5>
-                  </div>
-                </div>
+                {Array.from({ length: checkpointsToShow }).map((_, index) => {
+                  const currentCP = index + 1;
+                  const nextCP = index + 2;
+                  const endLabel = `CP${nextCP}`;
+
+                  return (
+                    <div key={index} className="Checkpoint-one">
+                      <div className="Checkpoint-inner">
+                        <Timer className="Checkpoint-icon" />
+                        <h5 className="checkpoint-numbers">CP{currentCP}</h5>
+                        <h5 className="checkpoint-numbers">&#8594; </h5>
+                        <h5 className="checkpoint-numbers">{endLabel}:</h5>
+                        <h5 className="checkpoint-time">{checkpointTimes[index]}</h5>
+                      </div>
+                      {index < checkpointsToShow - 1 && <div className="vertical-line" />}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>

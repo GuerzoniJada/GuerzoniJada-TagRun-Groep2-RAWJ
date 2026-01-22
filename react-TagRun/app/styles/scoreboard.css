@@ -70,7 +70,7 @@
 .section-title{
     font-size: 1.25rem;
     font-weight: 600;
-    color: var(--text-primary);
+    color: var(--secondary-color);
     margin: 0;
 }
 
