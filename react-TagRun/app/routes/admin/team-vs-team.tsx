@@ -134,35 +134,28 @@ export default function TeamVsTeam() {
     setLoading(true);
     setSaveStatus(null);
     try {
-      // Build payload matching requested format: team names as bracketed string
-      const team1Names = `[${teamBlue.map((p) => p.name).join(', ')}]`;
-      const team2Names = `[${teamRed.map((p) => p.name).join(', ')}]`;
-      const payload = {
-        team_1: team1Names,
-        team_2: team2Names,
+      // Sla teams op in cookies
+      const teamsData = {
+        team_1: teamBlue,
+        team_2: teamRed,
+        run_type: 1,
         parcour_id: 1,
+        timeMinutes,
+        timeSeconds,
       };
 
-      const res = await fetch('http://172.30.248.104:8000/game/teams', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      // Sla op in localStorage (cookies alternatief)
+      localStorage.setItem('tvt_teams', JSON.stringify(teamsData));
 
-      if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`HTTP ${res.status} - ${text}`);
-      }
-
-      setSaveStatus('Opgeslagen');
+      setSaveStatus('Teams opgeslagen ✓');
       setShowSavedModal(true);
-      // show modal briefly then navigate back
       setTimeout(() => {
         setShowSavedModal(false);
         navigate(-1);
       }, 1200);
     } catch (e: any) {
-      setSaveStatus(`Fout bij opslaan: ${e.message || e}`);
+      console.error('Save failed:', e);
+      setSaveStatus(`Fout bij opslaan: ${e?.message || String(e)}`);
     } finally {
       setLoading(false);
     }
