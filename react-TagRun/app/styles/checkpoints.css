@@ -186,7 +186,7 @@
   justify-content: center;
   color: var(--primary-color);
   cursor: pointer;
-  
+  margin-right: 0.95rem;
   position: relative;
   z-index: 3;
 }

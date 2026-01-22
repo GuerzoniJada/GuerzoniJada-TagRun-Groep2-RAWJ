@@ -50,43 +50,6 @@ export default function InfoModal({ open, onClose }: Props) {
                   </div>
                 </div>
               </div>
-
-              <div className="option-item">
-                <div className="option-header">
-                  <span className="option-number">2</span>
-                  <h4>Optie 2: Resetten van de checkpoint</h4>
-                </div>
-                <div className="option-content">
-                  <div className="step">
-                    <h5>Stap 1</h5>
-                    <p>Bij een niet verbonden checkpoint, open de behuizing zodat je aan de computer kan.</p>
-                  </div>
-                  <div className="step">
-                    <h5>Stap 2</h5>
-                    <p>Hou de boot knop in.</p>
-                  </div>
-                  <div className="step">
-                    <h5>Stap 3</h5>
-                    <p>Druk op de reset knop.</p>
-                  </div>
-                  <div className="step">
-                    <h5>Stap 4</h5>
-                    <p>Laat de boot knop los. Nu heb je de computer gereset naar zijn standaard instellingen.</p>
-                  </div>
-                  <div className="step">
-                    <h5>Stap 5</h5>
-                    <p>Via een gsm of computer zoek bij wifi netwerken "ESP32-Tagrun-Setup" je kan hiermee verbinding maken met het wachtwoord "MCT12345"</p>
-                  </div>
-                  <div className="step">
-                    <h5>Stap 6</h5>
-                    <p>Als u verbinding hebt met het netwerk moet u klikken op "actie vereist"</p>
-                  </div>
-                  <div className="step">
-                    <h5>Stap 7</h5>
-                    <p>U komt op een website voor het wifi van de computer aan te passen, zoek het netwerk waarmee de andere computers zijn verbonden. Vergeet niet de naam van de computer aan te passen naar Tagrun-ESP-[nummer van checkpoint die onderaan de checkpoint staat]</p>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
