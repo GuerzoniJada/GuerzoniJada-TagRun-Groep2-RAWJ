@@ -45,6 +45,8 @@ class DataRepository:
     def get_parcour_names():
         Query = "SELECT parcourid,name FROM parcours WHERE parcourid != 0"
         return Database.get_rows(Query)
+    
+    
 
     @staticmethod
     def get_custom_info(parcour_id):
@@ -95,12 +97,12 @@ class DataRepository:
         return Database.get_one_row(Query, params)
 
     @staticmethod
-    def get_checkpoint_ip_by_id(checkpoint_id):
-        Query = "SELECT checkpoint_ip FROM checkpoints WHERE checkpointid = %s"
+    def get_device_id_by_checkpoint_id(checkpoint_id):
+        Query = "SELECT checkpoint_name FROM checkpoints WHERE checkpointid = %s"
         params = [checkpoint_id]
         result = Database.get_one_row(Query, params)
         if result:
-            return result["checkpoint_ip"]
+            return result["checkpoint_name"]
         return None
 
     @staticmethod
@@ -170,6 +172,7 @@ class DataRepository:
         Query = "INSERT INTO runs (starttime, stoptime, userid, parcourid, type_run_id) VALUES (%s, %s, %s, %s, %s)"
         params = [starttime, stoptime, userid, parcourid, type_run_id]
         return Database.execute_sql(Query, params)
+
 
     @staticmethod
     def get_active_run():
