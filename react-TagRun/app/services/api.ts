@@ -71,8 +71,7 @@ export interface UserResponse {
 const API_URLS = [
   // 'http://localhost:8000',
   // 'http://172.30.11.35:8000'
-  'http://172.30.248.104:8000' 
-
+  'http://172.30.248.104:8000'
 ];
 
 const AVATAR_BASE_PATH = '/images/avatars';

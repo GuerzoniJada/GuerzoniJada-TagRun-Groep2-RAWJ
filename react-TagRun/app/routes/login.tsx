@@ -24,8 +24,10 @@ export default function Home() {
   useEffect(() => {
     const id = searchParams.get('bracelet_id');
     if (id) {
-      setBraceletId(id);
-      console.log('[Login] Bandje ID uit URL:', id);
+      // Verwijder colons uit de bracelet_id
+      const cleanedId = id.replace(/:/g, '');
+      setBraceletId(cleanedId);
+      console.log('[Login] Bandje ID uit URL:', cleanedId);
     }
   }, [searchParams]);
 
@@ -94,7 +96,10 @@ export default function Home() {
         {/* Input Fields */}
         <div className="login-form">
           <InputField label="Naam" placeholder="Emma W." value={naam} onChange={(e) => setNaam(e.target.value)} />
-          <InputField label="Email" type="email" placeholder="Emma.walter@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} error={email.length > 0 && !isEmailValid} errorMessage="Geef een geldig email in" />
+          <div>
+            <InputField label="Email" type="email" placeholder="Emma.walter@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} error={email.length > 0 && !isEmailValid} errorMessage="Geef een geldig email in" />
+            <p className="no-email-subtext">* U ontvangt geen emails van ons.</p>
+          </div>
         </div>
 
         {/* Error melding */}
