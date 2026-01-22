@@ -35,6 +35,7 @@ current_checkpoint_index = 0
 checkpoint_sequence = []
 scanned_checkpoints_per_run = []
 current_game = None
+team_vs_team_state = {}
 
 
 # import RPi.GPIO as GPIO
@@ -642,7 +643,59 @@ async def handle_rfid(data: dict):
 
     match current_game:
         case 1:  # Team Vs Team
-            pass
+            team_vs_team_state
+
+            if not team_vs_team_state["active"]:
+                return
+            
+            seq = team_vs_team_state["checkpoint_sequence"]
+            idx = team_vs_team_state["current_index"]
+
+            if checkpoint_sequence["checkpointid"] == seq[idx]:
+                team_vs_team_state["current_index"] += 1
+
+                if team_vs_team_state["current_index"] < len(seq):
+                    next_checkpoint = seq[team_vs_team_state["current_index"]]
+                    await activate_checkpoint(next_checkpoint)
+                    return
+                
+                stoptime = seconds_to_time(time.time())
+                DataRepository.add_stoptime_run(stoptime)
+                print ("speler klaar!")
+
+                team_vs_team_state["current_index"] = 0
+
+                team = team_vs_team_state["current_team"]
+                if team_vs_team_state[team]:
+                    team_vs_team_state["current_player"] = team_vs_team_state[team].pop(0)
+                    run_id = DataRepository.add_run(
+                        starttime=None,
+                        stoptime=None,
+                        userid=team_vs_team_state["current_player"],
+                        parcourid=0,
+                        type_run_id=1,
+                    )
+                    team_vs_team_state["run_ids"][team_vs_team_state["current_player"]] = run_id
+                    await activate_checkpoint(seq[0])
+                    return
+                
+                if team == "team_1":
+                    team_vs_team_state["current_team"] = "team_2"
+                    
+                    if team_vs_team_state["team_2"]:
+                        team_vs_team_state["current_player"] = team_vs_team_state["team_2"].pop(0)
+                        run_id = DataRepository.add_run(
+                            starttime=None,
+                            stoptime=None,
+                            userid=team_vs_team_state["current_player"],
+                            parcourid=0,
+                            type_run_id=1,
+                        )
+                        team_vs_team_state["run_ids"][team_vs_team_state["current_player"]] = run_id
+                        await activate_checkpoint(seq[0])
+                        return
+                print("Team Vs Team voltooid!")
+                team_vs_team_state["active"] = False
         case 2:  # Reverse Run
             current_checkpoint_index, checkpoint_sequence
             if (
@@ -865,10 +918,46 @@ async def broadcast_scoreboard_update():
 # Games
 
 
-def handle_team_vs_team(data: dict):
+team_vs_team_state = {
+    "team_1": [],
+    "team_2": [],
+    "current_team": None,
+    "current_player": None,
+    "checkpoint_sequence": [],
+    "current_index": 0,
+    "active": False,
+    "run_ids": {}
+}
+async def handle_team_vs_team(data: dict):
+    global team_vs_team_state
+
     spelers_team_1 = data.get("team_1")
     spelers_team_2 = data.get("team_2")
-    parcourd_id = data.get("parcour_id")
+    parcour_id = data.get("parcour_id")
+
+    parcour = DataRepository.get_parcour_by_id(parourd_id)
+    checkpoint_sequence = parcour.get("checkpoint_order", [])
+    checkpoint_sequence = json.loads(checkpoint_sequence)
+
+    team_vs_team_state["team_1"] = spelers_team_1
+    team_vs_team_state["team_2"] = spelers_team_2
+    team_vs_team_state["checkpoint_sequence"] = checkpoint_sequence
+    team_vs_team_state["current_index"] = 0
+    team_vs_team_state["active"] = True
+    team_vs_team_state["run_ids"] = {}
+
+    team_vs_team_state["current_team"] = "team_1"
+    team_vs_team_state["current_player"] = spelers_team_1[0]
+
+    run_id = DataRepository.add_run(
+        starttime=None,
+        stoptime=None,
+        userid=team_vs_team_state["current_player"],
+        parcourid=parcour_id,
+        type_run_id=1,
+    )
+
+    await activate_checkpoint(checkpoint_sequence[0])
 
 
 async def handle_reverse_run(data: dict):
