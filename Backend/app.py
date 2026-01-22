@@ -627,8 +627,18 @@ async def handle_esp_message(device_id: str, data: dict):
     esp_states[device_id].last_seen = time.time()
 
     match data.get("type"):
-        case "heartbeat":
+        case "hello":
             return
+        case "heartbeat":
+            esp_states[device_id].last_seen = time.time()
+        case "rfid_confirm_request":
+            ok = await validate_checkpoint(device_id)
+            
+            if ok:
+                await manager.send(device_id, json.dumps({"type": "rfid_confirm_ok"}))
+                await handle_rfid({"uid": data["uid"],"device": device_id})
+            else:
+                await manager.send(device_id, json.dumps({"type": "rfid_confirm_fail"}))
         case "rfid":
             data["device"] = device_id
             await handle_rfid(data)
@@ -637,12 +647,17 @@ async def handle_esp_message(device_id: str, data: dict):
                 f"Unknown message type from device {device_id}: {data.get('type')}"
             )
 
+async def validate_checkpoint(device_id: str) -> bool:
+    expected_checkpoint = 1
+    print(device_id)
+    return
 
 async def heartbeat_watchdog():
     while True:
         now = time.time()
-        for device_id, state in esp_states.items():
+        for device_id, state in list(esp_states.items()):
             if now - state.last_seen > 10:
+                DataRepository.set_checkpoint_offline(device_id)
                 print(f"Device {device_id} is offline")
                 await manager.disconnect(device_id)
                 esp_states.pop(device_id, None)
