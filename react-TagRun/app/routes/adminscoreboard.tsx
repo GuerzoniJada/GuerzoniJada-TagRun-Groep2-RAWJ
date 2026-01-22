@@ -111,7 +111,7 @@ export default function AdminScoreboard() {
       const done = raw.ch_done ?? raw.checkpoints_done ?? raw.completed ?? raw.checkpoints ?? 0;
       const total = raw.ch_total ?? raw.checkpoints_total ?? raw.total_checkpoints ?? raw.total ?? 5;
       const checkpoints = `${done}/${total}`;
-      const avatar = raw.avatar || raw.image || '/images/avatars/avatar7-JordyB.jpg';
+      const avatar = raw.avatar || raw.image ;
       return { name, time, checkpoints, avatar };
     };
 
