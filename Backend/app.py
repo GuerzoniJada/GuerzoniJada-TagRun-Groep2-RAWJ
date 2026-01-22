@@ -49,7 +49,13 @@ ENDPOINT = ""
 SECRET_KEY = "0aebd57aabf613c5977332c340450fe9e54b7329e9b1cd4df0ab36f2f5c456ab"
 ADMIN_PASSWORD_HASH = "ce0bb01fb0546673a17f6fa46f2c288809b0772340e9474368fc7a9634fb3b8e"
 
-app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
+app.add_middleware(
+    SessionMiddleware, 
+    secret_key=SECRET_KEY,
+    same_site="none",  # Nodig voor cross-origin requests
+    https_only=False,  # Zet op True in productie met HTTPS
+    max_age=60 * 60 * 24,  # Sessie geldig voor 24 uur
+)
 
 SESSION_KEY = "admin_authenticated"
 
@@ -461,6 +467,9 @@ async def admin_login(request: Request):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Wachtwoord is vereist.")
     
     hashed_password = hashlib.sha256(password.encode()).hexdigest()
+    logger.info(f"Login attempt - Input hash: {hashed_password}")
+    logger.info(f"Expected hash: {ADMIN_PASSWORD_HASH}")
+    
     if hashed_password == ADMIN_PASSWORD_HASH:
         request.session[SESSION_KEY] = True
         return {"message": "Inloggen succesvol."}
