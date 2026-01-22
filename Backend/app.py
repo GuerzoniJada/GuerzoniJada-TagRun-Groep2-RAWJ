@@ -3,7 +3,7 @@ import math
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Request, Response, Depends, status
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.middleware.sessions import SessionMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 import hashlib
 from functools import wraps
 from fastapi.middleware.cors import CORSMiddleware
@@ -189,7 +189,6 @@ async def get_top_by_parcourid(parcour_id: int):
 
 
 @app.get("/active_users")
-@admin_required
 async def get_active_users():
     try:
         users = DataRepository.get_active_users()
@@ -200,7 +199,6 @@ async def get_active_users():
 
 
 @app.get("/checkpoints")
-@admin_required
 async def get_checkpoints():
     try:
         checkpoints = DataRepository.get_checkpoints()
@@ -320,7 +318,7 @@ async def get_logs_per_run_per_user(user_id: int, run_id: int):
 
 
 @app.get("/bracelets")
-@admin_required
+
 async def get_all_bracelets():
     try:
         bracelets = DataRepository.get_all_bracelets()
@@ -331,7 +329,7 @@ async def get_all_bracelets():
 
 
 @app.put("/checkpoint_update")
-@admin_required
+
 async def update_checkpoints(checkpoint_data: dict):
     try:
         updated_checkpoint = DataRepository.update_checkpoints(
@@ -549,13 +547,13 @@ async def admin_login(request: Request):
     
     
 @app.post("/admin/logout")
-@admin_required
+
 async def admin_logout(request: Request):
     request.session.pop(SESSION_KEY, None)
     return {"message": "Uitloggen succesvol."}
 
 @app.get("/admin/check")
-@admin_required
+
 async def admin_check(request: Request):
     logged_in = bool(request.session.get(SESSION_KEY))
     return {"logged_in": logged_in}
