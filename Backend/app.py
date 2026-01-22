@@ -1,7 +1,16 @@
 import socketio
 import math
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Request, Response, Depends, status
+from fastapi import (
+    FastAPI,
+    WebSocket,
+    WebSocketDisconnect,
+    HTTPException,
+    Request,
+    Response,
+    Depends,
+    status,
+)
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.middleware.sessions import SessionMiddleware
 import hashlib
@@ -50,7 +59,7 @@ SECRET_KEY = "0aebd57aabf613c5977332c340450fe9e54b7329e9b1cd4df0ab36f2f5c456ab"
 ADMIN_PASSWORD_HASH = "ce0bb01fb0546673a17f6fa46f2c288809b0772340e9474368fc7a9634fb3b8e"
 
 app.add_middleware(
-    SessionMiddleware, 
+    SessionMiddleware,
     secret_key=SECRET_KEY,
     same_site="none",  # Nodig voor cross-origin requests
     https_only=False,  # Zet op True in productie met HTTPS
@@ -59,13 +68,18 @@ app.add_middleware(
 
 SESSION_KEY = "admin_authenticated"
 
+
 # Helper
 def admin_required(func):
     @wraps(func)
     async def wrapper(request: Request, *args, **kwargs):
         if not request.session.get(SESSION_KEY):
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="U heeft geen toegang tot deze resource.")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="U heeft geen toegang tot deze resource.",
+            )
         return await func(request, *args, **kwargs)
+
 
 # Websocket Routes
 @app.websocket("/ws/{device_id}")
@@ -79,7 +93,6 @@ async def esp_ws(websocket: WebSocket, device_id: str):
 
     except WebSocketDisconnect:
         await manager.disconnect(device_id)
-
 
 
 logging.basicConfig(
@@ -107,11 +120,11 @@ async def lifespan_manager(app: FastAPI):
     yield
 
 
-
 # FastAPI endpoints
 @app.on_event("startup")
 async def startup():
     asyncio.create_task(heartbeat_watchdog())
+
 
 @app.get("/")
 async def root():
@@ -196,7 +209,8 @@ async def get_parcour_names():
     except Exception as e:
         logger.error(f"Error fetching parcour names: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.get("/custom_info/{parcour_id}")
 async def get_custom_info(parcour_id: int):
     try:
@@ -268,7 +282,6 @@ async def get_logs_per_run_per_user(user_id: int, run_id: int):
 
 
 @app.get("/bracelets")
-
 async def get_all_bracelets():
     try:
         bracelets = DataRepository.get_all_bracelets()
@@ -279,7 +292,6 @@ async def get_all_bracelets():
 
 
 @app.put("/checkpoint_update")
-
 async def update_checkpoints(checkpoint_data: dict):
     try:
         updated_checkpoint = DataRepository.update_checkpoints(
@@ -368,16 +380,22 @@ async def create_log(log_data: dict):
     except Exception as e:
         logger.error(f"Error creating log: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
+
+
 @app.post("/runs")
 async def create_run(run_data: dict):
     try:
-        new_run = DataRepository.add_run(run_data.get('starttime'), run_data.get('stoptime'), run_data.get('userid'), run_data.get('parcourid'), run_data.get('type_run_id'))
+        new_run = DataRepository.add_run(
+            run_data.get("starttime"),
+            run_data.get("stoptime"),
+            run_data.get("userid"),
+            run_data.get("parcourid"),
+            run_data.get("type_run_id"),
+        )
         return {"new_run": new_run}
     except Exception as e:
         logger.error(f"Error creating run: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-    
 
 
 @app.put("/bracelets/{bracelet_id}")
@@ -409,9 +427,7 @@ async def locate_checkpoint(checkpoint_id: int):
         ws_message = json.dumps({"type": "locate"})
 
         await manager.send(device_id, ws_message)
-        return {
-            "message": f"Locate command sent to checkpoint {device_id}"
-        }
+        return {"message": f"Locate command sent to checkpoint {device_id}"}
 
     except Exception as e:
         logger.error(f"Error sending locate command to checkpoint {checkpoint_id}: {e}")
@@ -427,14 +443,10 @@ async def activate_checkpoint(checkpoint_id: int):
         ws_message = json.dumps({"type": "checkpoint_on"})
 
         await manager.send(device_id, ws_message)
-        return {
-            "message": f"Activate command sent to checkpoint {device_id}"
-        }
+        return {"message": f"Activate command sent to checkpoint {device_id}"}
 
     except Exception as e:
-        logger.error(
-            f"Error sending activate command to checkpoint {device_id}: {e}"
-        )
+        logger.error(f"Error sending activate command to checkpoint {device_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
@@ -447,14 +459,10 @@ async def deactivate_checkpoint(checkpoint_id: int):
         ws_message = json.dumps({"type": "checkpoint_off"})
 
         await manager.send(device_id, ws_message)
-        return {
-            "message": f"Deactivate command sent to checkpoint {device_id}"
-        }
+        return {"message": f"Deactivate command sent to checkpoint {device_id}"}
 
     except Exception as e:
-        logger.error(
-            f"Error sending deactivate command to checkpoint {device_id}: {e}"
-        )
+        logger.error(f"Error sending deactivate command to checkpoint {device_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
@@ -462,33 +470,35 @@ async def deactivate_checkpoint(checkpoint_id: int):
 async def admin_login(request: Request):
     data = await request.json()
     password = data.get("password")
-    
+
     if not password:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Wachtwoord is vereist.")
-    
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Wachtwoord is vereist."
+        )
+
     hashed_password = hashlib.sha256(password.encode()).hexdigest()
     logger.info(f"Login attempt - Input hash: {hashed_password}")
     logger.info(f"Expected hash: {ADMIN_PASSWORD_HASH}")
-    
+
     if hashed_password == ADMIN_PASSWORD_HASH:
         request.session[SESSION_KEY] = True
         return {"message": "Inloggen succesvol."}
     else:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Ongeldig wachtwoord.")
-    
-    
-@app.post("/admin/logout")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Ongeldig wachtwoord."
+        )
 
+
+@app.post("/admin/logout")
 async def admin_logout(request: Request):
     request.session.pop(SESSION_KEY, None)
     return {"message": "Uitloggen succesvol."}
 
-@app.get("/admin/check")
 
+@app.get("/admin/check")
 async def admin_check(request: Request):
     logged_in = bool(request.session.get(SESSION_KEY))
     return {"logged_in": logged_in}
-
 
 
 # @app.get("/game/start/ch")
@@ -500,33 +510,34 @@ async def admin_check(request: Request):
 #         logger.error(f"Error starting Checkpoint Hunt: {e}")
 #         raise HTTPException(status_code=500, detail="Internal Server Error")
 
+
 @app.post("/game/setup")
-async def receive_game(data:dict): 
+async def receive_game(data: dict):
     print("Received game data: ", data)
     print("game type: ", data.get("run_type"))
-    type_id =  data.get("run_type")
+    type_id = data.get("run_type")
     global current_game
     current_game = type_id
     match type_id:
-        case 1: # Team Vs Team
+        case 1:  # Team Vs Team
             await handle_team_vs_team(data)
             pass
-        case 2: # Reverse Run
+        case 2:  # Reverse Run
             await handle_reverse_run(data)
             pass
-        case 3: # Randomizer
+        case 3:  # Randomizer
             await handle_randomizer(data)
             pass
-        case 4: # Checkpoint Hunt
+        case 4:  # Checkpoint Hunt
             await checkpoint_hunt(data)
-        case 5: # Time Trial
+        case 5:  # Time Trial
             handle_time_trial(data)
             pass
         case _:
             print("Unknown game type")
-        
-        
-    return {"received":data}
+
+    return {"received": data}
+
 
 @app.delete("/parcours/{parcour_id}")
 async def delete_parcour(parcour_id: int):
@@ -538,8 +549,6 @@ async def delete_parcour(parcour_id: int):
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
-
-
 # @app.post("/game/teams")
 # async def receive_game(data: dict):
 #     print("Received game data: ", data)
@@ -547,12 +556,13 @@ async def delete_parcour(parcour_id: int):
 
 # Functions
 
+
 async def handle_esp_message(device_id: str, data: dict):
     if device_id not in esp_states:
         esp_states[device_id] = ESPState()
-    
+
     esp_states[device_id].last_seen = time.time()
-    
+
     match data.get("type"):
         case "heartbeat":
             return
@@ -560,8 +570,11 @@ async def handle_esp_message(device_id: str, data: dict):
             data["device"] = device_id
             await handle_rfid(data)
         case _:
-            logger.warning(f"Unknown message type from device {device_id}: {data.get('type')}")
-    
+            logger.warning(
+                f"Unknown message type from device {device_id}: {data.get('type')}"
+            )
+
+
 async def heartbeat_watchdog():
     while True:
         now = time.time()
@@ -571,6 +584,7 @@ async def heartbeat_watchdog():
                 await manager.disconnect(device_id)
                 esp_states.pop(device_id, None)
         await asyncio.sleep(5)
+
 
 def seconds_to_time(seconds: float) -> str:
     seconds = seconds % 86400
@@ -596,19 +610,31 @@ async def handle_rfid(data: dict):
             pass
         case 2:  # Reverse Run
             current_checkpoint_index, checkpoint_sequence
-            if checkpoint_sequence and checkpoint_id["checkpointid"] == checkpoint_sequence[current_checkpoint_index]:
+            if (
+                checkpoint_sequence
+                and checkpoint_id["checkpointid"]
+                == checkpoint_sequence[current_checkpoint_index]
+            ):
                 current_checkpoint_index += 1
                 if current_checkpoint_index < len(checkpoint_sequence):
-                    await activate_checkpoint(checkpoint_sequence[current_checkpoint_index])
+                    await activate_checkpoint(
+                        checkpoint_sequence[current_checkpoint_index]
+                    )
                 else:
                     DataRepository.add_stoptime_run(seconds_to_time(time.time()))
                     print("Reverse voltooid!")
         case 3:  # Randomizer
             current_checkpoint_index, checkpoint_sequence
-            if checkpoint_sequence and checkpoint_id["checkpointid"] == checkpoint_sequence[current_checkpoint_index]:
+            if (
+                checkpoint_sequence
+                and checkpoint_id["checkpointid"]
+                == checkpoint_sequence[current_checkpoint_index]
+            ):
                 current_checkpoint_index += 1
                 if current_checkpoint_index < len(checkpoint_sequence):
-                    await activate_checkpoint(checkpoint_sequence[current_checkpoint_index])
+                    await activate_checkpoint(
+                        checkpoint_sequence[current_checkpoint_index]
+                    )
                 else:
                     DataRepository.add_stoptime_run(seconds_to_time(time.time()))
                     print("Randomizer voltooid!")
@@ -619,14 +645,20 @@ async def handle_rfid(data: dict):
                 DataRepository.add_stoptime_run(seconds_to_time(time.time()))
         case 5:  # Time Trial
             current_checkpoint_index, checkpoint_sequence
-            if checkpoint_sequence and checkpoint_id["checkpointid"] == checkpoint_sequence[current_checkpoint_index]:
+            if (
+                checkpoint_sequence
+                and checkpoint_id["checkpointid"]
+                == checkpoint_sequence[current_checkpoint_index]
+            ):
                 current_checkpoint_index += 1
                 if current_checkpoint_index < len(checkpoint_sequence):
-                    await activate_checkpoint(checkpoint_sequence[current_checkpoint_index])
+                    await activate_checkpoint(
+                        checkpoint_sequence[current_checkpoint_index]
+                    )
                 else:
                     DataRepository.add_stoptime_run(seconds_to_time(time.time()))
                     print("Time Trial voltooid!")
-                
+
 
 # Socket.IO Handlers
 
@@ -642,16 +674,19 @@ def format_time(seconds):
 
     return f"{minutes:02d}:{whole_seconds:02d}.{milliseconds:03d}"
 
+
 def format_timedelta_mmss(td):
     total_seconds = int(td.total_seconds())
     minutes, seconds = divmod(total_seconds, 60)
     return f"{int(minutes):02}:{seconds:06.3f}"
+
 
 def format_timedelta_hhmmss(td):
     total_seconds = int(td.total_seconds())
     hours, remainder = divmod(total_seconds, 3600)
     minutes, seconds = divmod(remainder, 60)
     return f"{int(hours):02}:{int(minutes):02}:{seconds:06.3f}"
+
 
 # Helper functie: Haal scoreboard data op en format het
 async def get_formatted_scoreboard_data():
@@ -688,16 +723,16 @@ async def get_formatted_scoreboard_data():
 
         # Live runner (actieve run zonder stoptime)
         live_data = DataRepository.get_live_runner()
-        
+
         if live_data is not None:
             is_live = True
-            
+
             live_runner = {
                 "starttime": format_timedelta_mmss(live_data["starttime"]),
                 "name": live_data["name"],
                 "avatar": live_data["avatar_path"],
                 "ch_done": live_data["checkpoints_gehaald"],
-                "ch_total": live_data["checkpoints_totaal"]
+                "ch_total": live_data["checkpoints_totaal"],
             }
         else:
             print("Geen lifve_runner data beschikbaar")
@@ -711,7 +746,7 @@ async def get_formatted_scoreboard_data():
             "live_runner": None,
             "is_live": False,
         }
-    
+
     finally:
         return {
             "sessie": sessie_rankings,
@@ -740,10 +775,17 @@ async def request_scoreboard_data(sid):
 
     # Stuur de data terug naar de client die het vroeg
     await sio.emit("sessie_ranking_update", {"rankings": data["sessie"]}, to=sid)
-    await sio.emit("allertijden_ranking_update", {"rankings": data["allertijden"]}, to=sid)
+    await sio.emit(
+        "allertijden_ranking_update", {"rankings": data["allertijden"]}, to=sid
+    )
     await sio.emit("teams_ranking_update", {"rankings": data["teams"]}, to=sid)
-    await sio.emit("live_runner_update",{"runner": data["live_runner"], "isLive": data["is_live"]},to=sid,)
-    
+    await sio.emit(
+        "live_runner_update",
+        {"runner": data["live_runner"], "isLive": data["is_live"]},
+        to=sid,
+    )
+
+
 @sio.event
 async def request_live_game(sid):
     data = DataRepository.get_current_game()
@@ -752,15 +794,17 @@ async def request_live_game(sid):
         data["starttime"] = 0
     else:
         data["starttime"] = format_timedelta_hhmmss(data["starttime"])
-    await sio.emit("live_game",{"game": data},to=sid)
+    await sio.emit("live_game", {"game": data}, to=sid)
 
     # logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
+
 
 # @sio.on("message")
 # async def handle_message(data):
 #     if not socket_enabled:
 #         return
 #     print("Ontvangen:", data)
+
 
 # Helper functie: Broadcast scoreboard updates naar alle clients
 async def broadcast_scoreboard_update():
@@ -776,25 +820,31 @@ async def broadcast_scoreboard_update():
     await sio.emit("sessie_ranking_update", {"rankings": data["sessie"]})
     await sio.emit("allertijden_ranking_update", {"rankings": data["allertijden"]})
     await sio.emit("teams_ranking_update", {"rankings": data["teams"]})
-    await sio.emit("live_runner_update", {"runner": data["live_runner"], "isLive": data["is_live"]})
+    await sio.emit(
+        "live_runner_update", {"runner": data["live_runner"], "isLive": data["is_live"]}
+    )
 
     # logger.info("[Socket.IO] Scoreboard update succesvol gebroadcast!")
-    
+
 
 # Games
+
 
 def handle_team_vs_team(data: dict):
     spelers_team_1 = data.get("team_1")
     spelers_team_2 = data.get("team_2")
     parcourd_id = data.get("parcour_id")
-    
-    
+
 
 async def handle_reverse_run(data: dict):
     parcour_id = data.get("parcour_id")
     user_id = data.get("user_id")
     DataRepository.add_run(
-        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=2
+        starttime=None,
+        stoptime=None,
+        userid=user_id,
+        parcourid=parcour_id,
+        type_run_id=2,
     )
 
     parcour = DataRepository.get_parcour_by_id(parcour_id)
@@ -802,11 +852,11 @@ async def handle_reverse_run(data: dict):
     checkpoint_sequence = parcour.get("checkpoint_order", [])
     checkpoint_sequence = json.loads(checkpoint_sequence)
     checkpoint_sequence.reverse()
-    print(checkpoint_sequence," ",type(checkpoint_sequence))
+    print(checkpoint_sequence, " ", type(checkpoint_sequence))
     current_checkpoint_index = 0
     if checkpoint_sequence:
         await activate_checkpoint(checkpoint_sequence[0])
-    
+
 
 async def handle_randomizer(data: dict):
     user_id = data.get("user_id")
@@ -815,16 +865,17 @@ async def handle_randomizer(data: dict):
     )
 
     global checkpoint_sequence, current_checkpoint_index
-    
-    checkpoints = [1,2,3,4,5]  
-    import random 
+
+    checkpoints = [1, 2, 3, 4, 5]
+    import random
+
     checkpoint_sequence = random.sample(checkpoints, len(checkpoints))
     print(checkpoint_sequence)
     current_checkpoint_index = 0
     if checkpoint_sequence:
         await activate_checkpoint(checkpoint_sequence[0])
 
-    
+
 async def checkpoint_hunt(data: dict):
     user_id = data.get("user_id")
     run_id = data.get("run_id")
@@ -833,29 +884,33 @@ async def checkpoint_hunt(data: dict):
     DataRepository.add_run(
         starttime=None, stoptime=None, userid=user_id, parcourid=0, type_run_id=4
     )
-    
+
     checkpoints = DataRepository.get_checkpoints()
     for i in checkpoints:
         print(i["checkpointid"])
         await activate_checkpoint(i["checkpointid"])
 
-    
-        
+
 async def handle_time_trial(data: dict):
     parcour_id = data.get("parcour_id")
     user_id = data.get("user_id")
     DataRepository.add_run(
-        starttime=None, stoptime=None, userid=user_id, parcourid=parcour_id, type_run_id=5
+        starttime=None,
+        stoptime=None,
+        userid=user_id,
+        parcourid=parcour_id,
+        type_run_id=5,
     )
 
     parcour = DataRepository.get_parcour_by_id(parcour_id)
     global checkpoint_sequence, current_checkpoint_index
     checkpoint_sequence = parcour.get("checkpoint_order", [])
     checkpoint_sequence = json.loads(checkpoint_sequence)
-    print(checkpoint_sequence," ",type(checkpoint_sequence))
+    print(checkpoint_sequence, " ", type(checkpoint_sequence))
     current_checkpoint_index = 0
     if checkpoint_sequence:
         await activate_checkpoint(checkpoint_sequence[0])
+
 
 # socket_enabled = False
 
