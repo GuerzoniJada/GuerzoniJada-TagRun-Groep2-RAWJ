@@ -26,7 +26,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins="*", logger=True)
+sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins="*", logger=False)
 sio_app = socketio.ASGIApp(sio, app)
 
 ENDPOINT = ""
