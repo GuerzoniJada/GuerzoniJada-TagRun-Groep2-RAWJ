@@ -19,6 +19,7 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [braceletId, setBraceletId] = useState<string | null>(null);
+  const [emailTouched, setEmailTouched] = useState(false);
 
   // Extract bracelet ID from URL on mount
   useEffect(() => {
@@ -97,7 +98,18 @@ export default function Home() {
         <div className="login-form">
           <InputField label="Naam" placeholder="Emma W." value={naam} onChange={(e) => setNaam(e.target.value)} />
           <div>
-            <InputField label="Email" type="email" placeholder="Emma.walter@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} error={email.length > 0 && !isEmailValid} errorMessage="Geef een geldig email in" />
+            <InputField
+              label="Email"
+              type="email"
+              placeholder="Emma.walter@gmail.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setEmailTouched(true);
+              }}
+              error={emailTouched && email.length > 0 && !isEmailValid}
+              errorMessage="Geef een geldig email in"
+            />
             <p className="no-email-subtext">* U ontvangt geen emails van ons.</p>
           </div>
         </div>
