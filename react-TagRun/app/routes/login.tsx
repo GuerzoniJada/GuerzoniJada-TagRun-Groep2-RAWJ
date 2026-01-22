@@ -24,8 +24,10 @@ export default function Home() {
   useEffect(() => {
     const id = searchParams.get('bracelet_id');
     if (id) {
-      setBraceletId(id);
-      console.log('[Login] Bandje ID uit URL:', id);
+      // Verwijder colons uit de bracelet_id
+      const cleanedId = id.replace(/:/g, '');
+      setBraceletId(cleanedId);
+      console.log('[Login] Bandje ID uit URL:', cleanedId);
     }
   }, [searchParams]);
 
