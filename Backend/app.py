@@ -737,6 +737,8 @@ def format_timedelta_hhmmss(td):
 
 # Helper functie: Haal scoreboard data op en format het
 async def get_formatted_scoreboard_data():
+    live_runner = None
+    is_live = False
     try:
         # Sessie rankings
         sessie_data = DataRepository.get_scoreboard_sessie()
@@ -768,8 +770,8 @@ async def get_formatted_scoreboard_data():
 
         # Live runner (actieve run zonder stoptime)
         live_data = DataRepository.get_live_runner()
-
-        if live_data:
+        
+        if live_data is not None:
             is_live = True
             
             live_runner = {
@@ -779,14 +781,8 @@ async def get_formatted_scoreboard_data():
                 "ch_done": live_data["checkpoints_gehaald"],
                 "ch_total": live_data["checkpoints_totaal"]
             }
-
-        return {
-            "sessie": sessie_rankings,
-            "allertijden": allertijden_rankings,
-            "teams": [],  # Nog niet geïmplementeerd
-            "live_runner": live_runner,
-            "is_live": is_live,
-        }
+        else:
+            print("Geen lifve_runner data beschikbaar")
 
     except Exception as e:
         logger.error(f"Error getting scoreboard data: {e}")
@@ -796,6 +792,15 @@ async def get_formatted_scoreboard_data():
             "teams": [],
             "live_runner": None,
             "is_live": False,
+        }
+    
+    finally:
+        return {
+            "sessie": sessie_rankings,
+            "allertijden": allertijden_rankings,
+            "teams": [],  # Nog niet geïmplementeerd
+            "live_runner": live_runner,
+            "is_live": is_live,
         }
 
 
