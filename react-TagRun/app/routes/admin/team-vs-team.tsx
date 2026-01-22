@@ -144,6 +144,12 @@ export default function TeamVsTeam() {
         timeSeconds,
       };
 
+      //  const teamsData = {
+      //   runtype: 1, // Team vs Team
+      //   team_1: [...teamBlue.map((p) => p.id)],
+      //   team_2: [...teamRed.map((p) => p.id)],
+      // };
+
       // Sla op in localStorage (cookies alternatief)
       localStorage.setItem('tvt_teams', JSON.stringify(teamsData));
 
