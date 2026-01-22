@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.responses import Response
 import hashlib
 from functools import wraps
-# from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import json
 from repositories.DataRepository import DataRepository
@@ -44,6 +44,14 @@ import time
 # App setup
 
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 sio = socketio.AsyncServer(
     async_mode="asgi", 
@@ -951,4 +959,4 @@ async def handle_time_trial(data: dict):
 
 # Run the app
 if __name__ == "__main__":
-    uvicorn.run(sio_app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000)
