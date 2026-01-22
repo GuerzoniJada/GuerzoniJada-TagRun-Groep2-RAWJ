@@ -45,6 +45,11 @@ class DataRepository:
     def get_parcour_names():
         Query = "SELECT parcourid,name FROM parcours WHERE parcourid != 0"
         return Database.get_rows(Query)
+    
+    @staticmethod
+    def get_current_game():
+        Query = "SELECT TR.type_run_name, R.starttime FROM runs R INNER JOIN type_runs TR ON R.type_run_id = TR.type_run_id WHERE R.stoptime IS NULL"
+        return Database.get_one_row(Query)
 
     @staticmethod
     def get_custom_info(parcour_id):

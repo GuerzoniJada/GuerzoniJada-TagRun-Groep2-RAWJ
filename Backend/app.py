@@ -824,7 +824,11 @@ async def request_scoreboard_data(sid):
 @sio.event
 async def request_live_game(sid):
     data = DataRepository.get_current_game()
-    data["starttime"] = format_timedelta_hhmmss(data["starttime"])
+    if not data or "starttime" not in data or data["starttime"] is None:
+        data = data or {}
+        data["starttime"] = 0
+    else:
+        data["starttime"] = format_timedelta_hhmmss(data["starttime"])
     await sio.emit("live_game",{"game": data},to=sid)
 
     # logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
