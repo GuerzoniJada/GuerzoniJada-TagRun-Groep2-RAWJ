@@ -77,9 +77,7 @@ export default function TeamVsTeam() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch("http://172.30.248.104:8000/active_users", {
-          credentials: "include"
-        });
+        const res = await fetch("http://172.30.248.104:8000/active_users");
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         const users = (json.active_users || []).map((u: any) => ({

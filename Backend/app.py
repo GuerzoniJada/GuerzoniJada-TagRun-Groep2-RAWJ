@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.responses import Response
 import hashlib
 from functools import wraps
-# from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 import json
 from repositories.DataRepository import DataRepository
@@ -45,6 +45,14 @@ import time
 # App setup
 
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 sio = socketio.AsyncServer(
     async_mode="asgi", 
@@ -351,6 +359,7 @@ async def update_user(user_id: int, user_data: dict):
             user_data.get("bracelet_id"),
             user_data.get("avatar_path"),
         )
+        print(user_data)
         return {"updated_user": user_id}
     except Exception as e:
         logger.error(f"Error updating user {user_id}: {e}")
@@ -936,10 +945,13 @@ async def handle_team_vs_team(data: dict):
     spelers_team_2 = data.get("team_2")
     parcour_id = data.get("parcour_id")
 
-    parcour = DataRepository.get_parcour_by_id(parourd_id)
+    parcour = DataRepository.get_parcour_by_id(parcour_id)
     checkpoint_sequence = parcour.get("checkpoint_order", [])
     checkpoint_sequence = json.loads(checkpoint_sequence)
 
+
+    print ("Team Vs Team setup:")
+    
     team_vs_team_state["team_1"] = spelers_team_1
     team_vs_team_state["team_2"] = spelers_team_2
     team_vs_team_state["checkpoint_sequence"] = checkpoint_sequence
@@ -948,7 +960,9 @@ async def handle_team_vs_team(data: dict):
     team_vs_team_state["run_ids"] = {}
 
     team_vs_team_state["current_team"] = "team_1"
-    team_vs_team_state["current_player"] = spelers_team_1[0]
+    team_vs_team_state["current_player"] = spelers_team_1[1]
+    
+    print(team_vs_team_state["current_player"])
 
     run_id = DataRepository.add_run(
         starttime=None,

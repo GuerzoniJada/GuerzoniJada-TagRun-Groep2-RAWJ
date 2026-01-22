@@ -18,7 +18,8 @@ export default function ManagementBrace() {
   useEffect(() => {
     const fetchBracelets = async () => {
       try {
-        const response = await fetch('http://172.30.248.104:8000/bracelets');
+        // Via Vite proxy to avoid CORS in dev
+        const response = await fetch('/api/bracelets');
         const data = await response.json();
         setBracelets(data.bracelets);
       } catch (error) {
@@ -40,7 +41,8 @@ export default function ManagementBrace() {
 
   const removeBracelet = async (id: string, name: string) => {
     try {
-      const response = await fetch(`http://172.30.248.104:8000/bracelets/${id}`, {
+      // Use proxy for consistency and CORS bypass
+      const response = await fetch(`/api/bracelets/${id}`, {
         method: 'PUT',
       });
 
@@ -57,7 +59,7 @@ export default function ManagementBrace() {
 
   const resetAllBracelets = async () => {
     try {
-      const response = await fetch('http://172.30.248.104:8000/bracelets_reset', {
+      const response = await fetch('/api/bracelets_reset', {
         method: 'PUT',
       });
 

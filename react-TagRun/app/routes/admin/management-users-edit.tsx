@@ -31,9 +31,7 @@ export default function ManagementUsersEdit() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch("http://172.30.248.104:8000/active_users", {
-          credentials: "include"
-        });
+        const res = await fetch("http://172.30.248.104:8000/active_users");
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         const users = json.active_users || [];
@@ -65,7 +63,6 @@ export default function ManagementUsersEdit() {
       fetch(`http://172.30.248.104:8000/users/${userid}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ name, email, avatar_path: avatar }),
       }).then(() => navigate("/admin/management-users")).catch(() => navigate("/admin/management-users"));
     } else {
@@ -85,10 +82,7 @@ export default function ManagementUsersEdit() {
     setShowConfirm(false);
     try {
       if (braceletId) {
-        const res = await fetch(`http://172.30.248.104:8000/bracelets/${braceletId}`, { 
-          method: "PUT",
-          credentials: "include"
-        });
+        const res = await fetch(`http://172.30.248.104:8000/bracelets/${braceletId}`, { method: "PUT" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
       } else {
         console.warn("No bracelet id for user, skipping session removal");
@@ -156,7 +150,6 @@ export default function ManagementUsersEdit() {
       const res = await fetch(`http://172.30.248.104:8000/users/${userid}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ name, email, avatar_path: path }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
