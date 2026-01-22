@@ -206,3 +206,52 @@ export async function findUserByEmail(email: string): Promise<any | null> {
     return null;
   }
 }
+
+/**
+ * Update de bracelet_id van een bestaande user
+ * 
+ * @param userId - ID van de user
+ * @param email - Email van de user
+ * @param name - Naam van de user
+ * @param avatarPath - Avatar pad van de user
+ * @param braceletId - De bandje ID om op te slaan
+ * @returns Promise met succes status
+ */
+export async function updateUserBraceletId(userId: number, email: string, name: string, avatarPath: string, braceletId: string): Promise<boolean> {
+  const userData: any = {
+    email,
+    name,
+    avatar_path: avatarPath,
+    bracelet_id: braceletId
+  };
+
+  let lastError: Error | null = null;
+
+  for (const baseUrl of API_URLS) {
+    try {
+      console.log(`[API] Updating user ${userId} met bracelet_id`, userData);
+      
+      const response = await fetch(`${baseUrl}/users/${userId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(userData),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      console.log(`[API] User ${userId} updated met bracelet_id`);
+      return true;
+
+    } catch (error) {
+      console.warn(`[API] Fout bij ${baseUrl}:`, error);
+      lastError = error as Error;
+    }
+  }
+
+  console.error(`Kon bracelet_id niet bijwerken. Laatste fout: ${lastError?.message}`);
+  return false;
+}

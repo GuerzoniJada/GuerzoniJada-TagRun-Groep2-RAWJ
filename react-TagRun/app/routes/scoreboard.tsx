@@ -111,7 +111,7 @@ export default function Scoreboard() {
       const done = raw.ch_done ?? raw.checkpoints_done ?? raw.completed ?? raw.checkpoints ?? 0;
       const total = raw.ch_total ?? raw.checkpoints_total ?? raw.total_checkpoints ?? raw.total ?? 5;
       const checkpoints = `${done}/${total}`;
-      const avatar = raw.avatar || raw.image || '/images/avatars/avatar7-JordyB.jpg';
+      const avatar = raw.avatar || raw.image ;
       return { name, time, checkpoints, avatar };
     };
 
@@ -342,7 +342,7 @@ export default function Scoreboard() {
     }
   }, [navigate]);
 
-  const headerAvatar = currentUser?.avatar || '/images/avatars/avatar7-JordyB.jpg';
+  const headerAvatar = currentUser?.avatar ;
 
   return (
     <div className="scoreboard-wrapper">
