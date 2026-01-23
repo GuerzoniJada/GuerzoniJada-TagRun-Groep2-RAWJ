@@ -302,6 +302,11 @@ class DataRepository:
         Query = "UPDATE runs SET starttime = %s WHERE starttime IS NULL ORDER BY runid DESC LIMIT 1"
         params = [starttime]
         return Database.execute_sql(Query, params)
+    
+    @staticmethod
+    def get_empty_run():
+        Query = "SELECT * FROM runs WHERE userid = 0 ORDER BY runid DESC LIMIT 1"
+        return Database.get_one_row(Query)
 
     @staticmethod
     def run_set_user(run_id, user_id):
