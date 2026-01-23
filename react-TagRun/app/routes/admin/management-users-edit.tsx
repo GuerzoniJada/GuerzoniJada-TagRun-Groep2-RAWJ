@@ -63,8 +63,20 @@ export default function ManagementUsersEdit() {
       fetch(`http://172.30.248.104:8000/users/${userid}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, avatar_path: avatar }),
-      }).then(() => navigate("/admin/management-users")).catch(() => navigate("/admin/management-users"));
+        body: JSON.stringify({ name, email, avatar_path: avatar, bracelet_id: braceletId }),
+      })
+        .then(async (res) => {
+          if (!res.ok) {
+            const txt = await res.text();
+            throw new Error(`HTTP ${res.status} ${txt}`);
+          }
+          // succes - navigeer terug
+          navigate("/admin/management-users");
+        })
+        .catch((err) => {
+          console.error('Fout bij opslaan gebruiker:', err);
+          alert('Fout bij opslaan gebruiker: ' + (err.message || err));
+        });
     } else {
       navigate("/admin/management-users");
     }
