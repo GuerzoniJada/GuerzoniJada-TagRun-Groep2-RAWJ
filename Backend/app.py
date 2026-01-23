@@ -644,7 +644,7 @@ async def receive_game(data: dict):
         case 4:  # Checkpoint Hunt
             await checkpoint_hunt(data)
         case 5:  # Time Trial
-            handle_time_trial(data)
+            await handle_time_trial(data)
             pass
         case _:
             print("Unknown game type")
