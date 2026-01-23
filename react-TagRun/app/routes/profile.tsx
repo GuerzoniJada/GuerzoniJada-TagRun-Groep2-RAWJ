@@ -73,7 +73,6 @@ export default function Profile() {
       const ms = (diff % 1000).toString().padStart(3, '0');
       tijden.push(`${min}:${sec.toString().padStart(2, '0')}.${ms}`);
     }
-    while (tijden.length < 5) tijden.push('-');
     return tijden;
   }
 
@@ -89,12 +88,45 @@ export default function Profile() {
     return `${min}:${sec.toString().padStart(2, '0')}.${ms}`;
   }
 
+  // Helper: totale tijd in milliseconden (voor vergelijking)
+  function berekenTotalMs(logs: any[]) {
+    if (!logs || logs.length < 2) return Infinity;
+    const tStart = new Date(logs[0].logged_at).getTime();
+    const tEnd = new Date(logs[logs.length - 1].logged_at).getTime();
+    return tEnd - tStart;
+  }
+
   // Helper: pak laatste log timestamp (ms) voor een run
   function laatsteTimestamp(logs: any[]) {
     if (!logs || logs.length === 0) return -Infinity;
     const last = logs[logs.length - 1].logged_at;
     const t = new Date(last).getTime();
     return Number.isNaN(t) ? -Infinity : t;
+  }
+
+  // Bepaal beste run op basis van kortste totale tijd uit de geladen logs
+  const bestRunId = (() => {
+    let bestId: number | null = null;
+    let bestMs = Infinity;
+    runs.forEach((run) => {
+      const logs = runLogs[run.runid] || [];
+      const duration = berekenTotalMs(logs);
+      if (duration < bestMs) {
+        bestMs = duration;
+        bestId = Number(run.runid);
+      }
+    });
+    return bestId;
+  })();
+
+  // Helper functie om correcte game naam te krijgen op basis van run data
+  function getGameTypeName(run: any): string {
+    // Gebruik de type_run_id van de run zelf, niet van de logs (backend bug in logs query)
+    if (run && run.type_run_id && TYPE_RUN_NAMES[run.type_run_id]) {
+      return TYPE_RUN_NAMES[run.type_run_id];
+    }
+    // Fallback naar run naam of lege string
+    return run?.name || '';
   }
 
   // Sorteer runs op meest recente logtijd, fallback op runid
@@ -133,7 +165,7 @@ export default function Profile() {
           <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.9rem', opacity: 0.8 }}>{error}</p>
         </div>
       )}
-      <div className='responsice-computer'>
+      <div className="responsice-computer">
         <h5 className="Mid-Title">Laatste Prestatie</h5>
         {!loading && !error && runs.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '3rem 2rem', color: '#666' }}>
@@ -144,7 +176,7 @@ export default function Profile() {
           <>
             {latestRun && latestRunLogs.length > 0 && (
               <div>
-                <PersonalCardRun Text={latestRunLogs[0].type_run_name ? `Laatste run - ${latestRunLogs[0].type_run_name}` : `Laatste run - ${latestRunLogs[0].name || latestRun.name}`} TotalTime={totalTimeLaatste} Date={latestRunLogs[0].logged_at ? new Date(latestRunLogs[0].logged_at).toLocaleDateString('nl-BE') : '-'} TimeChechpoint1={tijdenLaatste[0]} TimeChechpoint2={tijdenLaatste[1]} TimeChechpoint3={tijdenLaatste[2]} TimeChechpoint4={tijdenLaatste[3]} TimeChechpoint5={tijdenLaatste[4]} ChecpointAmount={latestRunLogs.length} bestClassName={bestRun && bestRun.runid === latestRun.runid ? 'best' : undefined} />
+                <PersonalCardRun Text={latestRun.type_run_name ? `Laatste run - ${latestRun.type_run_name}` : `Laatste run - ${latestRunLogs[0].name || latestRun.name}`} TotalTime={totalTimeLaatste} Date={latestRunLogs[0].logged_at ? new Date(latestRunLogs[0].logged_at).toLocaleDateString('nl-BE') : '-'} TimeChechpoint1={tijdenLaatste[0]} TimeChechpoint2={tijdenLaatste[1]} TimeChechpoint3={tijdenLaatste[2]} TimeChechpoint4={tijdenLaatste[3]} TimeChechpoint5={tijdenLaatste[4]} TimeChechpoint6={tijdenLaatste[5]} ChecpointAmount={latestRunLogs.length} bestClassName={bestRunId !== null && Number(latestRun.runid) === bestRunId ? 'best' : undefined} />
               </div>
             )}
 
@@ -154,8 +186,8 @@ export default function Profile() {
                 const logs = runLogs[run.runid] || [];
                 const tijden = berekenTijden(logs);
                 const totalTime = berekenTotalTime(logs);
-                const isBest = bestRun && bestRun.runid === run.runid;
-                return <PastRunCard key={run.runid} Date={logs[0]?.logged_at ? new Date(logs[0].logged_at).toLocaleDateString('nl-BE') : '-'} Time={totalTime} ChecpointAmount={logs.length} TypeRunName={logs[0]?.type_run_name} Text={logs[0]?.type_run_name ? `Run - ${logs[0].type_run_name}` : `Run - ${logs[0]?.name || run.name}`} TotalTime={totalTime} TimeChechpoint1={tijden[0]} TimeChechpoint2={tijden[1]} TimeChechpoint3={tijden[2]} TimeChechpoint4={tijden[3]} TimeChechpoint5={tijden[4]} bestClassName={isBest ? 'best' : undefined} />;
+                const isBest = bestRunId !== null && Number(run.runid) === bestRunId;
+                return <PastRunCard key={run.runid} Date={logs[0]?.logged_at ? new Date(logs[0].logged_at).toLocaleDateString('nl-BE') : '-'} Time={totalTime} ChecpointAmount={logs.length} TypeRunName={run.type_run_name} Text={run.type_run_name ? `Run - ${run.type_run_name}` : `Run - ${logs[0]?.name || run.name}`} TotalTime={totalTime} TimeChechpoint1={tijden[0]} TimeChechpoint2={tijden[1]} TimeChechpoint3={tijden[2]} TimeChechpoint4={tijden[3]} TimeChechpoint5={tijden[4]} TimeChechpoint6={tijden[5]} bestClassName={isBest ? 'best' : undefined} />;
               })
             ) : (
               <p style={{ textAlign: 'center', padding: '2rem', color: '#999' }}>Geen vorige prestaties</p>

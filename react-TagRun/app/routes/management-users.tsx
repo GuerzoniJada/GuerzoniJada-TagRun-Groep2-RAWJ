@@ -1,10 +1,10 @@
-import type { Route } from "./+types/management-users";
-import "../styles/management-users.css";
-import BasicNav from "../components/navbars/navbar/BasicNav";
-import NavLine from "~/components/navbars/navLine/navLine";
-import ResetButton from "~/components/Buttons/ResetButton/ResetButton";
-import BaseCard from "~/components/Card/UserCard/UserCard";
-import { useEffect, useState } from "react";
+import type { Route } from './+types/management-users';
+import '../styles/management-users.css';
+import BasicNav from '../components/navbars/navbar/BasicNav';
+import NavLine from '~/components/navbars/navLine/navLine';
+import ResetButton from '~/components/Buttons/ResetButton/ResetButton';
+import BaseCard from '~/components/Card/UserCard/UserCard';
+import { useEffect, useState } from 'react';
 
 type ActiveUser = {
   userid: number;
@@ -16,10 +16,7 @@ type ActiveUser = {
 };
 
 export function meta({}: Route.MetaArgs) {
-  return [
-    { title: "Management Users - TagRun" },
-    { name: "description", content: "Admin Management Users" },
-  ];
+  return [{ title: 'Management Users - TagRun' }, { name: 'description', content: 'Admin Management Users' }];
 }
 
 export default function ManagementUsers() {
@@ -32,13 +29,24 @@ export default function ManagementUsers() {
       setLoading(true);
       setError(null);
       try {
-        // Via Vite dev proxy to avoid CORS during local dev
-        const res = await fetch("/api/active_users");
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        setUsers(json.active_users || []);
+        // Try direct backend; fallback to dev proxy
+        const urls = ['http://172.30.248.104:8000/active_users', '/active_users'];
+        let data: any = null;
+        let lastErr: any = null;
+        for (const url of urls) {
+          try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            data = await res.json();
+            break;
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        if (!data) throw lastErr || new Error('Geen data');
+        setUsers(data.active_users || data || []);
       } catch (e: any) {
-        setError(e.message || "Failed to fetch users");
+        setError(e.message || 'Failed to fetch users');
       } finally {
         setLoading(false);
       }
@@ -59,14 +67,7 @@ export default function ManagementUsers() {
           {loading && <p>Loading users…</p>}
           {error && <p className="error">{error}</p>}
           {!loading && !error && users.length === 0 && <p>Geen actieve gebruikers gevonden.</p>}
-          {!loading && !error && users.map((u) => (
-            <BaseCard
-              key={u.userid}
-              Name={u.name}
-              Band={String(u.bracelet_id)}
-              IconAvatar={<img src={u.avatar_path} alt={u.name} className="Avatar" />}
-            />
-          ))}
+          {!loading && !error && users.map((u) => <BaseCard key={u.userid} Name={u.name} Band={String(u.bracelet_id)} IconAvatar={<img src={u.avatar_path} alt={u.name} className="Avatar" />} />)}
         </div>
       </div>
       <BasicNav />
