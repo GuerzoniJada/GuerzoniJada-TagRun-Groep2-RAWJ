@@ -936,6 +936,10 @@ async def request_live_game(sid):
 
     # logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
 
+@sio.event
+async def request_checkpoint_connection(sid):
+    checkpoints = DataRepository.get_checkpoints()
+    await sio.emit("checkpoint_connection", {"checkpoints": checkpoints}, to=sid)
 
 # @sio.on("message")
 # async def handle_message(data):

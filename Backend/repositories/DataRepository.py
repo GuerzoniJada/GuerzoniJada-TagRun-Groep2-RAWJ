@@ -11,7 +11,7 @@ class DataRepository:
     def get_checkpoints():
         Query = "SELECT * FROM checkpoints"
         return Database.get_rows(Query)
-
+    
     @staticmethod
     def get_runs():
         Query = "SELECT * FROM runs"

@@ -61,6 +61,39 @@
     font-weight: 500;
 }
 
+.input-with-icon {
+    position: relative;
+    width: 100%;
+}
+
+.input-with-icon .input-field {
+    padding-right: 2.5rem;
+}
+
+.input-toggle-btn {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    padding: 0.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--secondary-color);
+}
+
+.input-toggle-btn svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.input-toggle-btn:focus {
+    outline: none;
+}
+
 /* iPad & Tablet Responsive Styles */
 @media screen and (min-width: 768px) and (max-width: 1024px) {
     .input-field {

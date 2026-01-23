@@ -6,7 +6,7 @@ import LiveGameCard from '../components/Card/LiveGameCard/LiveGameCard';
 import useSocket from '~/hooks/useSocket';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router';
-import { Gamepad, Users, BarChart2, MapPin, Gamepad2 } from 'lucide-react';
+import { Gamepad, Users, BarChart2, MapPin, Gamepad2, LogOut } from 'lucide-react';
 import PlainPlayCard from '~/components/Card/PlainPlayCard/PlainPlayCard';
 
 export function meta({}: Route.MetaArgs) {
@@ -206,7 +206,28 @@ export default function AdminView() {
     <div className="adminview-wrapper">
       <div className="adminview-scroll">
         <div className="adminview-container">
-          <h3 className="adminview-title">Overzicht</h3>
+          <div className="adminview-header">
+            <h3 className="adminview-title">Overzicht</h3>
+            <button
+              className="logout-btn"
+              onClick={() => {
+                try {
+                  localStorage.removeItem('auth');
+                  localStorage.removeItem('token');
+                } catch (e) {
+                  // ignore
+                }
+                try {
+                  (socket as any)?.disconnect?.();
+                } catch (e) {
+                  // ignore
+                }
+                navigate('/admin/login');
+              }}
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
           <div style={{ marginTop: '2rem' }} className="bracelets-status-card">
             <div style={{ position: 'relative' }}>
               <BraceletsStatus count={braceletsCount} lastUpdate={loading ? 'Laden...' : currentTime} onManage={() => navigate('/admin/management-brace')} image="/images/Background-pictures/3d-rendering-hand-holding-bracelet.jpg" />
