@@ -231,26 +231,22 @@ export default function Games() {
         body = {
           run_type: 2,
           parcour_id: parcourId,
-          user_id: 1,
         };
         break;
       case 'Randomizer':
         body = {
           run_type: 3,
-          user_id: 1,
         };
         break;
       case 'Checkpoint Hunt':
         body = {
           run_type: 4,
-          user_id: 1,
         };
         break;
       case 'Time Trial':
         body = {
           run_type: 5,
           parcour_id: parcourId,
-          user_id: 1,
         };
         break;
       default:

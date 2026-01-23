@@ -4,12 +4,12 @@
     align-items: center;    
     padding-top: 1rem;
     padding-bottom: 1rem;
-        width: 100%;
+    width: 100%;
     background-color: var(--succes-color);
     gap: .5rem;
     border-radius: 1rem;
-        margin-left: 0;
-        margin-right: 0;
+    margin-left: 0;
+    margin-right: 0;
     cursor: pointer;
 }
 
@@ -67,6 +67,9 @@
         font-weight: 600;
         min-height: 3.75rem;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        /* prevent the button from touching viewport edges on tablets/iPad */
+        width: calc(100% - 3rem);
+        margin: 0 1.5rem;
     }
 
     .icon-button {
