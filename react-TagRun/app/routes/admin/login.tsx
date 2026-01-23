@@ -14,13 +14,42 @@ export default function AdminLogin() {
   const navigate = useNavigate();
   const [error, setError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [loading, setLoading] = useState(false);
 
   // Simple front-end check for now — change to real auth later
   const ADMIN_PASSWORD = 'admin123';
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (password === ADMIN_PASSWORD) {
-      navigate('/admin/view');
+      setLoading(true);
+      try {
+        const res = await fetch('/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+
+        if (!res.ok) {
+          let msg = 'Server error tijdens inloggen';
+          try {
+            const data = await res.json();
+            if (data && data.message) msg = data.message;
+          } catch (e) {
+            /* ignore parse errors */
+          }
+          setError(true);
+          setErrorMessage(msg);
+          setLoading(false);
+          return;
+        }
+
+        navigate('/admin/view');
+      } catch (e) {
+        setError(true);
+        setErrorMessage('Kan geen verbinding maken met server');
+      } finally {
+        setLoading(false);
+      }
     } else {
       setError(true);
       setErrorMessage('Wachtwoord verkeerd');
@@ -42,13 +71,13 @@ export default function AdminLogin() {
             type="password"
             placeholder="Voer admin-wachtwoord in"
             value={password}
-            onChange={(e) => { setPassword(e.target.value); if (error) setError(false); }}
+            onChange={(e) => { setPassword(e.target.value); if (error) { setError(false); setErrorMessage(''); } }}
             error={error}
             errorMessage={errorMessage}
           />
         </div>
-
-        <BasicButton Text={'Ga verder'} onClick={handleSubmit} disabled={false} className={password ? 'filled' : 'light'} />
+        
+        <BasicButton Text={loading ? 'Bezig...' : 'Ga verder'} onClick={handleSubmit} disabled={loading || !password} className={password ? 'filled' : 'light'} />
 
         <div className="logo-howest-container">
           <img src="/images/howest-hogeschool-logo-poweredby 2.svg" alt="Howest" className="logo" />
