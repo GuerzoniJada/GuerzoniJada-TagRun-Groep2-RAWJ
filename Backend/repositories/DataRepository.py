@@ -25,7 +25,7 @@ class DataRepository:
 
     @staticmethod
     def get_runs_by_user(user_id):
-        Query = "SELECT * FROM runs WHERE userid = %s ORDER BY runid desc"
+        Query = "SELECT runid, date, starttime, stoptime, userid, parcourid, runs.type_run_id, type_run_name FROM runs inner join type_runs on runs.type_run_id = type_runs.type_run_id WHERE userid = %s ORDER BY runid desc"
         params = [user_id]
         return Database.get_rows(Query, params)
 
