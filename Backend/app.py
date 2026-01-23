@@ -665,6 +665,7 @@ async def wait_for_button():
     now = datetime.now()
     time_str = now.strftime("%H:%M:%S.%f")[:-3]
     DataRepository.start_run(time_str)
+    DataRepository.add_log(runid=DataRepository.get_active_run()["runid"], checkpointid=0, bracelet_id=0)
     print("button pressed, doorgaan...")
 
 async def handle_esp_message(device_id: str, data: dict):
