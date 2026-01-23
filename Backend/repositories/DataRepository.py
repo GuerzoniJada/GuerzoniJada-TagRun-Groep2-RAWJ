@@ -287,15 +287,15 @@ class DataRepository:
         return Database.get_one_row(Query)
 
     @staticmethod
-    def finish_run(run_id, stoptime):
-        Query = "UPDATE runs SET stoptime = %s WHERE runid = %s"
-        params = [stoptime, run_id]
+    def finish_run(stoptime):
+        Query = "UPDATE runs SET stoptime = %s WHERE stoptime IS NULL ORDER BY runid DESC LIMIT 1"
+        params = [stoptime]
         return Database.execute_sql(Query, params)
 
     @staticmethod
-    def start_run(run_id, starttime):
-        Query = "UPDATE runs SET starttime = %s WHERE runid = %s"
-        params = [starttime, run_id]
+    def start_run(starttime):
+        Query = "UPDATE runs SET starttime = %s WHERE starttime IS NULL ORDER BY runid DESC LIMIT 1"
+        params = [starttime]
         return Database.execute_sql(Query, params)
 
     @staticmethod

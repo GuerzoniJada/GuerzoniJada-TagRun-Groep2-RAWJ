@@ -14,6 +14,7 @@ from fastapi import (
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 # from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import Response
+from datetime import datetime
 import hashlib
 from functools import wraps
 from fastapi.middleware.cors import CORSMiddleware
@@ -553,9 +554,9 @@ async def admin_login():
     
 @app.get("runs/current_session")
 async def get_runs_current_session():
-        return {"runs": runs}
     try:
         runs = DataRepository.get_runs_session(session_start_time)
+        return {"runs": runs}
     except Exception as e:
         logger.error(f"Error fetching runs: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
@@ -657,6 +658,9 @@ async def wait_for_button():
     print("wachten op start...")
     await button_pressed_event.wait()
     button_pressed_event.clear()
+    now = datetime.now()
+    time_str = now.strftime("%H:%M:%S.%f")[:-3]
+    DataRepository.start_run(time_str)
     print("button pressed, doorgaan...")
 
 
