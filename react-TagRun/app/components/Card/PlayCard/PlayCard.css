@@ -28,7 +28,7 @@ button{
 }
 
 .play-card-container.inactive {
-	border: 2px solid var(--blue-grey-stroke-color);
+	border: 1px solid var(--blue-grey-stroke-color);
 }
 
 

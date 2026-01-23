@@ -5,9 +5,10 @@ import { useState, useEffect } from 'react';
 interface StartButtonProps {
   disabled?: boolean;
   onStart?: () => void;
+  resetKey?: number; // increments to reset button to active state
 }
 
-const StartButton = ({ disabled = false, onStart }: StartButtonProps) => {
+const StartButton = ({ disabled = false, onStart, resetKey = 0 }: StartButtonProps) => {
   const [hasStarted, setHasStarted] = useState(false);
 
   useEffect(() => {
@@ -26,6 +27,12 @@ const StartButton = ({ disabled = false, onStart }: StartButtonProps) => {
     setHasStarted(true);
     localStorage.setItem('gameStarted', 'true');
   };
+
+  // Reset when resetKey changes (e.g., game_ended)
+  useEffect(() => {
+    setHasStarted(false);
+    localStorage.removeItem('gameStarted');
+  }, [resetKey]);
 
   return (
     <div className={`start-button-container ${isDisabled ? 'disabled' : ''}`.trim()} onClick={handleStart} aria-disabled={isDisabled}>

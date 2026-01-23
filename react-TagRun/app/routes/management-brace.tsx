@@ -18,10 +18,22 @@ export default function ManagementBrace() {
   useEffect(() => {
     const fetchBracelets = async () => {
       try {
-        // Via Vite proxy to avoid CORS in dev
-        const response = await fetch('/api/bracelets');
-        const data = await response.json();
-        setBracelets(data.bracelets);
+        // Try direct backend first, then proxy fallback
+        const urls = ['http://172.30.248.104:8000/bracelets', '/bracelets'];
+        let payload: any = null;
+        let lastErr: any = null;
+        for (const url of urls) {
+          try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            payload = await response.json();
+            break;
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        if (!payload) throw lastErr || new Error('Geen data');
+        setBracelets(payload.bracelets || payload || []);
       } catch (error) {
         console.error('Error fetching bracelets:', error);
       }
