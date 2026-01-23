@@ -180,6 +180,12 @@ class DataRepository:
         Query = "INSERT INTO timelogs (runid, checkpointid, bracelet_id) VALUES (%s, %s, %s)"
         params = [runid, checkpointid, bracelet_id]
         return Database.execute_sql(Query, params)
+    
+    @staticmethod
+    def add_log_start_stop(bracelet_id):
+        Query = "INSERT INTO timelogs (runid, checkpointid, bracelet_id) VALUES ((SELECT runid FROM runs WHERE stoptime IS NULL), 0, %s)"
+        params = [bracelet_id]
+        return Database.execute_sql(Query, params)
 
     @staticmethod
     def add_run(starttime, stoptime, userid, parcourid, type_run_id):

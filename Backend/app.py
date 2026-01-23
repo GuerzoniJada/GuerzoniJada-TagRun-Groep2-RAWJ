@@ -616,6 +616,7 @@ async def receive_game(data: dict):
     type_id = data.get("run_type")
     global current_game
     current_game = type_id
+    
     if type_id == 3 or type_id == 4:
         parcour_id = 0
     
@@ -670,7 +671,6 @@ async def wait_for_button():
     now = datetime.now()
     time_str = now.strftime("%H:%M:%S.%f")[:-3]
     DataRepository.start_run(time_str)
-    DataRepository.add_log(runid=DataRepository.get_active_run()["runid"], checkpointid=0, bracelet_id=0)
     print("button pressed, doorgaan...")
 
 async def handle_esp_message(device_id: str, data: dict):
@@ -700,13 +700,15 @@ async def handle_esp_message(device_id: str, data: dict):
             await handle_rfid(data)
         case "button_press":
             if game_in_progress == False:
+                DataRepository.add_log_start_stop(data.get('uid'))
                 button_pressed_event.set()
             else:
                 now = datetime.now()
                 time_str = now.strftime("%H:%M:%S.%f")[:-3]
+                DataRepository.add_log_start_stop(data.get('uid'))
                 DataRepository.finish_run(time_str)
                 game_in_progress = False
-                await end_game()
+                # await end_game()
             return
         case _:
             logger.warning(
