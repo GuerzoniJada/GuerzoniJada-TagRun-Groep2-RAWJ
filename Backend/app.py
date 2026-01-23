@@ -36,6 +36,7 @@ checkpoint_sequence = []
 scanned_checkpoints_per_run = []
 current_game = None
 team_vs_team_state = {}
+session_start_time = 0
 
 
 # import RPi.GPIO as GPIO
@@ -526,6 +527,20 @@ async def deactivate_checkpoint(checkpoint_id: int):
 
     except Exception as e:
         logger.error(f"Error sending deactivate command to checkpoint {device_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+
+@app.post("/admin/login")
+async def admin_login():
+    global session_start_time
+    session_start_time = time.now()
+
+@app.get("runs/current_session")
+async def get_runs_current_session():
+    try:
+        runs = DataRepository.get_runs_session(session_start_time)
+        return {"runs": runs}
+    except Exception as e:
+        logger.error(f"Error fetching runs: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 
