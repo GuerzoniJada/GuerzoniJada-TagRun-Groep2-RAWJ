@@ -702,6 +702,7 @@ async def handle_esp_message(device_id: str, data: dict):
                 now = datetime.now()
                 time_str = now.strftime("%H:%M:%S.%f")[:-3]
                 DataRepository.add_stoptime_run(time_str)
+                await end_game()
             return
         case _:
             logger.warning(
@@ -839,6 +840,7 @@ async def handle_rfid(data: dict):
             print("Scanned checkpoints: ", scanned_checkpoints_per_run)
             if len(scanned_checkpoints_per_run) == 5:
                 DataRepository.add_stoptime_run(seconds_to_time(time.time()))
+                
         case 5:  # Time Trial
             current_checkpoint_index, checkpoint_sequence
             if (
@@ -854,9 +856,13 @@ async def handle_rfid(data: dict):
                 else:
                     DataRepository.add_stoptime_run(seconds_to_time(time.time()))
                     print("Time Trial voltooid!")
-
+            
 # Socket.IO Handlers
 
+@sio.event
+async def end_game(sid):
+    logger.info({"game_ended":True})
+    await sio.emit("game_ended", {"game_ended": True})
 
 def format_time(seconds):
     if seconds is None:
