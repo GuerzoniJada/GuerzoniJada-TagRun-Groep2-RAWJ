@@ -737,6 +737,9 @@ async def handle_rfid(data: dict):
     )
     global current_checkpoint_index, checkpoint_sequence
 
+    bracelet_id = rfid_tag
+    DataRepository.update_userid(bracelet_id)
+
     match current_game:
         case 1:  # Team Vs Team
             team_vs_team_state
