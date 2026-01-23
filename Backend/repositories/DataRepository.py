@@ -169,6 +169,11 @@ class DataRepository:
         params = [bracelet_id, email]
         return Database.execute_sql(Query, params)  
     
+    @staticmethod
+    def update_userid(bracelet_id):
+        Query = "UPDATE runs R SET R.userid = (SELECT U.userid from users U WHERE U.bracelet_id = %s) WHERE R.userid = 0"
+        params = [bracelet_id]
+        return Database.execute_sql(Query, params)
 
     @staticmethod
     def add_log(runid, checkpointid, bracelet_id):
