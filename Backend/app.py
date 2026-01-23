@@ -613,6 +613,17 @@ async def receive_game(data: dict):
     type_id = data.get("run_type")
     global current_game
     current_game = type_id
+    if type_id == 3 or type_id == 4:
+        parcour_id = 0
+    
+    parcour_id = data.get("parcour_id")
+    DataRepository.add_run(
+        starttime=None,
+        stoptime=None,
+        userid=None,
+        parcourid=parcour_id,
+        type_run_id=type_id,
+    )
     
     await wait_for_button()
     
@@ -636,7 +647,6 @@ async def receive_game(data: dict):
 
     return {"received": data}
 
-
 @app.delete("/parcours/{parcour_id}")
 async def delete_parcour(parcour_id: int):
     try:
@@ -645,12 +655,6 @@ async def delete_parcour(parcour_id: int):
     except Exception as e:
         logger.error(f"Error deleting parcour {parcour_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
-
-
-# @app.post("/game/teams")
-# async def receive_game(data: dict):
-#     print("Received game data: ", data)
-#     return {"received": data}
 
 # Functions
 
@@ -662,7 +666,6 @@ async def wait_for_button():
     time_str = now.strftime("%H:%M:%S.%f")[:-3]
     DataRepository.start_run(time_str)
     print("button pressed, doorgaan...")
-
 
 async def handle_esp_message(device_id: str, data: dict):
     if device_id not in esp_states:
@@ -695,7 +698,7 @@ async def handle_esp_message(device_id: str, data: dict):
             logger.warning(
                 f"Unknown message type from device {device_id}: {data.get('type')}"
             )
-
+            
 async def validate_checkpoint(device_id: str) -> bool:
     expected_checkpoint = checkpoint_sequence[current_checkpoint_index]
     scanned_checkpoint = int(device_id.replace("tagrun_checkpoint_", ""))
@@ -716,14 +719,12 @@ async def heartbeat_watchdog():
                 esp_states.pop(device_id, None)
         await asyncio.sleep(5)
 
-
 def seconds_to_time(seconds: float) -> str:
     seconds = seconds % 86400
     hours = int(seconds // 3600)
     minutes = int((seconds % 3600) // 60)
     secs = seconds % 60
     return f"{hours:02d}:{minutes:02d}:{secs:06.3f}"
-
 
 async def handle_rfid(data: dict):
     rfid_tag = data.get("uid")
@@ -842,7 +843,6 @@ async def handle_rfid(data: dict):
                     DataRepository.add_stoptime_run(seconds_to_time(time.time()))
                     print("Time Trial voltooid!")
 
-
 # Socket.IO Handlers
 
 
@@ -857,19 +857,16 @@ def format_time(seconds):
 
     return f"{minutes:02d}:{whole_seconds:02d}.{milliseconds:03d}"
 
-
 def format_timedelta_mmss(td):
     total_seconds = int(td.total_seconds())
     minutes, seconds = divmod(total_seconds, 60)
     return f"{int(minutes):02}:{seconds:06.3f}"
-
 
 def format_timedelta_hhmmss(td):
     total_seconds = int(td.total_seconds())
     hours, remainder = divmod(total_seconds, 3600)
     minutes, seconds = divmod(remainder, 60)
     return f"{int(hours):02}:{int(minutes):02}:{seconds:06.3f}"
-
 
 # Helper functie: Haal scoreboard data op en format het
 async def get_formatted_scoreboard_data():
@@ -939,17 +936,14 @@ async def get_formatted_scoreboard_data():
             "is_live": is_live,
         }
 
-
 @sio.event
 async def connect(sid, environ):
     logger.info(f"[Socket.IO] Client geconnecteerd: {sid}")
     await sio.emit("B2F_connect", {"message": "Connected to TagRun backend!"}, to=sid)
 
-
 @sio.event
 async def disconnect(sid):
     logger.info(f"[Socket.IO] Client gedisconnecteerd: {sid}")
-
 
 @sio.event
 async def request_scoreboard_data(sid):
@@ -967,8 +961,7 @@ async def request_scoreboard_data(sid):
         {"runner": data["live_runner"], "isLive": data["is_live"]},
         to=sid,
     )
-
-
+    
 @sio.event
 async def request_live_game(sid):
     data = DataRepository.get_current_game()
@@ -985,7 +978,6 @@ async def request_live_game(sid):
 async def request_checkpoint_connection(sid):
     checkpoints = DataRepository.get_checkpoints()
     await sio.emit("checkpoint_connection", {"checkpoints": checkpoints}, to=sid)
-
 
 # Games
 
@@ -1026,29 +1018,11 @@ async def handle_team_vs_team(data: dict):
     
     print(team_vs_team_state["current_player"])
 
-    run_id = DataRepository.add_run(
-        starttime=None,
-        stoptime=None,
-        userid=team_vs_team_state["current_player"],
-        parcourid=parcour_id,
-        type_run_id=1,
-    )
-
     await activate_checkpoint(checkpoint_sequence[0])
 
 
 async def handle_reverse_run(data: dict):
-    parcour_id = data.get("parcour_id")
-    user_id = data.get("user_id")
-    DataRepository.add_run(
-        starttime=None,
-        stoptime=None,
-        userid=user_id,
-        parcourid=parcour_id,
-        type_run_id=2,
-    )
-
-    parcour = DataRepository.get_parcour_by_id(parcour_id)
+    parcour = DataRepository.get_parcour_by_id(data.get("parcour_id"))
     global checkpoint_sequence, current_checkpoint_index
     checkpoint_sequence = parcour.get("checkpoint_order", [])
     checkpoint_sequence = json.loads(checkpoint_sequence)
@@ -1060,11 +1034,6 @@ async def handle_reverse_run(data: dict):
 
 
 async def handle_randomizer(data: dict):
-    user_id = data.get("user_id")
-    DataRepository.add_run(
-        starttime=None, stoptime=None, userid=user_id, parcourid=0, type_run_id=3
-    )
-
     global checkpoint_sequence, current_checkpoint_index
 
     checkpoints = [1, 2, 3, 4, 5]
@@ -1078,14 +1047,6 @@ async def handle_randomizer(data: dict):
 
 
 async def checkpoint_hunt(data: dict):
-    user_id = data.get("user_id")
-    run_id = data.get("run_id")
-    global scanned_checkpoints_per_run
-    scanned_checkpoints_per_run = []
-    DataRepository.add_run(
-        starttime=None, stoptime=None, userid=user_id, parcourid=0, type_run_id=4
-    )
-
     checkpoints = DataRepository.get_checkpoints()
     for i in checkpoints:
         print(i["checkpointid"])
@@ -1093,16 +1054,6 @@ async def checkpoint_hunt(data: dict):
 
 
 async def handle_time_trial(data: dict):
-    parcour_id = data.get("parcour_id")
-    user_id = data.get("user_id")
-    DataRepository.add_run(
-        starttime=None,
-        stoptime=None,
-        userid=user_id,
-        parcourid=parcour_id,
-        type_run_id=5,
-    )
-
     parcour = DataRepository.get_parcour_by_id(parcour_id)
     global checkpoint_sequence, current_checkpoint_index
     checkpoint_sequence = parcour.get("checkpoint_order", [])
