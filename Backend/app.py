@@ -646,7 +646,7 @@ async def handle_esp_message(device_id: str, data: dict):
             await handle_rfid(data)
         case "button_press":
             # startGame();
-            return;
+            return
         case _:
             logger.warning(
                 f"Unknown message type from device {device_id}: {data.get('type')}"
