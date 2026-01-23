@@ -11,6 +11,8 @@ export async function getCurrentSessionRuns(): Promise<any[]> {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
       const data = await response.json();
+      console.log('[API] getCurrentSessionRuns - Volledige response:', data);
+      console.log('[API] getCurrentSessionRuns - Eerste run:', data.runs?.[0] || data[0]);
       return data.runs || data || [];
     } catch (error) {
       lastError = error as Error;
