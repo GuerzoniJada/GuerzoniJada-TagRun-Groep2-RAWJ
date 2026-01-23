@@ -552,7 +552,7 @@ async def admin_login():
     session_start_time = time.time()
 
     
-@app.get("runs/current_session")
+@app.get("/runs/current_session")
 async def get_runs_current_session():
     try:
         runs = DataRepository.get_runs_session(session_start_time)
