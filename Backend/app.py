@@ -532,7 +532,7 @@ async def deactivate_checkpoint(checkpoint_id: int):
 @app.post("/admin/login")
 async def admin_login():
     global session_start_time
-    session_start_time = time.now()
+    session_start_time = time.time()
 
 @app.get("runs/current_session")
 async def get_runs_current_session():
