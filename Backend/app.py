@@ -670,6 +670,7 @@ async def wait_for_button():
     now = datetime.now()
     time_str = now.strftime("%H:%M:%S.%f")[:-3]
     DataRepository.start_run(time_str)
+    DataRepository.add_log(runid=DataRepository.get_active_run()["runid"], checkpointid=0, bracelet_id=0)
     print("button pressed, doorgaan...")
 
 async def handle_esp_message(device_id: str, data: dict):
@@ -705,6 +706,7 @@ async def handle_esp_message(device_id: str, data: dict):
                 time_str = now.strftime("%H:%M:%S.%f")[:-3]
                 DataRepository.finish_run(time_str)
                 game_in_progress = False
+                await end_game()
             return
         case _:
             logger.warning(
@@ -849,6 +851,10 @@ async def handle_rfid(data: dict):
 
 # Socket.IO Handlers
 
+@sio.event
+async def end_game(sid):
+    logger.info({"game_ended":True})
+    await sio.emit("game_ended", {"game_ended": True})
 
 def format_time(seconds):
     if seconds is None:

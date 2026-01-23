@@ -176,25 +176,28 @@ export default function AdminScoreboard() {
   // Helper: compute trend (up/down/neutral) by comparing previous and new rankings
   const computeTrends = (previous: Player[] | undefined, current: Player[]): Player[] => {
     if (!previous || previous.length === 0) {
-      // No previous data -> neutral for all
       return current.map((p) => ({ ...p, trend: 'neutral' }));
     }
 
-    // Build map from player identifier (name) to previous rank index (0-based)
+    // Prefer a stable identifier if available (id or userid), otherwise fall back to name
+    const keyOf = (p: any) => p.id ?? p.userid ?? p.user_id ?? p.name ?? '';
+
     const prevIndexMap = new Map<string, number>();
     previous.forEach((p, idx) => {
-      if (p.name) prevIndexMap.set(p.name, idx);
+      const key = keyOf(p);
+      if (key) prevIndexMap.set(String(key), idx);
     });
 
     return current.map((p, idx) => {
-      const prevIdx = prevIndexMap.get(p.name ?? '');
+      const key = String(keyOf(p));
+      const prevIdx = prevIndexMap.get(key);
       if (prevIdx === undefined) {
         return { ...p, trend: 'neutral' };
       }
       const prevRank = prevIdx + 1;
       const newRank = idx + 1;
-      if (newRank < prevRank) return { ...p, trend: 'up' }; // moved up in ranking (better)
-      if (newRank > prevRank) return { ...p, trend: 'down' }; // moved down (worse)
+      if (newRank < prevRank) return { ...p, trend: 'up' };
+      if (newRank > prevRank) return { ...p, trend: 'down' };
       return { ...p, trend: 'neutral' };
     });
   };
@@ -402,7 +405,7 @@ export default function AdminScoreboard() {
 
     // Helper functie voor trend icon
     const getTrendIcon = (trend?: string) => {
-      if (trend === 'up') return <TrendingUp />;
+      if (trend === 'up') return <TrendingUp className="trend-up" />;
       if (trend === 'down') return <TrendingDown className="trend-down" />;
       return <Minus className="trend-neutral" />;
     };
@@ -412,7 +415,15 @@ export default function AdminScoreboard() {
         <h4 className="other-ranks-title">Overige ranks</h4>
         <div className="ranking-cards-container">
           {otherRanks.map((player, index) => (
-            <RankingCard key={`${player.name}-${index + 4}`} name={player.name} time={player.time} rank={index + 4} icon={getTrendIcon(player.trend)} avatar={player.avatar ? <img src={player.avatar} alt={player.name} className="Avatar" /> : <div className="Avatar" />} />
+            <RankingCard
+              key={`${player.name}-${index + 4}`}
+              name={player.name}
+              time={player.time}
+              rank={index + 4}
+              trend={player.trend}
+              icon={getTrendIcon(player.trend)}
+              avatar={player.avatar ? <img src={player.avatar} alt={player.name} className="Avatar" /> : <div className="Avatar" />}
+            />
           ))}
         </div>
       </div>
