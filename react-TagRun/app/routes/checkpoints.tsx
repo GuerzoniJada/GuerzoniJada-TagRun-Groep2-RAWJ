@@ -5,6 +5,7 @@ import CheckpointCard from '~/components/Card/CheckpointCard/CheckpointCard';
 import { Info } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import InfoModal from '../components/Modal/InfoModal';
+import socket, { connectSocket } from '../services/socket';
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: 'Checkpoints - TagRun' }, { name: 'description', content: 'Admin Checkpoints' }];
@@ -43,6 +44,37 @@ export default function Checkpoints() {
     };
 
     fetchCheckpoints();
+    // Connect socket and request checkpoint connection statuses periodically
+    connectSocket();
+
+    const onCheckpointConnection = (data: any) => {
+      console.log('[Checkpoints] socket checkpoint_connection received', data);
+      setCheckpoints(data.checkpoints || []);
+      setLoading(false);
+    };
+
+    const emitRequest = () => {
+      try {
+        socket.emit('request_checkpoint_connection');
+      } catch (e) {
+        console.warn('[Checkpoints] failed to emit request_checkpoint_connection', e);
+      }
+    };
+
+    socket.on('checkpoint_connection', onCheckpointConnection);
+    socket.on('connect', emitRequest);
+
+    // Periodically ask the server for checkpoint connection state
+    const intervalId = window.setInterval(() => {
+      if (!socket.connected) connectSocket();
+      emitRequest();
+    }, 3000); 
+
+    return () => {
+      socket.off('checkpoint_connection', onCheckpointConnection);
+      socket.off('connect', emitRequest);
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   const handleLocateCheckpoint = async (checkpointId: number) => {
