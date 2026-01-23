@@ -39,6 +39,8 @@ current_game = None
 team_vs_team_state = {}
 session_start_time = 0
 
+game_in_progress = False
+
 button_pressed_event = asyncio.Event()
 
 
@@ -662,6 +664,7 @@ async def wait_for_button():
     print("wachten op start...")
     await button_pressed_event.wait()
     button_pressed_event.clear()
+    game_in_progress = True
     now = datetime.now()
     time_str = now.strftime("%H:%M:%S.%f")[:-3]
     DataRepository.start_run(time_str)
@@ -693,7 +696,12 @@ async def handle_esp_message(device_id: str, data: dict):
             data["device"] = device_id
             await handle_rfid(data)
         case "button_press":
-            button_pressed_event.set()
+            if game_in_progress == False:
+                button_pressed_event.set()
+            else:
+                now = datetime.now()
+                time_str = now.strftime("%H:%M:%S.%f")[:-3]
+                DataRepository.add_stoptime_run(time_str)
             return
         case _:
             logger.warning(
