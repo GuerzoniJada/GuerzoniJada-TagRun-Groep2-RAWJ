@@ -1,7 +1,6 @@
 .title-page {
     display: flex;
     justify-content: center;
-    color: var(--secondary-color);
     margin-bottom: 1rem;
 }
 

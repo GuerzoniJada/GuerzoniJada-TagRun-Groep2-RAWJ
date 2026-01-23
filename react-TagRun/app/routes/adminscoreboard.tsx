@@ -11,6 +11,7 @@ import LiverunCard from '~/components/Card/LiverunCard/liverun';
 import ScoreboardCard from '~/components/Card/Scoreboardcard/scoreboard';
 import RankingCard from '~/components/Card/RankingCard/rankingcard';
 import useSocket from '~/hooks/useSocket';
+import { getCurrentSessionRuns } from '~/services/api';
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: 'Admin Scoreboard - TagRun' }, { name: 'description', content: 'Admin Scoreboard' }];
@@ -111,7 +112,7 @@ export default function AdminScoreboard() {
       const done = raw.ch_done ?? raw.checkpoints_done ?? raw.completed ?? raw.checkpoints ?? 0;
       const total = raw.ch_total ?? raw.checkpoints_total ?? raw.total_checkpoints ?? raw.total ?? 5;
       const checkpoints = `${done}/${total}`;
-      const avatar = raw.avatar || raw.image ;
+      const avatar = raw.avatar || raw.image;
       return { name, time, checkpoints, avatar };
     };
 
@@ -218,6 +219,45 @@ export default function AdminScoreboard() {
       return () => clearInterval(interval);
     }
   }, [isConnected, socket]);
+
+  // Fetch sessie runs van de API
+  useEffect(() => {
+    const fetchSessionRuns = async () => {
+      try {
+        const runs = await getCurrentSessionRuns();
+        if (runs && runs.length > 0) {
+          // Transform de API data naar Player format
+          const players: Player[] = runs.map((run: any) => {
+            const name = run.user_name || run.name || 'Onbekend';
+            const time = run.duration || run.time || '-';
+            const done = run.checkpoints_done ?? run.ch_done ?? 0;
+            const total = run.checkpoints_total ?? run.ch_total ?? 5;
+            const checkpoints = `${done}/${total}`;
+            const avatar = run.avatar || run.image || '';
+            return { name, time, checkpoints, avatar };
+          });
+
+          // Sort op tijd (snelste eerst)
+          const sortedPlayers = players.sort((a, b) => {
+            const timeA = parseFloat(a.time.replace(/:/g, '.'));
+            const timeB = parseFloat(b.time.replace(/:/g, '.'));
+            return timeA - timeB;
+          });
+
+          setSessieRankings((prev) => computeTrends(prev, sortedPlayers));
+          console.log('Sessie runs updated:', sortedPlayers);
+        }
+      } catch (error) {
+        console.error('Fout bij ophalen sessie runs:', error);
+      }
+    };
+
+    fetchSessionRuns();
+    // Poll elke 3 seconde
+    const interval = setInterval(fetchSessionRuns, 3000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   // Timer effect: update live runner tijd elke 100ms voor vloeiende animatie
   useEffect(() => {
