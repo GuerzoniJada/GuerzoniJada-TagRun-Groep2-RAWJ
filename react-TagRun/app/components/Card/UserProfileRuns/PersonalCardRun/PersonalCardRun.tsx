@@ -24,15 +24,14 @@ const PersonalCardRun = ({ Text, TotalTime, Date, TimeChechpoint1, TimeChechpoin
         <p className="Checpoints-title">Checkpoints</p>
         <div className="Checkpoints-All">
           {Array.from({ length: checkpointsToShow }).map((_, index) => {
-            const currentCP = index + 1;
-            const nextCP = index + 2;
-            const endLabel = `CP${nextCP}`;
+            const startLabel = index === 0 ? 'Start' : `CP${index}`;
+            const endLabel = index === checkpointsToShow - 1 ? 'Stop' : `CP${index + 1}`;
 
             return (
               <div key={index} className="Checkpoint-one">
                 <div className="Checkpoint-inner">
                   <Timer className="Checkpoint-icon" />
-                  <h5 className="checkpoint-numbers">CP{currentCP}</h5>
+                  <h5 className="checkpoint-numbers">{startLabel}</h5>
                   <h5 className="checkpoint-numbers">&#8594; </h5>
                   <h5 className="checkpoint-numbers">{endLabel}:</h5>
                   <h5 className="checkpoint-time">{checkpointTimes[index]}</h5>
