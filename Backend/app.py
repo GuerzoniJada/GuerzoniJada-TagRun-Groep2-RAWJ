@@ -37,6 +37,8 @@ scanned_checkpoints_per_run = []
 current_game = None
 team_vs_team_state = {}
 
+button_pressed_event = asyncio.Event()
+
 
 # import RPi.GPIO as GPIO
 import threading
@@ -528,6 +530,20 @@ async def deactivate_checkpoint(checkpoint_id: int):
         logger.error(f"Error sending deactivate command to checkpoint {device_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
+@app.get("/checkpoint/all_off")
+async def deactivate_all_checkpoints():
+    try:
+        checkpoints = DataRepository.get_checkpoints()
+        for checkpoint in checkpoints:
+            device_id = checkpoint.get("device_id")
+            if device_id:
+                ws_message = json.dumps({"type": "checkpoint_off"})
+                await manager.send(device_id, ws_message)
+        return {"message": "Deactivate command sent to all checkpoints"}
+
+    except Exception as e:
+        logger.error(f"Error sending deactivate command to all checkpoints: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
 
 # @app.post("/admin/login")
 # async def admin_login(request: Request):
@@ -581,6 +597,9 @@ async def receive_game(data: dict):
     type_id = data.get("run_type")
     global current_game
     current_game = type_id
+    
+    await wait_for_button()
+    
     match type_id:
         case 1:  # Team Vs Team
             await handle_team_vs_team(data)
@@ -619,6 +638,12 @@ async def delete_parcour(parcour_id: int):
 
 # Functions
 
+async def wait_for_button():
+    print("wachten op start...")
+    await button_pressed_event.wait()
+    button_pressed_event.clear()
+    print("button pressed, doorgaan...")
+
 
 async def handle_esp_message(device_id: str, data: dict):
     if device_id not in esp_states:
@@ -644,6 +669,9 @@ async def handle_esp_message(device_id: str, data: dict):
         case "rfid":
             data["device"] = device_id
             await handle_rfid(data)
+        case "button_press":
+            button_pressed_event.set()
+            return
         case _:
             logger.warning(
                 f"Unknown message type from device {device_id}: {data.get('type')}"
@@ -929,33 +957,6 @@ async def request_live_game(sid):
 
     # logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
 
-
-# @sio.on("message")
-# async def handle_message(data):
-#     if not socket_enabled:
-#         return
-#     print("Ontvangen:", data)
-
-
-# Helper functie: Broadcast scoreboard updates naar alle clients
-async def broadcast_scoreboard_update():
-    """
-    Broadcast een scoreboard update naar ALLE verbonden clients
-    Gebruik dit wanneer er een nieuwe run voltooid is
-    """
-    # logger.info("[Socket.IO] Broadcasting scoreboard update naar alle clients...")
-
-    data = await get_formatted_scoreboard_data()
-
-    # Broadcast naar alle verbonden clients
-    await sio.emit("sessie_ranking_update", {"rankings": data["sessie"]})
-    await sio.emit("allertijden_ranking_update", {"rankings": data["allertijden"]})
-    await sio.emit("teams_ranking_update", {"rankings": data["teams"]})
-    await sio.emit(
-        "live_runner_update", {"runner": data["live_runner"], "isLive": data["is_live"]}
-    )
-
-    # logger.info("[Socket.IO] Scoreboard update succesvol gebroadcast!")
 
 
 # Games
