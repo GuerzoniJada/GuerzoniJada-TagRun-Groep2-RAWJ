@@ -116,7 +116,7 @@ class DataRepository:
 
     @staticmethod
     def get_logs_per_run_per_user(user_id, run_id):
-        Query = "SELECT L.*, U.name, T.type_run_name FROM timelogs as L INNER JOIN runs as R ON R.runid = L.runid INNER JOIN users AS U ON U.userid = R.userid INNER JOIN type_runs as T ON T.type_run_id = R.parcourid WHERE U.userid = %s AND R.runid = %s;"
+        Query = "SELECT L.*, U.name, R.starttime, R.stoptime, T.type_run_name FROM timelogs as L INNER JOIN runs as R ON R.runid = L.runid INNER JOIN users AS U ON U.userid = R.userid INNER JOIN type_runs as T ON T.type_run_id = R.parcourid WHERE U.userid = %s AND R.runid = %s;"
         params = [user_id, run_id]
         return Database.get_rows(Query, params)
 
