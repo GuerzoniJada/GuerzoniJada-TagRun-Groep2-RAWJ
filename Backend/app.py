@@ -653,11 +653,12 @@ async def handle_esp_message(device_id: str, data: dict):
             )
 
 async def validate_checkpoint(device_id: str) -> bool:
-    expected_checkpoint = current_checkpoint_index
-    scanned_checkpoint = int(device_id.replace("tagrun_checkpoint_"))
+    expected_checkpoint = checkpoint_sequence[current_checkpoint_index]
+    scanned_checkpoint = int(device_id.replace("tagrun_checkpoint_", ""))
     if scanned_checkpoint == expected_checkpoint:
         return True
     else: 
+        print(f"Validating checkpoint. Scanned: {scanned_checkpoint}, Expected: {expected_checkpoint}")
         return False
 
 async def heartbeat_watchdog():
