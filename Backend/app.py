@@ -628,6 +628,8 @@ async def handle_esp_message(device_id: str, data: dict):
 
     match data.get("type"):
         case "hello":
+            DataRepository.update_checkpoints(data.get("ip"), 1 , data.get("device"))
+            print(f"{data.get('device')} is online")
             return
         case "heartbeat":
             esp_states[device_id].last_seen = time.time()
@@ -635,10 +637,10 @@ async def handle_esp_message(device_id: str, data: dict):
             ok = await validate_checkpoint(device_id)
             
             if ok:
-                await manager.send(device_id, json.dumps({"type": "rfid_confirm_ok"}))
+                await manager.send(device_id, json.dumps({"type": "rfid_ok"}))
                 await handle_rfid({"uid": data["uid"],"device": device_id})
             else:
-                await manager.send(device_id, json.dumps({"type": "rfid_confirm_fail"}))
+                await manager.send(device_id, json.dumps({"type": "rfid_fail"}))
         case "rfid":
             data["device"] = device_id
             await handle_rfid(data)
@@ -649,15 +651,14 @@ async def handle_esp_message(device_id: str, data: dict):
 
 async def validate_checkpoint(device_id: str) -> bool:
     expected_checkpoint = 1
-    print(device_id)
-    return
+    return False
 
 async def heartbeat_watchdog():
     while True:
         now = time.time()
         for device_id, state in list(esp_states.items()):
             if now - state.last_seen > 10:
-                DataRepository.set_checkpoint_offline(device_id)
+                DataRepository.update_checkpoints(None, 0 , device_id)
                 print(f"Device {device_id} is offline")
                 await manager.disconnect(device_id)
                 esp_states.pop(device_id, None)
