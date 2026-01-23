@@ -10,6 +10,7 @@ import LiverunCard from '~/components/Card/LiverunCard/liverun';
 import ScoreboardCard from '~/components/Card/Scoreboardcard/scoreboard';
 import RankingCard from '~/components/Card/RankingCard/rankingcard';
 import { useSocket } from '~/hooks/useSocket';
+import { getCurrentSessionRuns, getAllUsers } from '~/services/api';
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: 'Scoreboard - TagRun' }, { name: 'description', content: 'TagRun Scoreboard' }];
@@ -46,6 +47,7 @@ export default function Scoreboard() {
   const [isLive, setIsLive] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ id: number; name: string; avatar?: string } | null>(null);
   const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
+  const usersMapRef = useRef<Map<number, any>>(new Map());
 
   // Socket.IO connectie - alleen 1 keer aanroepen!
   const { isConnected, emit, socket } = useSocket();
@@ -111,7 +113,7 @@ export default function Scoreboard() {
       const done = raw.ch_done ?? raw.checkpoints_done ?? raw.completed ?? raw.checkpoints ?? 0;
       const total = raw.ch_total ?? raw.checkpoints_total ?? raw.total_checkpoints ?? raw.total ?? 5;
       const checkpoints = `${done}/${total}`;
-      const avatar = raw.avatar || raw.image ;
+      const avatar = raw.avatar || raw.image;
       return { name, time, checkpoints, avatar };
     };
 
@@ -147,10 +149,7 @@ export default function Scoreboard() {
         setIsLive(data?.isLive !== undefined ? data.isLive : true);
       }
 
-      // Update rankings
-      if (data.sessieRanking) {
-        setSessieRankings((prev) => computeTrends(prev, data.sessieRanking));
-      }
+      // Update rankings - NIET sessie (die komt via API)
       if (data.allertijdenRanking) {
         setAllertijdenRankings((prev) => computeTrends(prev, data.allertijdenRanking));
       }
@@ -159,9 +158,8 @@ export default function Scoreboard() {
       }
     };
 
-    // Registreer alle event listeners
+    // Registreer alle event listeners (NIET sessie - die komt via API)
     socket.on('live_runner_update', handleLiveRunnerUpdate);
-    socket.on('sessie_ranking_update', handleSessieUpdate);
     socket.on('allertijden_ranking_update', handleAllertijdenUpdate);
     socket.on('teams_ranking_update', handleTeamsUpdate);
     socket.on('scoreboard_data', handleScoreboardData);
@@ -169,7 +167,6 @@ export default function Scoreboard() {
     // Cleanup functie
     return () => {
       socket.off('live_runner_update', handleLiveRunnerUpdate);
-      socket.off('sessie_ranking_update', handleSessieUpdate);
       socket.off('allertijden_ranking_update', handleAllertijdenUpdate);
       socket.off('teams_ranking_update', handleTeamsUpdate);
       socket.off('scoreboard_data', handleScoreboardData);
@@ -218,6 +215,77 @@ export default function Scoreboard() {
       return () => clearInterval(interval);
     }
   }, [isConnected, socket]);
+
+  // Fetch sessie runs van de API
+  useEffect(() => {
+    const fetchSessionRuns = async () => {
+      try {
+        const runs = await getCurrentSessionRuns();
+        if (runs && runs.length > 0) {
+          // Laad users 1x en cache in ref voor naam en avatar lookup
+          if (usersMapRef.current.size === 0) {
+            try {
+              const users = await getAllUsers();
+              users.forEach((u: any) => {
+                const id = u.id ?? u.userid ?? u.user_id;
+                if (typeof id === 'number') usersMapRef.current.set(id, u);
+              });
+            } catch (e) {
+              console.warn('Kon gebruikers niet laden voor sessie namen/avatars:', e);
+            }
+          }
+          // Log de eerste run om de structuur te zien
+          console.log('Raw API run data (eerste item):', runs[0]);
+          console.log('Alle velden:', Object.keys(runs[0]));
+
+          // Transformeer en sorteer alleen voltooide runs (stoptime != null)
+          const completedRuns = runs.filter((run: any) => run.starttime != null && run.stoptime != null);
+
+          const players: Player[] = completedRuns
+            .map((run: any) => {
+              const user = usersMapRef.current.get(run.userid);
+              const name = user?.name || user?.username || user?.user_name || run.user_name || run.username || run.name || (run.userid != null ? `User ${run.userid}` : 'Onbekend');
+
+              const start = Number(run.starttime);
+              const stop = Number(run.stoptime);
+              const durationMs = (stop - start) * 1000;
+              const totalSeconds = Math.floor(durationMs / 1000);
+              const minutes = Math.floor(totalSeconds / 60);
+              const seconds = totalSeconds % 60;
+              const ms = Math.floor(durationMs % 1000);
+              const time = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+
+              const done = run.checkpoints_done ?? run.completed ?? run.ch_done ?? 0;
+              const total = run.checkpoints_total ?? run.total ?? run.ch_total ?? 5;
+              const checkpoints = `${done}/${total}`;
+              const avatar = user?.avatar_path || user?.avatar || user?.image || run.avatar || run.avatar_path || run.image || '';
+
+              return { name, time, checkpoints, avatar };
+            })
+            .sort((a: any, b: any) => {
+              const toMs = (t: string) => {
+                const [minSec, msPart] = t.split('.');
+                const [m, s] = minSec.split(':').map((v) => parseInt(v, 10));
+                const ms = parseInt(msPart || '0', 10);
+                return (m || 0) * 60000 + (s || 0) * 1000 + (ms || 0);
+              };
+              return toMs(a.time) - toMs(b.time);
+            });
+
+          setSessieRankings((prev) => computeTrends(prev, players));
+          console.log('Sessie runs updated:', players);
+        }
+      } catch (error) {
+        console.error('Fout bij ophalen sessie runs:', error);
+      }
+    };
+
+    fetchSessionRuns();
+    // Poll elke 3 seconde
+    const interval = setInterval(fetchSessionRuns, 3000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   // Timer effect: update live runner tijd elke 100ms voor vloeiende animatie
   useEffect(() => {
@@ -290,11 +358,26 @@ export default function Scoreboard() {
       );
     }
 
+    // Vul aan met placeholders tot we 3 items hebben
+    const filledTopThree = [...topThree];
+    while (filledTopThree.length < 3) {
+      filledTopThree.push({
+        name: '',
+        time: '',
+        avatar: '',
+        checkpoints: '',
+      });
+    }
+
     return (
       <div className="top-three-ranks" style={{ animation: animationDirection === 'left' ? 'slideIn 0.4s ease-out' : 'slideInRight 0.4s ease-out' }}>
-        {topThree.map((player, index) => (
-          <ScoreboardCard key={`${player.name}-${index}`} name={player.name} time={player.time} rank={index + 1} isCurrent={currentUser && player.name && currentUser.name && player.name.toLowerCase() === currentUser.name.toLowerCase()} avatar={<img src={player.avatar} alt={player.name} className="Avatar" />} />
-        ))}
+        {filledTopThree.map((player, index) => {
+          // Als de speler leeg is (placeholder), render een lege card met de placeholder class
+          if (!player.name) {
+            return <div key={`placeholder-${index}`} className="scoreboard-card placeholder" />;
+          }
+          return <ScoreboardCard key={`${player.name}-${index}`} name={player.name} time={player.time} rank={index + 1} isCurrent={!!(currentUser && player.name && currentUser.name && player.name.toLowerCase() === currentUser.name.toLowerCase())} avatar={player.avatar ? <img src={player.avatar} alt={player.name} className="Avatar" /> : <div className="Avatar" />} />;
+        })}
       </div>
     );
   };
@@ -319,7 +402,7 @@ export default function Scoreboard() {
         <h4 className="other-ranks-title">Overige ranks</h4>
         <div className="ranking-cards-container">
           {otherRanks.map((player, index) => (
-            <RankingCard key={`${player.name}-${index + 4}`} name={player.name} time={player.time} rank={index + 4} isCurrent={currentUser && player.name && currentUser.name && player.name.toLowerCase() === currentUser.name.toLowerCase()} icon={getTrendIcon(player.trend)} avatar={<img src={player.avatar} alt={player.name} className="Avatar" />} />
+            <RankingCard key={`${player.name}-${index + 4}`} name={player.name} time={player.time} rank={index + 4} isCurrent={!!(currentUser && player.name && currentUser.name && player.name.toLowerCase() === currentUser.name.toLowerCase())} icon={getTrendIcon(player.trend)} avatar={player.avatar ? <img src={player.avatar} alt={player.name} className="Avatar" /> : <div className="Avatar" />} />
           ))}
         </div>
       </div>
@@ -342,12 +425,12 @@ export default function Scoreboard() {
     }
   }, [navigate]);
 
-  const headerAvatar = currentUser?.avatar ;
+  const headerAvatar = currentUser?.avatar;
 
   return (
     <div className="scoreboard-wrapper">
       <div className="scoreboard-header-fixed">
-        <UserHeaderBar text="Scorebord" onBackClick={() => navigate('/')} onAvatarClick={() => navigate('/profile')} avatar={<img src={headerAvatar} alt="User" className="Avatar" />} />
+        <UserHeaderBar text="Scorebord" onBackClick={() => navigate('/')} onAvatarClick={() => navigate('/profile')} avatar={headerAvatar ? <img src={headerAvatar} alt="User" className="Avatar" /> : <div className="Avatar" />} />
       </div>
       <div className="scoreboard-scroll">
         <div className="live-section">
@@ -356,7 +439,7 @@ export default function Scoreboard() {
             <LiveIndicationCard isLive={isLive} />
           </div>
           {isLive && liveRunner ? (
-            <LiverunCard name={liveRunner.name} time={liveRunner.time} checkpoints={liveRunner.checkpoints} avatar={<img src={liveRunner.avatar} alt={liveRunner.name} className="Avatar" />} />
+            <LiverunCard name={liveRunner.name} time={liveRunner.time} checkpoints={liveRunner.checkpoints} avatar={liveRunner.avatar ? <img src={liveRunner.avatar} alt={liveRunner.name} className="Avatar" /> : <div className="Avatar" />} />
           ) : (
             <p style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
               Er is niemand aan het spelen
