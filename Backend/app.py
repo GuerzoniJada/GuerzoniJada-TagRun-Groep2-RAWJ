@@ -620,7 +620,7 @@ async def receive_game(data: dict):
     DataRepository.add_run(
         starttime=None,
         stoptime=None,
-        userid=None,
+        userid=0,
         parcourid=parcour_id,
         type_run_id=type_id,
     )
