@@ -1,3 +1,25 @@
+// Haal de runs van de huidige sessie op
+export async function getCurrentSessionRuns(): Promise<any[]> {
+  let lastError: Error | null = null;
+  for (const baseUrl of API_URLS) {
+    try {
+      const response = await fetch(`${baseUrl}/runs/current_session`);
+      if (response.status === 404 || response.status === 422) {
+        return [];
+      }
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      return data.runs || data || [];
+    } catch (error) {
+      lastError = error as Error;
+    }
+  }
+  console.warn(`Kon huidige sessie runs niet ophalen. Laatste fout: ${lastError?.message}`);
+  return [];
+}
+
 // Haal de beste run op van een user
 export async function getBestRun(userId: number): Promise<any | null> {
   let lastError: Error | null = null;
@@ -72,10 +94,9 @@ export interface UserResponse {
 }
 
 // API URLs
-const API_URLS = [
-  // 'http://localhost:8000',
-  // 'http://172.30.11.35:8000'
-  'http://172.30.248.104:8000'
+export const API_URLS = [
+  'http://172.30.248.104:8000',
+  'http://localhost:8000'
 ];
 
 const AVATAR_BASE_PATH = '/images/avatars';

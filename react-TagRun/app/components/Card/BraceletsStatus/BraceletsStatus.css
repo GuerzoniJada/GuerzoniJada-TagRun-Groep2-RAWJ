@@ -126,3 +126,43 @@
         height: 0.75rem;
     }
 }
+
+/* Desktop XL - 1500px+ */
+@media screen and (min-width: 1500px) {
+    .bracelets-status-container {
+        height: 10rem;
+        padding: 2.5rem 3rem;
+        gap: 3rem;
+        margin: 0 auto 2rem;
+    }
+
+    .left-section > button,
+    .left-section .small-button {
+        max-width: 300px;
+        padding: 1rem 2rem;
+        font-size: 1.25rem;
+    }
+
+    .text-container h5 {
+        font-size: 1.5rem;
+    }
+
+    .text-container p {
+        font-size: 1.125rem;
+    }
+
+    .image-container {
+        width: 7rem;
+        height: 7rem;
+        border-radius: 0.75rem;
+    }
+
+    .Indication-point {
+        width: 0.875rem;
+        height: 0.875rem;
+    }
+
+    .small-button-text{
+        font-size: 1.2rem;
+    }
+}

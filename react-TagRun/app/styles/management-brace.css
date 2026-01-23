@@ -1,6 +1,35 @@
-.Title-page {
+.title-page {
     display: flex;
     justify-content: center;
+    margin-bottom: 1rem;
+}
+
+.rest-title-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 1.5rem;
+    padding-bottom: 1rem;
+}
+
+.Mid-Title {
+    color: var(--secondary-color);
+    margin: 0;
+}
+
+.Reset-Button {
+    padding: 0.5rem 1rem;
+    background-color: var(--error-color);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: opacity 0.2s;
+}
+
+.Reset-Button:hover {
+    opacity: 0.8;
 }
 
 .bands-container {
@@ -55,30 +84,39 @@
 
 
 @media screen and (min-width: 768px) {
-    .Title-page,
+    .title-page {
+        font-size: 2rem;
+    }
+
     .Scroll-Container {
         margin-left: 90px;
-
-    }
-    .Scroll-Container{
         padding: 2rem;
         max-width: 100%;
     }
 
-    .Title-page h2 {
-        font-size: 2rem;
-    }
-
-    .Mid-Title {
-        color: var(--secondary-color);
-    }
-
-
-        .rest-title-bar {
+    .rest-title-bar {
         padding-top: 2.5rem;
         padding-bottom: 1.25rem;
-        display: flex;
-        align-items: center;
     }
+}
 
+/* Desktop */
+@media screen and (min-width: 1500px) {
+  .title-page {
+    font-size: 2.5rem;
+  }
+
+  .Scroll-Container {
+    margin-left: 0;
+    margin-top: 70px;
+    padding: 2.5rem;
+    max-width: 1600px;
+    margin: 0 auto;
+    margin-top: 70px;
+  }
+
+  .rest-title-bar {
+    padding-top: 3rem;
+    padding-bottom: 1.5rem;
+  }
 }

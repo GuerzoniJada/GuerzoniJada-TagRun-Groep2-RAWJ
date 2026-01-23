@@ -36,6 +36,7 @@ checkpoint_sequence = []
 scanned_checkpoints_per_run = []
 current_game = None
 team_vs_team_state = {}
+session_start_time = 0
 
 button_pressed_event = asyncio.Event()
 
@@ -540,9 +541,23 @@ async def deactivate_all_checkpoints():
                 ws_message = json.dumps({"type": "checkpoint_off"})
                 await manager.send(device_id, ws_message)
         return {"message": "Deactivate command sent to all checkpoints"}
-
     except Exception as e:
         logger.error(f"Error sending deactivate command to all checkpoints: {e}")
+        raise HTTPException(status_code=500, detail="Internal Server Error")
+
+@app.post("/admin/login")
+async def admin_login():
+    global session_start_time
+    session_start_time = time.time()
+
+    
+@app.get("runs/current_session")
+async def get_runs_current_session():
+        return {"runs": runs}
+    try:
+        runs = DataRepository.get_runs_session(session_start_time)
+    except Exception as e:
+        logger.error(f"Error fetching runs: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 # @app.post("/admin/login")
@@ -678,8 +693,13 @@ async def handle_esp_message(device_id: str, data: dict):
             )
 
 async def validate_checkpoint(device_id: str) -> bool:
-    expected_checkpoint = 1
-    return False
+    expected_checkpoint = checkpoint_sequence[current_checkpoint_index]
+    scanned_checkpoint = int(device_id.replace("tagrun_checkpoint_", ""))
+    if scanned_checkpoint == expected_checkpoint:
+        return True
+    else: 
+        print(f"Validating checkpoint. Scanned: {scanned_checkpoint}, Expected: {expected_checkpoint}")
+        return False
 
 async def heartbeat_watchdog():
     while True:
@@ -957,6 +977,10 @@ async def request_live_game(sid):
 
     # logger.info(f"[Socket.IO] Scoreboard data verzonden naar {sid}")
 
+@sio.event
+async def request_checkpoint_connection(sid):
+    checkpoints = DataRepository.get_checkpoints()
+    await sio.emit("checkpoint_connection", {"checkpoints": checkpoints}, to=sid)
 
 
 # Games

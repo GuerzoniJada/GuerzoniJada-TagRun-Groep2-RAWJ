@@ -56,3 +56,28 @@
         color: var(--secondary-color);
     }
 }
+
+/* Desktop */
+@media screen and (min-width: 1500px) {
+  .Scroll-container {
+    margin-left: 0;
+    margin-top: 70px;
+    padding: 2.5rem;
+    max-width: 1600px;
+    margin: 0 auto;
+    margin-top: 70px;
+  }
+
+  .title-page h2 {
+    font-size: 2.5rem;
+  }
+
+  .rest-title-bar {
+    padding-top: 3rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .rest-title-bar h3 {
+    font-size: 1.75rem;
+  }
+}

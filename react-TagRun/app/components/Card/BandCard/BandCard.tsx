@@ -1,5 +1,6 @@
 import React from 'react';
 import './BandCard.css';
+import '../UserCard/UserCard.css';
 import { Trash } from 'lucide-react';
 
 type Props = { BandjeID: string; User: string; onDelete: () => void };

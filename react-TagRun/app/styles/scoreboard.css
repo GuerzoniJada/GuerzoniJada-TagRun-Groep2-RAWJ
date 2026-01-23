@@ -116,6 +116,12 @@
     animation: slideIn 0.4s ease-out;
 }
 
+.top-three-ranks .scoreboard-card {
+    flex: 0 1 28%;
+    max-width: 240px;
+    width: 100%;
+}
+
 @keyframes slideIn {
     from {
         opacity: 0;
@@ -163,7 +169,7 @@
 .other-ranks-title{
     font-size: 1rem;
     font-weight: 600;
-    color: var(--text-secondary);
+    color: var(--secondary-color);
     margin: 0;
 }
 
@@ -210,6 +216,11 @@
     padding: 2.5rem 0;
   }
 
+    .top-three-ranks .scoreboard-card {
+        flex: 0 1 22%;
+        max-width: 260px;
+    }
+
   .other-ranks {
     gap: 1.25rem;
   }
@@ -234,4 +245,37 @@
     max-width: 1000px;
     margin: 0 auto;
   }
+}
+
+/* Desktop */
+@media screen and (min-width: 1500px) {
+  
+  .Title-page{
+    margin-top: 0;
+  }
+
+  .scoreboard-container {
+    
+    margin: 0 auto;
+    padding-top: 3rem;
+    
+  }
+
+  .scoreboard-scroll{
+    margin-left: 12.175rem;
+    margin-right: 12.175rem;
+  }
+
+  .scoreboard-content {
+    padding: 2.5rem;
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+  }
+
+    .top-three-ranks .scoreboard-card {
+        flex: 0 1 20%;
+        max-width: 300px;
+    }
 }
