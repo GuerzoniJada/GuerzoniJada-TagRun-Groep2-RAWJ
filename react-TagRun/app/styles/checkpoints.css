@@ -8,6 +8,8 @@
   padding: 1rem;
 }
 
+
+
 /* Modal styles */
 .modal-overlay{
   position: fixed;
@@ -194,4 +196,28 @@
 .info-btn svg{
   width: 2rem;
   height: 2rem;
+}
+
+/* Desktop XL */
+@media screen and (min-width: 1500px) {
+  .checkpoints-container {
+    padding: 2.5rem;
+    margin-left: 12.175rem;
+    margin-right: 12.175rem;
+    margin-top: 5.375rem;
+  }
+
+  .checkpoints-cards {
+    gap: 1.5rem;
+  }
+
+  .page-header {
+    margin-bottom: 2rem;
+  }
+
+  .info-btn{
+    margin-right: 2.5rem;
+  }
+
+ 
 }

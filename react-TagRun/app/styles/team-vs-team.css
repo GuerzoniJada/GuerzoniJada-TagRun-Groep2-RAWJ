@@ -579,3 +579,130 @@
 
 
 }
+
+/* Desktop XL */
+@media screen and (min-width: 1500px) {
+  .tvt-content {
+    max-width: none;
+    margin: 0 auto;
+    margin-left: 12.175rem;
+    margin-right: 12.175rem;
+    
+    margin-top: 70px;
+    gap: 2rem;
+    display: grid;
+    grid-template-columns: 1fr 0.7fr 1fr;
+    grid-template-rows: .1fr 1fr;
+    grid-template-areas:
+      "shuffle shuffle shuffle"
+      "blue timer red";
+  }
+
+  .shuffle-row {
+    grid-area: shuffle;
+    justify-self: end;
+    margin-bottom: 1rem;
+    max-height: 4rem;
+  }
+
+  .tvt-header {
+    padding: 1.5rem 3rem;
+  }
+
+  .tvt-header h3 {
+    font-size: 1.6rem;
+  }
+
+  .team-card {
+    padding: 2rem;
+    margin-bottom: 2.5rem;
+    margin-top: 0;
+  }
+
+  .team-card.blue { grid-area: blue; }
+  .team-card.red { grid-area: red; }
+
+  .team-players {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.5rem;
+    min-height: 110px;
+  }
+
+  .player-avatar img,
+  .add-player-circle {
+    width: 80px;
+    height: 80px;
+  }
+
+  .remove-player {
+    width: 34px;
+    height: 34px;
+  }
+
+  .team-name {
+    font-size: 1.75rem;
+  }
+
+  .timer-container {
+    grid-area: timer;
+    align-self: center;
+    justify-self: center;
+  }
+
+  .timer-display {
+    padding: 1.75rem 3.5rem;
+  }
+
+  .timer-display h1 {
+    font-size: 4.25rem;
+  }
+
+  .shuffle-button {
+    padding: 0.7rem 1rem;
+    font-size: 1.05rem;
+    max-height: 3rem;
+  }
+
+  .tvt-save-bar {
+    padding: 2rem 3rem;
+  }
+
+  .save-button-tvt {
+    padding: 1rem;
+    font-size: 1.05rem;
+    max-width: 720px;
+  }
+
+  .team-count {
+  font-size: 1.2rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.team-count svg {
+  width: 24px;
+  height: 24px;
+
+}
+
+  .team-card.red {
+ 
+  margin-top: 0;
+}
+  .tvt-header{
+    margin-top: 2rem;
+  }
+
+  .tvt-header .back{
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .tvt-header .icon-back{
+    width: 3rem;
+    height: 3rem;
+  }
+
+}

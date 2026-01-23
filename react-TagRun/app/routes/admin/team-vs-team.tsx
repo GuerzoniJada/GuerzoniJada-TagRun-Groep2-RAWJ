@@ -187,8 +187,10 @@ export default function TeamVsTeam() {
         {/* Team Blauw */}
         <div className="team-card blue">
           <div className="team-header">
-            <span className="team-count">{teamBlue.length}/{sessionPlayers.length} <Users size={16} /></span>
-             <h3 className="team-name">Team Blauw</h3>
+            <h3 className="team-name">Team Blauw</h3>
+            <span className="team-count">
+              {teamBlue.length}/{sessionPlayers.length} <Users size={16} />
+            </span>
           </div>
 
           <div className="team-players">
@@ -232,8 +234,10 @@ export default function TeamVsTeam() {
         {/* Team Rood */}
         <div className="team-card red">
           <div className="team-header">
-            <span className="team-count">{teamRed.length}/{sessionPlayers.length} <Users size={16} /></span>
             <h3 className="team-name">Team Rood</h3>
+            <span className="team-count">
+              {teamRed.length}/{sessionPlayers.length} <Users size={16} />
+            </span>
           </div>
 
           <div className="team-players">
@@ -295,12 +299,28 @@ export default function TeamVsTeam() {
         )}
         {/* Success modal */}
         {showSavedModal && (
-          <div className="save-modal" role="dialog" aria-modal="true" onClick={() => { setShowSavedModal(false); navigate(-1); }}>
+          <div
+            className="save-modal"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => {
+              setShowSavedModal(false);
+              navigate(-1);
+            }}
+          >
             <div className="save-modal-content" onClick={(e) => e.stopPropagation()}>
               <div className="save-modal-icon">✓</div>
               <h4>Opgeslagen</h4>
               <p>Teams succesvol opgeslagen</p>
-              <button className="save-modal-close" onClick={() => { setShowSavedModal(false); navigate(-1); }}>Sluiten</button>
+              <button
+                className="save-modal-close"
+                onClick={() => {
+                  setShowSavedModal(false);
+                  navigate(-1);
+                }}
+              >
+                Sluiten
+              </button>
             </div>
           </div>
         )}

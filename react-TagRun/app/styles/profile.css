@@ -16,3 +16,33 @@ html, body {
     font-size: 1.25rem;
   }
 }
+
+@media screen and (min-width: 1500px) {
+  
+
+  .responsice-computer{
+    margin-left: 12.175rem;
+    margin-right: 12.175rem;
+  }
+
+  .Mid-Title {
+    font-size: 1.5rem;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .personal-card-container{
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .past-run-card-container{
+    margin-left: 0;
+    margin-right: 0;
+    
+  }
+
+  .card-header{
+    padding-top: 12rem;
+  }
+}

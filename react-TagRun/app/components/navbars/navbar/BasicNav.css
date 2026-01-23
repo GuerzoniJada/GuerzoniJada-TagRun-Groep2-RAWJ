@@ -121,3 +121,75 @@
         height: 2rem;
     }
 }
+
+/* Desktop - Horizontal Top Navbar */
+@media screen and (min-width: 1500px) {
+    .nav-logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 20px;
+        margin: 0;
+        margin-right: auto;
+    }
+
+    .nav-logo img {
+        width: 50px;
+        height: auto;
+    }
+
+    .basic-nav {
+        padding: 0;
+        bottom: auto;
+        padding-right: 2rem;
+        padding-left: 2rem;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0;
+        border-radius: 0;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        z-index: 100;    }
+
+    .nav-icon {
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        width: auto;
+        padding: 1.25rem 2rem;
+        transition: all 0.3s ease;
+        border-radius: 0;
+        margin-bottom: .5rem;
+        margin-top: .5rem;
+    }
+
+    .nav-icon:hover {
+        border-radius: 0;
+        margin: 0;
+        width: auto;
+        transform: none;
+    }
+
+    .nav-icon svg {
+        width: 28px;
+        height: 28px;
+        transition: all 0.2s;
+    }
+
+    .nav-icon.active {
+        width: auto;
+        height: auto;
+        
+        margin: 0;
+        padding: 20px 16px;
+        border-radius: 1rem;
+    }
+
+    .nav-icon.active svg {
+        color: var(--primary-color);
+        width: 28px;
+        height: 28px;
+    }
+}
