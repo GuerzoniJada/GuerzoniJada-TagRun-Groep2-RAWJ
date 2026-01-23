@@ -16,6 +16,12 @@ class DataRepository:
     def get_runs():
         Query = "SELECT * FROM runs"
         return Database.get_rows(Query)
+    
+    @staticmethod
+    def get_runs_session(time):
+        Query = "SELECT * FROM runs WHERE date >= %s"
+        params = [time]
+        return Database.get_rows(Query, params)
 
     @staticmethod
     def get_runs_by_user(user_id):
