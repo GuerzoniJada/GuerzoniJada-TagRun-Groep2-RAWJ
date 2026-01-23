@@ -644,14 +644,21 @@ async def handle_esp_message(device_id: str, data: dict):
         case "rfid":
             data["device"] = device_id
             await handle_rfid(data)
+        case "button_press":
+            # startGame();
+            return;
         case _:
             logger.warning(
                 f"Unknown message type from device {device_id}: {data.get('type')}"
             )
 
 async def validate_checkpoint(device_id: str) -> bool:
-    expected_checkpoint = 1
-    return False
+    expected_checkpoint = current_checkpoint_index
+    scanned_checkpoint = int(device_id.replace("tagrun_checkpoint_"))
+    if scanned_checkpoint == expected_checkpoint:
+        return True
+    else: 
+        return False
 
 async def heartbeat_watchdog():
     while True:
