@@ -46,9 +46,11 @@ const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTi
                 )}
               </div>
               <div className="card-subtext-container">
-                <h6 className="card-subtext">{Time}</h6>
-                <div className="BreakPoint"></div>
-                <h6 className="card-subtext">{TypeRunName}</h6>
+                <h6 className="card-subtext">
+                  {Time} - {TypeRunName}
+                </h6>
+                {/* <div className="BreakPoint"></div>
+                <h6 className="card-subtext">{TypeRunName}</h6> */}
               </div>
             </>
           )}
