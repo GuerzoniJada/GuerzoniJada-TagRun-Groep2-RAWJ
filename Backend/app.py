@@ -543,8 +543,11 @@ async def deactivate_all_checkpoints():
     try:
         checkpoints = DataRepository.get_checkpoints()
         for checkpoint in checkpoints:
-            device_id = checkpoint.get("device_id")
+            device_id = checkpoint.get("checkpoint_name")
             if device_id:
+                if device_id == "tagrun_button":
+                    ws_message = json.dumps({"type": "game_stop"})
+                    await manager.send(device_id, ws_message)
                 ws_message = json.dumps({"type": "checkpoint_off"})
                 await manager.send(device_id, ws_message)
         return {"message": "Deactivate command sent to all checkpoints"}
@@ -616,6 +619,7 @@ async def get_runs_current_session():
 async def receive_game(data: dict):
     global game_loaded, current_game
     if game_loaded:
+        print("Game al geladen")
         return {"message": "Game already loaded"}
     await sio.emit("server_message", {"msg": "game_loaded"})
     device_name = DataRepository.get_device_id_by_checkpoint_id(0)
@@ -625,6 +629,8 @@ async def receive_game(data: dict):
     print("game type: ", data.get("run_type"))
     type_id = data.get("run_type")
     current_game = type_id
+    game_loaded = True
+    
     
     if type_id == 3 or type_id == 4:
         parcour_id = 0
@@ -683,7 +689,7 @@ async def wait_for_button():
     print("button pressed, doorgaan...")
 
 async def handle_esp_message(device_id: str, data: dict):
-    global game_in_progress
+    global game_in_progress, game_loaded
     if device_id not in esp_states:
         esp_states[device_id] = ESPState()
 
@@ -692,11 +698,14 @@ async def handle_esp_message(device_id: str, data: dict):
     match data.get("type"):
         case "hello":
             DataRepository.update_checkpoints(data.get("ip"), 1 , data.get("device"))
-            print(f"{data.get('device')} is online")
+            print(f"{data.get('device')} is online", flush=True)
             return
         case "heartbeat":
             esp_states[device_id].last_seen = time.time()
         case "rfid_confirm_request":
+            if game_in_progress == False or game_loaded == False:
+                await manager.send(device_id, json.dumps({"type": "rfid_fail"}))
+                return
             ok = await validate_checkpoint(device_id)
             
             if ok:
@@ -708,12 +717,13 @@ async def handle_esp_message(device_id: str, data: dict):
             data["device"] = device_id
             await handle_rfid(data)
         case "button_press":
-            if game_in_progress == False:
+            print("BUTTON", flush=True)
+            if game_in_progress == False and game_loaded == True:
                 DataRepository.add_log_start_stop(data.get('uid'))
                 ws_message = json.dumps({"type": "game_start"})
                 await manager.send(device_id, ws_message)
                 button_pressed_event.set()
-            else:
+            elif game_in_progress == True and game_loaded == True:
                 now = datetime.now()
                 time_str = now.strftime("%H:%M:%S.%f")[:-3]
                 DataRepository.add_log_start_stop(data.get('uid'))
@@ -722,9 +732,14 @@ async def handle_esp_message(device_id: str, data: dict):
                 await manager.send(device_id, ws_message)
                 game_in_progress = False
                 global current_game
-                global game_loaded
                 game_loaded = False
+                if current_game == 4:
+                    checkpoint_hunt_state["active"] = False
+                    checkpoint_hunt_state["available"].clear()
                 # await end_game()
+            else:
+                print("Geen game gestart", flush=True)
+                print(game_in_progress, " ",game_loaded, flush=True)
             return
         case _:
             logger.warning(
@@ -732,8 +747,28 @@ async def handle_esp_message(device_id: str, data: dict):
             )
             
 async def validate_checkpoint(device_id: str) -> bool:
-    expected_checkpoint = checkpoint_sequence[current_checkpoint_index]
+    global current_game
     scanned_checkpoint = int(device_id.replace("tagrun_checkpoint_", ""))
+    
+    if current_game == 1:
+        seq = team_vs_team_state["checkpoint_sequence"]
+        idx = team_vs_team_state["current_index"]
+        
+        if idx >= len(seq):
+            return False
+        
+        return scanned_checkpoint == seq[idx]
+    
+    if current_game == 4:
+        scanned_checkpoint = int(device_id.replace("tagrun_checkpoint_", ""))
+        return scanned_checkpoint in checkpoint_hunt_state["available"]
+    if not checkpoint_sequence:
+        return False
+    
+    if current_checkpoint_index >= len(checkpoint_sequence):
+        return False
+        
+    expected_checkpoint = checkpoint_sequence[current_checkpoint_index]
     if scanned_checkpoint == expected_checkpoint:
         return True
     else: 
@@ -777,6 +812,7 @@ async def handle_rfid(data: dict):
     match current_game:
         case 1:  # Team Vs Team
             team_vs_team_state
+            checkpoint_id = DataRepository.get_checkpoint_by_name(checkpoint_name)
 
             if not team_vs_team_state["active"]:
                 return
@@ -784,7 +820,7 @@ async def handle_rfid(data: dict):
             seq = team_vs_team_state["checkpoint_sequence"]
             idx = team_vs_team_state["current_index"]
 
-            if checkpoint_sequence["checkpointid"] == seq[idx]:
+            if checkpoint_id["checkpointid"] == seq[idx]:
                 team_vs_team_state["current_index"] += 1
 
                 if team_vs_team_state["current_index"] < len(seq):
@@ -852,8 +888,13 @@ async def handle_rfid(data: dict):
                         checkpoint_sequence[current_checkpoint_index]
                     )
         case 4:  # Checkpoint Hunt
-            scanned_checkpoints_per_run.append(checkpoint_id["checkpointid"])
-            print("Scanned checkpoints: ", scanned_checkpoints_per_run)
+            cp_id = checkpoint_id["checkpointid"]
+            
+            if cp_id not in checkpoint_hunt_state["available"]:
+                return
+            
+            checkpoint_hunt_state["available"].remove(cp_id)
+            print(f"remaining checkpoints: {checkpoint_hunt_state['available']}")
         case 5:  # Time Trial
             current_checkpoint_index, checkpoint_sequence
             if (
@@ -1045,7 +1086,10 @@ async def handle_team_vs_team(data: dict):
     team_vs_team_state["current_player"] = spelers_team_1[1]
     
     print(team_vs_team_state["current_player"])
-
+    
+    print(checkpoint_sequence, " ", type(checkpoint_sequence))
+    print(team_vs_team_state)
+    
     await activate_checkpoint(checkpoint_sequence[0])
 
 
@@ -1073,15 +1117,24 @@ async def handle_randomizer(data: dict):
     if checkpoint_sequence:
         await activate_checkpoint(checkpoint_sequence[0])
 
-
+checkpoint_hunt_state = {
+    "active": False,
+    "available": set()
+}
 async def checkpoint_hunt(data: dict):
-    checkpoints = DataRepository.get_checkpoints()
+    global checkpoint_hunt_state
+    checkpoints = DataRepository.get_available_checkpoints()
+    
+    checkpoint_hunt_state["available"] = {c["checkpointid"] for c in checkpoints}
+    checkpoint_hunt_state["active"] = True
+    
     for i in checkpoints:
         print(i["checkpointid"])
         await activate_checkpoint(i["checkpointid"])
 
 
 async def handle_time_trial(data: dict):
+    parcour_id = data.get("parcour_id")
     parcour = DataRepository.get_parcour_by_id(parcour_id)
     global checkpoint_sequence, current_checkpoint_index
     checkpoint_sequence = parcour.get("checkpoint_order", [])

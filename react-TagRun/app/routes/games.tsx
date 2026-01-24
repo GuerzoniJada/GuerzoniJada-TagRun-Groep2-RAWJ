@@ -130,6 +130,7 @@ export default function Games() {
     const handleLiveGameUpdate = (data: any) => applyLivePayload(data, 'live_game');
     const handleLiveMatchUpdate = (data: any) => applyLivePayload(data, 'live_match_update');
     const handleGameEnded = (data: any) => {
+      console.log('[Games] game_ended event ontvangen:', data);
       const ended = data?.game_ended ?? data?.ended ?? data === true;
       if (ended) {
         localStorage.removeItem('gameStarted');
@@ -160,7 +161,7 @@ export default function Games() {
 
       // Zet interval om elke 2 seconde data op te vragen
       const interval = setInterval(() => {
-        console.log('[Games] Polling live game data...');
+        // console.log('[Games] Polling live game data...');
         socket.emit('request_live_game');
       }, 1000);
 
