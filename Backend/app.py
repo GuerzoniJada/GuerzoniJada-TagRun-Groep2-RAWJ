@@ -6,16 +6,16 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
     HTTPException,
-    Request,
-    Response,
-    Depends,
-    status,
+    # Request,
+    # Response,
+    # Depends,
+    # status,
 )
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+# from fastapi.responses import HTMLResponse, JSONResponse, Response
 # from starlette.middleware.sessions import SessionMiddleware
-from starlette.responses import Response
+# from starlette.responses import Response
 from datetime import datetime
-import hashlib
+# import hashlib
 from functools import wraps
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
@@ -617,6 +617,7 @@ async def receive_game(data: dict):
     global game_loaded, current_game
     if game_loaded:
         return {"message": "Game already loaded"}
+    await sio.emit("server_message", {"msg": "game_loaded"})
     device_name = DataRepository.get_device_id_by_checkpoint_id(0)
     ws_message = json.dumps({"type": "game_loaded"})
     await manager.send(device_name, ws_message)
