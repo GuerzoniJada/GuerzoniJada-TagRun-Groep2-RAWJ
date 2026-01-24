@@ -39,6 +39,7 @@ current_game = None
 team_vs_team_state = {}
 session_start_time = 0
 
+global game_in_progress
 game_in_progress = False
 
 button_pressed_event = asyncio.Event()
@@ -554,7 +555,7 @@ async def admin_login():
     session_start_time = time.time()
 
     
-@app.get("runs/current_session")
+@app.get("/runs/current_session")
 async def get_runs_current_session():
     try:
         runs = DataRepository.get_runs_session(session_start_time)
@@ -615,6 +616,7 @@ async def receive_game(data: dict):
     type_id = data.get("run_type")
     global current_game
     current_game = type_id
+    
     if type_id == 3 or type_id == 4:
         parcour_id = 0
     
@@ -622,7 +624,7 @@ async def receive_game(data: dict):
     DataRepository.add_run(
         starttime=None,
         stoptime=None,
-        userid=None,
+        userid=0,
         parcourid=parcour_id,
         type_run_id=type_id,
     )
@@ -642,7 +644,7 @@ async def receive_game(data: dict):
         case 4:  # Checkpoint Hunt
             await checkpoint_hunt(data)
         case 5:  # Time Trial
-            handle_time_trial(data)
+            await handle_time_trial(data)
             pass
         case _:
             print("Unknown game type")
@@ -661,6 +663,7 @@ async def delete_parcour(parcour_id: int):
 # Functions
 
 async def wait_for_button():
+    global game_in_progress
     print("wachten op start...")
     await button_pressed_event.wait()
     button_pressed_event.clear()
@@ -671,6 +674,7 @@ async def wait_for_button():
     print("button pressed, doorgaan...")
 
 async def handle_esp_message(device_id: str, data: dict):
+    global game_in_progress
     if device_id not in esp_states:
         esp_states[device_id] = ESPState()
 
@@ -696,11 +700,15 @@ async def handle_esp_message(device_id: str, data: dict):
             await handle_rfid(data)
         case "button_press":
             if game_in_progress == False:
+                DataRepository.add_log_start_stop(data.get('uid'))
                 button_pressed_event.set()
             else:
                 now = datetime.now()
                 time_str = now.strftime("%H:%M:%S.%f")[:-3]
-                DataRepository.add_stoptime_run(time_str)
+                DataRepository.add_log_start_stop(data.get('uid'))
+                DataRepository.finish_run(time_str)
+                game_in_progress = False
+                # await end_game()
             return
         case _:
             logger.warning(
@@ -745,6 +753,11 @@ async def handle_rfid(data: dict):
     )
     global current_checkpoint_index, checkpoint_sequence
 
+    bracelet_id = rfid_tag
+    run = DataRepository.get_empty_run()
+    if run is not None:
+        DataRepository.update_userid(bracelet_id)
+
     match current_game:
         case 1:  # Team Vs Team
             team_vs_team_state
@@ -764,8 +777,6 @@ async def handle_rfid(data: dict):
                     return
                 
                 stoptime = seconds_to_time(time.time())
-                DataRepository.add_stoptime_run(stoptime)
-                print ("speler klaar!")
 
                 team_vs_team_state["current_index"] = 0
 
@@ -812,9 +823,6 @@ async def handle_rfid(data: dict):
                     await activate_checkpoint(
                         checkpoint_sequence[current_checkpoint_index]
                     )
-                else:
-                    DataRepository.add_stoptime_run(seconds_to_time(time.time()))
-                    print("Reverse voltooid!")
         case 3:  # Randomizer
             current_checkpoint_index, checkpoint_sequence
             if (
@@ -827,14 +835,9 @@ async def handle_rfid(data: dict):
                     await activate_checkpoint(
                         checkpoint_sequence[current_checkpoint_index]
                     )
-                else:
-                    DataRepository.add_stoptime_run(seconds_to_time(time.time()))
-                    print("Randomizer voltooid!")
         case 4:  # Checkpoint Hunt
             scanned_checkpoints_per_run.append(checkpoint_id["checkpointid"])
             print("Scanned checkpoints: ", scanned_checkpoints_per_run)
-            if len(scanned_checkpoints_per_run) == 5:
-                DataRepository.add_stoptime_run(seconds_to_time(time.time()))
         case 5:  # Time Trial
             current_checkpoint_index, checkpoint_sequence
             if (
@@ -847,12 +850,13 @@ async def handle_rfid(data: dict):
                     await activate_checkpoint(
                         checkpoint_sequence[current_checkpoint_index]
                     )
-                else:
-                    DataRepository.add_stoptime_run(seconds_to_time(time.time()))
-                    print("Time Trial voltooid!")
 
 # Socket.IO Handlers
 
+@sio.event
+async def end_game(sid):
+    logger.info({"game_ended":True})
+    await sio.emit("game_ended", {"game_ended": True})
 
 def format_time(seconds):
     if seconds is None:

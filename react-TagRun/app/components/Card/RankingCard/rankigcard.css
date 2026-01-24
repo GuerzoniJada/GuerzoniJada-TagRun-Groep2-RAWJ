@@ -57,8 +57,40 @@
     flex: 0 0 auto;
 }
 
+.trend-icon svg {
+    stroke: currentColor;
+    fill: none;
+}
+
 .trend-down{
     color: var(--error-color);
+    stroke: var(--error-color);
+}
+
+.trend-up{
+    color: var(--succes-color);
+    stroke: var(--succes-color);
+}
+
+/* Animations for trend movement */
+.trend-up {
+    animation: trendUp 700ms ease-out;
+}
+
+.trend-down {
+    animation: trendDown 700ms ease-out;
+}
+
+@keyframes trendUp {
+    0% { transform: translateY(6px); opacity: 0; }
+    60% { transform: translateY(-4px); opacity: 1; }
+    100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes trendDown {
+    0% { transform: translateY(-6px); opacity: 0; }
+    60% { transform: translateY(4px); opacity: 1; }
+    100% { transform: translateY(0); opacity: 1; }
 }
 
 .trend-neutral{
@@ -112,4 +144,25 @@
     .trend-icon {
         font-size: 1.75rem;
     }
+}
+
+/* Row movement animations when ranking changes */
+.move-up {
+    animation: rowMoveUp 450ms ease-out;
+}
+
+.move-down {
+    animation: rowMoveDown 450ms ease-out;
+}
+
+@keyframes rowMoveUp {
+    0% { transform: translateY(8px); opacity: 0.0; }
+    60% { transform: translateY(-4px); opacity: 1.0; }
+    100% { transform: translateY(0); opacity: 1.0; }
+}
+
+@keyframes rowMoveDown {
+    0% { transform: translateY(-8px); opacity: 0.0; }
+    60% { transform: translateY(4px); opacity: 1.0; }
+    100% { transform: translateY(0); opacity: 1.0; }
 }

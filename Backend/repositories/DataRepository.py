@@ -25,7 +25,7 @@ class DataRepository:
 
     @staticmethod
     def get_runs_by_user(user_id):
-        Query = "SELECT * FROM runs WHERE userid = %s ORDER BY runid desc"
+        Query = "SELECT runid, date, starttime, stoptime, userid, parcourid, runs.type_run_id, type_run_name FROM runs inner join type_runs on runs.type_run_id = type_runs.type_run_id WHERE userid = %s ORDER BY runid desc"
         params = [user_id]
         return Database.get_rows(Query, params)
 
@@ -169,11 +169,22 @@ class DataRepository:
         params = [bracelet_id, email]
         return Database.execute_sql(Query, params)  
     
+    @staticmethod
+    def update_userid(bracelet_id):
+        Query = "UPDATE runs R SET R.userid = (SELECT U.userid from users U WHERE U.bracelet_id = %s) WHERE R.userid = 0"
+        params = [bracelet_id]
+        return Database.execute_sql(Query, params)
 
     @staticmethod
     def add_log(runid, checkpointid, bracelet_id):
         Query = "INSERT INTO timelogs (runid, checkpointid, bracelet_id) VALUES (%s, %s, %s)"
         params = [runid, checkpointid, bracelet_id]
+        return Database.execute_sql(Query, params)
+    
+    @staticmethod
+    def add_log_start_stop(bracelet_id):
+        Query = "INSERT INTO timelogs (runid, checkpointid, bracelet_id) VALUES ((SELECT runid FROM runs WHERE stoptime IS NULL), 0, %s)"
+        params = [bracelet_id]
         return Database.execute_sql(Query, params)
 
     @staticmethod
@@ -297,6 +308,11 @@ class DataRepository:
         Query = "UPDATE runs SET starttime = %s WHERE starttime IS NULL ORDER BY runid DESC LIMIT 1"
         params = [starttime]
         return Database.execute_sql(Query, params)
+    
+    @staticmethod
+    def get_empty_run():
+        Query = "SELECT * FROM runs WHERE userid = 0 ORDER BY runid DESC LIMIT 1"
+        return Database.get_one_row(Query)
 
     @staticmethod
     def run_set_user(run_id, user_id):

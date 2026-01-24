@@ -74,6 +74,7 @@ export default function Games() {
   const [matchMode, setMatchMode] = useState<string>('');
   const [liveMatchSubtext, setLiveMatchSubtext] = useState<string>('');
   const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
+  const [startResetKey, setStartResetKey] = useState(0);
 
   // Socket event listeners
   useEffect(() => {
@@ -128,15 +129,24 @@ export default function Games() {
 
     const handleLiveGameUpdate = (data: any) => applyLivePayload(data, 'live_game');
     const handleLiveMatchUpdate = (data: any) => applyLivePayload(data, 'live_match_update');
+    const handleGameEnded = (data: any) => {
+      const ended = data?.game_ended ?? data?.ended ?? data === true;
+      if (ended) {
+        localStorage.removeItem('gameStarted');
+        setStartResetKey((k) => k + 1);
+      }
+    };
 
     // Registreer event listeners
     socket.on('live_game', handleLiveGameUpdate);
     socket.on('live_match_update', handleLiveMatchUpdate);
+    socket.on('game_ended', handleGameEnded);
 
     // Cleanup functie
     return () => {
       socket.off('live_game', handleLiveGameUpdate);
       socket.off('live_match_update', handleLiveMatchUpdate);
+      socket.off('game_ended', handleGameEnded);
     };
   }, [socket]);
 
@@ -231,26 +241,22 @@ export default function Games() {
         body = {
           run_type: 2,
           parcour_id: parcourId,
-          user_id: 1,
         };
         break;
       case 'Randomizer':
         body = {
           run_type: 3,
-          user_id: 1,
         };
         break;
       case 'Checkpoint Hunt':
         body = {
           run_type: 4,
-          user_id: 1,
         };
         break;
       case 'Time Trial':
         body = {
           run_type: 5,
           parcour_id: parcourId,
-          user_id: 1,
         };
         break;
       default:
@@ -374,7 +380,7 @@ export default function Games() {
         </div>
       </div>
       <div className="StartButton">
-        <StartButton disabled={selected === 'Custom parkour'} onStart={handleStart} />
+        <StartButton resetKey={startResetKey} disabled={selected === 'Custom parkour'} onStart={handleStart} />
       </div>
       <BasicNav />
     </div>

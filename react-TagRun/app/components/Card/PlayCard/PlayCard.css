@@ -13,11 +13,12 @@ button{
 	justify-content: flex-start;
 	height: 12rem;
 	padding: 1rem;
-	background-color: var(--light-grey-layer1);
+	background-color: var(--white-layer2);
 	border-radius: 1rem;
 	cursor: pointer;
 	pointer-events: auto;
-	height: 100%
+	height: 100%;
+	
 	
 }
 
@@ -27,7 +28,7 @@ button{
 }
 
 .play-card-container.inactive {
-	border: none;
+	border: 1px solid var(--blue-grey-stroke-color);
 }
 
 

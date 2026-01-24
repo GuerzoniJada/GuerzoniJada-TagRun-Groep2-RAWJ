@@ -17,11 +17,12 @@ interface PastRunCardProps {
   TimeChechpoint3?: string;
   TimeChechpoint4?: string;
   TimeChechpoint5?: string;
+  TimeChechpoint6?: string;
 }
 
-const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTime, TypeRunName, TimeChechpoint1, TimeChechpoint2, TimeChechpoint3, TimeChechpoint4, TimeChechpoint5 }: PastRunCardProps) => {
+const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTime, TypeRunName, TimeChechpoint1, TimeChechpoint2, TimeChechpoint3, TimeChechpoint4, TimeChechpoint5, TimeChechpoint6 }: PastRunCardProps) => {
   const [expanded, setExpanded] = useState(false);
-  const checkpointTimes = [TimeChechpoint1, TimeChechpoint2, TimeChechpoint3, TimeChechpoint4, TimeChechpoint5];
+  const checkpointTimes = [TimeChechpoint1, TimeChechpoint2, TimeChechpoint3, TimeChechpoint4, TimeChechpoint5, TimeChechpoint6 || '-'];
   const checkpointsToShow = ChecpointAmount - 1; // aantal transities tussen checkpoints
 
   return (
@@ -46,9 +47,11 @@ const PastRunCard = ({ Date, Time, ChecpointAmount, bestClassName, Text, TotalTi
                 )}
               </div>
               <div className="card-subtext-container">
-                <h6 className="card-subtext">{Time}</h6>
-                <div className="BreakPoint"></div>
-                <h6 className="card-subtext">{TypeRunName}</h6>
+                <h6 className="card-subtext">
+                  {Time} - {TypeRunName}
+                </h6>
+                {/* <div className="BreakPoint"></div>
+                <h6 className="card-subtext">{TypeRunName}</h6> */}
               </div>
             </>
           )}

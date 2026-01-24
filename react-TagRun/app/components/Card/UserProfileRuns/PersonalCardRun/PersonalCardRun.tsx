@@ -2,8 +2,8 @@ import LiveIndicationCard from '../../LiveIndicationCard/LiveIndicationCard';
 import { Timer } from 'lucide-react';
 import './PersonalCardRun.css';
 
-const PersonalCardRun = ({ Text, TotalTime, Date, TimeChechpoint1, TimeChechpoint2, TimeChechpoint3, TimeChechpoint4, TimeChechpoint5, ChecpointAmount }: { Text: String; TotalTime: String; Date: String; TimeChechpoint1: string; TimeChechpoint2: string; TimeChechpoint3: string; TimeChechpoint4: string; TimeChechpoint5: string; ChecpointAmount?: number }) => {
-  const checkpointTimes = [TimeChechpoint1, TimeChechpoint2, TimeChechpoint3, TimeChechpoint4, TimeChechpoint5];
+const PersonalCardRun = ({ Text, TotalTime, Date, TimeChechpoint1, TimeChechpoint2, TimeChechpoint3, TimeChechpoint4, TimeChechpoint5, TimeChechpoint6, ChecpointAmount }: { Text: String; TotalTime: String; Date: String; TimeChechpoint1: string; TimeChechpoint2: string; TimeChechpoint3: string; TimeChechpoint4: string; TimeChechpoint5: string; TimeChechpoint6?: string; ChecpointAmount?: number }) => {
+  const checkpointTimes = [TimeChechpoint1, TimeChechpoint2, TimeChechpoint3, TimeChechpoint4, TimeChechpoint5, TimeChechpoint6 || '-'];
   const actualCheckpointCount = ChecpointAmount || 5;
   const checkpointsToShow = actualCheckpointCount - 1; // aantal transities tussen checkpoints
   return (
