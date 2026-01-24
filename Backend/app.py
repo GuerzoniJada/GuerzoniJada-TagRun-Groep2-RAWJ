@@ -42,6 +42,9 @@ session_start_time = 0
 global game_in_progress
 game_in_progress = False
 
+global game_loaded
+game_loaded = False
+
 button_pressed_event = asyncio.Event()
 
 
@@ -611,10 +614,15 @@ async def get_runs_current_session():
 
 @app.post("/game/setup")
 async def receive_game(data: dict):
+    global game_loaded, current_game
+    if game_loaded:
+        return {"message": "Game already loaded"}
+    device_name = DataRepository.get_device_id_by_checkpoint_id(0)
+    ws_message = json.dumps({"type": "game_loaded"})
+    await manager.send(device_name, ws_message)
     print("Received game data: ", data)
     print("game type: ", data.get("run_type"))
     type_id = data.get("run_type")
-    global current_game
     current_game = type_id
     
     if type_id == 3 or type_id == 4:
@@ -701,13 +709,20 @@ async def handle_esp_message(device_id: str, data: dict):
         case "button_press":
             if game_in_progress == False:
                 DataRepository.add_log_start_stop(data.get('uid'))
+                ws_message = json.dumps({"type": "game_start"})
+                await manager.send(device_id, ws_message)
                 button_pressed_event.set()
             else:
                 now = datetime.now()
                 time_str = now.strftime("%H:%M:%S.%f")[:-3]
                 DataRepository.add_log_start_stop(data.get('uid'))
                 DataRepository.finish_run(time_str)
+                ws_message = json.dumps({"type": "game_stop"})
+                await manager.send(device_id, ws_message)
                 game_in_progress = False
+                global current_game
+                global game_loaded
+                game_loaded = False
                 # await end_game()
             return
         case _:
