@@ -46,37 +46,47 @@ export default function Scoreboard() {
   const [liveRunner, setLiveRunner] = useState<LiveRunner | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [currentUser, setCurrentUser] = useState<{ id: number; name: string; avatar?: string } | null>(null);
+  const [startVersion, setStartVersion] = useState(0);
   const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
   const usersMapRef = useRef<Map<number, any>>(new Map());
   const lastUsersFetchRef = useRef<number>(0);
 
-  const getTimeOfDayMs = () => {
-    const now = new Date();
-    return now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
-  };
-
-  const parseStartToMs = (value: any): number | null => {
+  const parseStartToEpochMs = (value: any): number | null => {
     if (value === undefined || value === null) return null;
-    if (typeof value === 'number') return value;
+
+    // Numeriek of numerieke string (epoch seconden/ms)
+    if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value.trim()))) {
+      const numeric = typeof value === 'number' ? value : Number(value.trim());
+      if (numeric > 1e12) return numeric; // ms sinds epoch
+      if (numeric > 1e9) return numeric * 1000; // s sinds epoch
+      return numeric * 1000; // kleine waarde: ook als seconden interpreteren
+    }
+
+    // Probeer een volledige datum te parsen (ISO of "YYYY-MM-DD HH:MM:SS")
+    const parsedDate = Date.parse(value);
+    if (!Number.isNaN(parsedDate)) return parsedDate;
 
     const timeStr = value.toString();
     const parts = timeStr.split(':');
 
-    if (parts.length === 3) {
-      const hours = parseInt(parts[0], 10) || 0;
-      const minutes = parseInt(parts[1], 10) || 0;
-      const secParts = parts[2].split('.');
+    // Tijd-van-de-dag notatie (HH:MM:SS.mmm of MM:SS.mmm)
+    if (parts.length >= 2) {
+      const hours = parts.length === 3 ? parseInt(parts[0], 10) || 0 : 0;
+      const minutes = parseInt(parts[parts.length === 3 ? 1 : 0], 10) || 0;
+      const secParts = parts[parts.length - 1].split('.');
       const seconds = parseInt(secParts[0], 10) || 0;
-      const milliseconds = parseInt(secParts[1], 10) || 0;
-      return hours * 3600000 + minutes * 60000 + seconds * 1000 + milliseconds;
-    }
+      const milliseconds = parseInt(secParts[1] ?? '0', 10) || 0;
 
-    if (parts.length === 2) {
-      const minutes = parseInt(parts[0], 10) || 0;
-      const secParts = parts[1].split('.');
-      const seconds = parseInt(secParts[0], 10) || 0;
-      const milliseconds = parseInt(secParts[1], 10) || 0;
-      return minutes * 60000 + seconds * 1000 + milliseconds;
+      const now = new Date();
+      const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, seconds, milliseconds);
+      let epochMs = startDate.getTime();
+
+      // Als de tijd in de toekomst ligt (bv. net na middernacht), schuif één dag terug
+      if (epochMs - Date.now() > 5 * 60 * 1000) {
+        epochMs -= 24 * 3600000;
+      }
+
+      return epochMs;
     }
 
     return null;
@@ -134,6 +144,23 @@ export default function Scoreboard() {
   useEffect(() => {
     if (!socket) return;
 
+    const updateStartTimeRef = (raw: any, parsedMs: number | null) => {
+      if (parsedMs === null) {
+        if (startTimeRef.current) {
+          startTimeRef.current = null;
+          setStartVersion((v) => v + 1);
+        }
+        return;
+      }
+
+      const rawStr = raw?.toString?.() ?? '';
+      const changed = !startTimeRef.current || startTimeRef.current.raw !== rawStr || startTimeRef.current.parsed !== parsedMs;
+      if (changed) {
+        startTimeRef.current = { raw: rawStr, parsed: parsedMs };
+        setStartVersion((v) => v + 1);
+      }
+    };
+
     const normalizeRunner = (raw: any): LiveRunner | null => {
       if (!raw) return null;
       const name = raw.name || raw.username || 'Onbekend';
@@ -141,30 +168,25 @@ export default function Scoreboard() {
       // Bereken tijd vanaf starttime tot nu (gebruik cached starttime voor vloeiende timer)
       let time = '-';
       if (raw.starttime !== undefined && raw.starttime !== null) {
-        const parsedStart = parseStartToMs(raw.starttime);
+        const parsedStart = parseStartToEpochMs(raw.starttime);
 
         if (parsedStart !== null) {
-          const startChanged = !startTimeRef.current || startTimeRef.current.raw !== raw.starttime.toString() || startTimeRef.current.parsed !== parsedStart;
-          if (startChanged) {
-            startTimeRef.current = { raw: raw.starttime.toString(), parsed: parsedStart };
-          }
+          updateStartTimeRef(raw.starttime, parsedStart);
 
-          let elapsed = getTimeOfDayMs() - parsedStart;
-          if (elapsed < 0) {
-            elapsed += 24 * 3600000;
-          }
+          let elapsed = Date.now() - parsedStart;
+          if (elapsed < 0) elapsed += 24 * 3600000;
 
-          time = formatElapsed(elapsed);
-        } else if (typeof raw.starttime === 'number') {
-          const elapsed = Date.now() - raw.starttime;
           time = formatElapsed(elapsed);
         } else {
-          time = raw.starttime.toString();
+          updateStartTimeRef(null, null);
+          time = raw.starttime?.toString?.() || '';
         }
       } else {
         time = raw.time || raw.totalTime || raw.duration || '-';
         // Reset startTimeRef als de run stopt
-        if (!raw.starttime) startTimeRef.current = null;
+        if (!raw.starttime) {
+          updateStartTimeRef(null, null);
+        }
       }
 
       const done = raw.ch_done ?? raw.checkpoints_done ?? raw.completed ?? raw.checkpoints ?? 0;
@@ -354,16 +376,16 @@ export default function Scoreboard() {
 
   // Timer effect: update live runner tijd elke 100ms voor vloeiende animatie
   useEffect(() => {
-    if (!isLive || !liveRunner || !startTimeRef.current) return;
+    if (!isLive || !liveRunner || !startTimeRef.current?.parsed) return;
 
     let rafId: number;
 
     const updateTimer = () => {
-      if (!startTimeRef.current) return;
-      let elapsed = getTimeOfDayMs() - startTimeRef.current.parsed;
-      if (elapsed < 0) {
-        elapsed += 24 * 3600000;
-      }
+      const parsed = startTimeRef.current?.parsed;
+      if (!parsed) return;
+
+      let elapsed = Date.now() - parsed;
+      if (elapsed < 0) elapsed += 24 * 3600000;
 
       const newTime = formatElapsed(elapsed);
 
@@ -377,7 +399,7 @@ export default function Scoreboard() {
 
     rafId = requestAnimationFrame(updateTimer);
     return () => cancelAnimationFrame(rafId);
-  }, [isLive, startTimeRef]);
+  }, [isLive, startVersion, liveRunner?.name]);
 
   useEffect(() => {
     const currentIndex = tabOrder.indexOf(activeTab);

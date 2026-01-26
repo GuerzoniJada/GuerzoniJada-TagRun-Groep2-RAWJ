@@ -46,8 +46,50 @@ export default function AdminScoreboard() {
   const [teamsRankings, setTeamsRankings] = useState<Player[]>([]);
   const [liveRunner, setLiveRunner] = useState<LiveRunner | null>(null);
   const [isLive, setIsLive] = useState(false);
-  const startTimeRef = useRef<{ raw: string; parsed: number; receivedAt: number; elapsedAtReceiving: number } | null>(null);
+  const [startVersion, setStartVersion] = useState(0);
+  const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
   const usersMapRef = useRef<Map<number, any>>(new Map());
+
+  const parseStartToEpochMs = (value: any): number | null => {
+    if (value === undefined || value === null) return null;
+
+    // Numeriek of numerieke string (epoch seconden/ms)
+    if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value.trim()))) {
+      const numeric = typeof value === 'number' ? value : Number(value.trim());
+      if (numeric > 1e12) return numeric; // ms sinds epoch
+      if (numeric > 1e9) return numeric * 1000; // s sinds epoch
+      return numeric * 1000; // kleine waarde: ook als seconden interpreteren
+    }
+
+    // Probeer een volledige datum te parsen (ISO of "YYYY-MM-DD HH:MM:SS")
+    const parsedDate = Date.parse(value);
+    if (!Number.isNaN(parsedDate)) return parsedDate;
+
+    const timeStr = value.toString();
+    const parts = timeStr.split(':');
+
+    // Tijd-van-de-dag notatie (HH:MM:SS.mmm of MM:SS.mmm)
+    if (parts.length >= 2) {
+      const hours = parts.length === 3 ? parseInt(parts[0], 10) || 0 : 0;
+      const minutes = parseInt(parts[parts.length === 3 ? 1 : 0], 10) || 0;
+      const secParts = parts[parts.length - 1].split('.');
+      const seconds = parseInt(secParts[0], 10) || 0;
+      const milliseconds = parseInt(secParts[1] ?? '0', 10) || 0;
+
+      const now = new Date();
+      const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, seconds, milliseconds);
+      let epochMs = startDate.getTime();
+
+      // Als de tijd in de toekomst ligt (bv. net na middernacht), schuif één dag terug
+      if (epochMs - Date.now() > 5 * 60 * 1000) {
+        epochMs -= 24 * 3600000;
+      }
+
+      return epochMs;
+    }
+
+    return null;
+  };
 
   // Socket.IO connectie - alleen 1 keer aanroepen!
   const { isConnected, emit, socket } = useSocket();
@@ -56,64 +98,53 @@ export default function AdminScoreboard() {
   useEffect(() => {
     if (!socket) return;
 
+    const updateStartTimeRef = (raw: any, parsedMs: number | null) => {
+      if (parsedMs === null) {
+        if (startTimeRef.current) {
+          startTimeRef.current = null;
+          setStartVersion((v) => v + 1);
+        }
+        return;
+      }
+
+      const rawStr = raw?.toString?.() ?? '';
+      const changed = !startTimeRef.current || startTimeRef.current.raw !== rawStr || startTimeRef.current.parsed !== parsedMs;
+      if (changed) {
+        startTimeRef.current = { raw: rawStr, parsed: parsedMs };
+        setStartVersion((v) => v + 1);
+      }
+    };
+
     const normalizeRunner = (raw: any): LiveRunner | null => {
       if (!raw) return null;
       const name = raw.name || raw.username || 'Onbekend';
 
-      // Bereken tijd vanaf starttime tot nu (gebruik cachedstarttime voor vloeiende timer)
+      // Bereken tijd vanaf starttime tot nu (gebruik cached starttime voor vloeiende timer)
       let time = '-';
       if (raw.starttime !== undefined && raw.starttime !== null) {
-        // Sla starttime op ALLEEN als het nog niet ingesteld is (eerste keer)
-        if (!startTimeRef.current && typeof raw.starttime === 'string') {
-          // Parse "HH:MM:SS.mmm" formaat en sla op - maar ALLEEN de eerste keer
-          const timeStr = raw.starttime.toString();
-          const parts = timeStr.split(':');
-          if (parts.length >= 3) {
-            const hours = parseInt(parts[0], 10) || 0;
-            const minutes = parseInt(parts[1], 10) || 0;
-            const secParts = parts[2].split('.');
-            const seconds = parseInt(secParts[0], 10) || 0;
-            const milliseconds = parseInt(secParts[1], 10) || 0;
-            const startTimeMs = hours * 3600000 + minutes * 60000 + seconds * 1000 + milliseconds;
+        const parsedStart = parseStartToEpochMs(raw.starttime);
 
-            // Bereken elapsed op moment van ontvangst
-            const now = new Date();
-            const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
-            let elapsedAtReceiving = currentTimeMs - startTimeMs;
-            if (elapsedAtReceiving < 0) {
-              elapsedAtReceiving += 24 * 3600000;
-            }
+        if (parsedStart !== null) {
+          updateStartTimeRef(raw.starttime, parsedStart);
 
-            startTimeRef.current = { raw: timeStr, parsed: startTimeMs, receivedAt: Date.now(), elapsedAtReceiving };
-          }
-        }
+          let elapsed = Date.now() - parsedStart;
+          if (elapsed < 0) elapsed += 24 * 3600000;
 
-        // Gebruik cached starttime voor berekening (laat socket starttime niet meer overwrite)
-        if (startTimeRef.current) {
-          // Bereken elapsed als: (tijd sinds ontvangst) + (elapsed op moment van ontvangst)
-          const timeSinceReceiving = Date.now() - startTimeRef.current.receivedAt;
-          let elapsed = startTimeRef.current.elapsedAtReceiving + timeSinceReceiving;
-
-          const totalSeconds = Math.floor(elapsed / 1000);
-          const minutes = Math.floor(totalSeconds / 60);
-          const seconds = totalSeconds % 60;
-          const ms = elapsed % 1000;
-          time = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
-        } else if (typeof raw.starttime === 'number') {
-          // Fallback voor Unix timestamp
-          const elapsed = Date.now() - raw.starttime;
           const totalSeconds = Math.floor(elapsed / 1000);
           const minutes = Math.floor(totalSeconds / 60);
           const seconds = totalSeconds % 60;
           const ms = elapsed % 1000;
           time = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
         } else {
-          time = raw.starttime.toString();
+          updateStartTimeRef(null, null);
+          time = raw.starttime?.toString?.() || '';
         }
       } else {
         time = raw.time || raw.totalTime || raw.duration || '-';
         // Reset startTimeRef als de run stopt
-        if (!raw.starttime) startTimeRef.current = null;
+        if (!raw.starttime) {
+          updateStartTimeRef(null, null);
+        }
       }
 
       const done = raw.ch_done ?? raw.checkpoints_done ?? raw.completed ?? raw.checkpoints ?? 0;
@@ -300,20 +331,16 @@ export default function AdminScoreboard() {
 
   // Timer effect: update live runner tijd elke 100ms voor vloeiende animatie
   useEffect(() => {
-    if (!isLive || !liveRunner || !startTimeRef.current) return;
+    if (!isLive || !liveRunner || !startTimeRef.current?.parsed) return;
 
     let rafId: number;
 
     const updateTimer = () => {
-      if (!startTimeRef.current) return;
+      const parsed = startTimeRef.current?.parsed;
+      if (!parsed) return;
 
-      const now = new Date();
-      const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
-      let elapsed = currentTimeMs - startTimeRef.current.parsed;
-
-      if (elapsed < 0) {
-        elapsed += 24 * 3600000;
-      }
+      let elapsed = Date.now() - parsed;
+      if (elapsed < 0) elapsed += 24 * 3600000;
 
       const totalSeconds = Math.floor(elapsed / 1000);
       const minutes = Math.floor(totalSeconds / 60);
@@ -331,7 +358,7 @@ export default function AdminScoreboard() {
 
     rafId = requestAnimationFrame(updateTimer);
     return () => cancelAnimationFrame(rafId);
-  }, [isLive, startTimeRef]);
+  }, [isLive, startVersion, liveRunner?.name]);
 
   // Reset scroll position when component mounts
   useEffect(() => {
