@@ -1,6 +1,6 @@
 .scroll-container-games{
     overflow-y: auto;
-    height: calc(100vh - 6.0625rem);
+    height: calc(100dvh - 6.0625rem);
     padding: 1rem;
     
 }
@@ -121,12 +121,13 @@
 
 .custom-select-value {
   display: inline-block;
+  color: var(--black-color);
 }
 
 /* iPad & Tablet Responsive Styles */
 @media screen and (min-width: 768px) {
   .scroll-container-games {
-    height: calc(100vh - 6.0625rem);
+    height: calc(100dvh - 6.0625rem);
     overflow-y: auto;
     margin-left: 5.625rem;
   }

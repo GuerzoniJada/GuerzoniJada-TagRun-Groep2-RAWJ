@@ -22,7 +22,7 @@
 }
 .modal-card{
   width: min(92%, 420px);
-  max-height: 86vh;
+  max-height: 86dvh;
   overflow: hidden;
   background: white;
   border-radius: 12px;
