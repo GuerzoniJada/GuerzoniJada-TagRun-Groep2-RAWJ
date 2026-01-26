@@ -51,6 +51,19 @@ export default function Scoreboard() {
   const usersMapRef = useRef<Map<number, any>>(new Map());
   const lastUsersFetchRef = useRef<number>(0);
 
+  // Mapping van type_run_id naar type_run_name (zoals in games.tsx)
+  const getTypeRunName = (typeRunId: number | null | undefined): string => {
+    if (!typeRunId) return '';
+    const mapping: { [key: number]: string } = {
+      1: 'Team vs Team',
+      2: 'Reverse Run',
+      3: 'Randomizer',
+      4: 'Checkpoint Hunt',
+      5: 'Time Trial',
+    };
+    return mapping[typeRunId] || '';
+  };
+
   const parseStartToEpochMs = (value: any): number | null => {
     if (value === undefined || value === null) return null;
 
@@ -325,8 +338,28 @@ export default function Scoreboard() {
           console.log('Raw API run data (eerste item):', runs[0]);
           console.log('Alle velden:', Object.keys(runs[0]));
 
+          // Haal geselecteerde game mode op uit localStorage
+          const selectedGameType = localStorage.getItem('selectedGameType');
+          console.log('[Scoreboard] Geselecteerde game type:', selectedGameType);
+
           // Transformeer en sorteer alleen voltooide runs (stoptime != null)
-          const completedRuns = runs.filter((run: any) => run.starttime != null && run.stoptime != null);
+          let completedRuns = runs.filter((run: any) => run.starttime != null && run.stoptime != null);
+
+          // Debug: log alle type_run_id waarden en hun mapping
+          console.log('[Scoreboard] Alle runs met type_run_id:', completedRuns.map((r: any) => ({ id: r.type_run_id, name: getTypeRunName(r.type_run_id) })));
+
+          // Filter op game type als er een geselecteerd is (niet voor Team vs Team en Custom)
+          if (selectedGameType && selectedGameType !== 'Team vs Team' && selectedGameType !== 'Custom parkour') {
+            console.log(`[Scoreboard] Filteren op: "${selectedGameType}"`);
+            completedRuns = completedRuns.filter((run: any) => {
+              const runTypeName = getTypeRunName(run.type_run_id);
+              console.log(`[Scoreboard] Vergelijken: "${runTypeName}" === "${selectedGameType}" = ${runTypeName === selectedGameType}`);
+              return runTypeName === selectedGameType;
+            });
+            console.log(`[Scoreboard] Gefilterd op ${selectedGameType}, ${completedRuns.length} runs gevonden`);
+          } else {
+            console.log('[Scoreboard] Geen filtering toegepast, selectedGameType:', selectedGameType);
+          }
 
           const players: Player[] = completedRuns
             .map((run: any) => {
