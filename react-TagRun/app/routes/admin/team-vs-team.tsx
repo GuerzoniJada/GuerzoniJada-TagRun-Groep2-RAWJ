@@ -2,7 +2,8 @@ import type { Route } from './+types/team-vs-team';
 import '../../styles/team-vs-team.css';
 import { ChevronLeft, Shuffle, Plus, Users, Minus } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import useSocket from '~/hooks/useSocket';
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: 'Team vs Team - TagRun' }, { name: 'description', content: 'Team vs Team setup' }];
@@ -22,10 +23,15 @@ export default function TeamVsTeam() {
   const [sessionPlayers, setSessionPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [timeMinutes, setTimeMinutes] = useState(4);
-  const [timeSeconds, setTimeSeconds] = useState(30);
+  const [timeMinutes, setTimeMinutes] = useState(0);
+  const [timeSeconds, setTimeSeconds] = useState(0);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [showSavedModal, setShowSavedModal] = useState(false);
+
+  // Socket timer state
+  const { socket, isConnected } = useSocket();
+  const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
+  const [isGameLive, setIsGameLive] = useState(false);
 
   const handleShuffle = () => {
     // If no players manually assigned yet, distribute sessionPlayers randomly
@@ -100,6 +106,131 @@ export default function TeamVsTeam() {
     fetchActive();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Socket event listeners voor live game timer
+  useEffect(() => {
+    if (!socket) return;
+
+    const applyLivePayload = (data: any, source: string) => {
+      console.log(`[TeamVsTeam] ${source} data ontvangen:`, data);
+
+      // Haal de game data uit - het kan genest zijn in een 'game' object
+      const gameData = data?.game || data;
+      console.log(`[TeamVsTeam] gameData:`, gameData);
+
+      // Check of dit een team vs team run is
+      const isTeamVsTeam = gameData?.type_run_name === 'Team vs Team' || gameData?.type_run_name === 'team vs team';
+
+      // Bepaal live status ALLEEN als het team vs team is
+      const isLive = isTeamVsTeam && (gameData?.isLive !== undefined ? !!gameData.isLive : !!(gameData?.starttime || gameData?.type_run_name));
+      console.log(`[TeamVsTeam] isTeamVsTeam: ${isTeamVsTeam}, isLive: ${isLive}, starttime: ${gameData?.starttime}`);
+      setIsGameLive(isLive);
+
+      // Parse starttime ALLEEN eerste keer en ALLEEN als team vs team
+      if (isLive && gameData?.starttime && !startTimeRef.current) {
+        const timeStr = gameData.starttime.toString();
+        console.log(`[TeamVsTeam] Parsing starttime: ${timeStr}`);
+        const parts = timeStr.split(':');
+        if (parts.length >= 3) {
+          const hours = parseInt(parts[0], 10) || 0;
+          const minutes = parseInt(parts[1], 10) || 0;
+          const secParts = parts[2].split('.');
+          const seconds = parseInt(secParts[0], 10) || 0;
+          const milliseconds = parseInt(secParts[1], 10) || 0;
+
+          // Zet om naar milliseconden voor berekening
+          const startTimeMs = hours * 3600000 + minutes * 60000 + seconds * 1000 + milliseconds;
+          startTimeRef.current = { raw: timeStr, parsed: startTimeMs };
+
+          // Bereken direct de verstreken tijd
+          const now = new Date();
+          const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
+          let elapsed = currentTimeMs - startTimeMs;
+          if (elapsed < 0) elapsed += 24 * 3600000;
+          const totalSeconds = Math.floor(elapsed / 1000);
+          const mm = Math.floor(totalSeconds / 60);
+          const ss = totalSeconds % 60;
+          setTimeMinutes(mm);
+          setTimeSeconds(ss);
+        }
+      }
+
+      // Reset als de run stopt of niet team vs team is
+      if (!isLive) {
+        startTimeRef.current = null;
+        setTimeMinutes(0);
+        setTimeSeconds(0);
+      }
+    };
+
+    const handleLiveGameUpdate = (data: any) => applyLivePayload(data, 'live_game');
+    const handleLiveMatchUpdate = (data: any) => applyLivePayload(data, 'live_match_update');
+    const handleGameEnded = (data: any) => {
+      console.log('[TeamVsTeam] game_ended event ontvangen:', data);
+      const ended = data?.game_ended ?? data?.ended ?? data === true;
+      if (ended) {
+        startTimeRef.current = null;
+        setTimeMinutes(0);
+        setTimeSeconds(0);
+        setIsGameLive(false);
+      }
+    };
+
+    // Registreer event listeners
+    socket.on('live_game', handleLiveGameUpdate);
+    socket.on('live_match_update', handleLiveMatchUpdate);
+    socket.on('game_ended', handleGameEnded);
+
+    // Cleanup functie
+    return () => {
+      socket.off('live_game', handleLiveGameUpdate);
+      socket.off('live_match_update', handleLiveMatchUpdate);
+      socket.off('game_ended', handleGameEnded);
+    };
+  }, [socket]);
+
+  // Request initial data wanneer de socket verbindt
+  useEffect(() => {
+    console.log('[TeamVsTeam] useEffect triggered - isConnected:', isConnected);
+    if (isConnected && socket) {
+      console.log('[TeamVsTeam] Socket verbonden, requesting initial data...');
+      socket.emit('request_live_game');
+      socket.emit('request_live_match');
+
+      // Zet interval om elke 1 seconde data op te vragen
+      const interval = setInterval(() => {
+        socket.emit('request_live_game');
+      }, 1000);
+
+      return () => clearInterval(interval);
+    }
+  }, [isConnected, socket]);
+
+  // Timer effect: update elapsed time elke seconde
+  useEffect(() => {
+    if (!isGameLive || !startTimeRef.current) return;
+
+    const timer = setInterval(() => {
+      if (!startTimeRef.current) return;
+
+      const now = new Date();
+      const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
+      let elapsed = currentTimeMs - startTimeRef.current.parsed;
+
+      if (elapsed < 0) {
+        elapsed += 24 * 3600000;
+      }
+
+      const totalSeconds = Math.floor(elapsed / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+
+      setTimeMinutes(minutes);
+      setTimeSeconds(seconds);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isGameLive]);
 
   const closeAddModal = () => {
     setAddModal({ open: false, team: null });
