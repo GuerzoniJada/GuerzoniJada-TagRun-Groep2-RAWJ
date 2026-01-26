@@ -5,6 +5,7 @@ import '../styles/login.css';
 import InputField from '../components/Fields/InputFields/InputField';
 import BasicButton from '../components/Buttons/BasicButton/BasicButton';
 import { createUser, findUserByEmail, pickRandomAvatarPath, updateUserBraceletId } from '../services/api';
+import LoadingScreen from '../components/Loading/LoadingScreen';
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: 'TagRun - Login' }, { name: 'description', content: 'Geef je naam in om te spelen' }];
@@ -20,15 +21,24 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [braceletId, setBraceletId] = useState<string | null>(null);
   const [emailTouched, setEmailTouched] = useState(false);
+  const [showInitialLoading, setShowInitialLoading] = useState(false);
 
   // Extract bracelet ID from URL on mount
   useEffect(() => {
     const id = searchParams.get('bracelet_id');
     if (id) {
+      // Toon loading screen als er een bracelet_id is
+      setShowInitialLoading(true);
+
       // Verwijder colons uit de bracelet_id
       const cleanedId = id.replace(/:/g, '');
       setBraceletId(cleanedId);
       console.log('[Login] Bandje ID uit URL:', cleanedId);
+
+      // Verberg loading screen na een korte delay
+      setTimeout(() => {
+        setShowInitialLoading(false);
+      }, 1500);
     }
   }, [searchParams]);
 
@@ -91,6 +101,7 @@ export default function Home() {
 
   return (
     <div className="home-page">
+      {showInitialLoading && <LoadingScreen message="Bandje herkend! De eerste keer kan het even duren, onze excuses!" />}
       <div className="login-container">
         {/* Logo */}
         <div className="logo-container">
