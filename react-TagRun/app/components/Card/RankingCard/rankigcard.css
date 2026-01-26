@@ -82,14 +82,14 @@
 }
 
 @keyframes trendUp {
-    0% { transform: translateY(6px); opacity: 0; }
-    60% { transform: translateY(-4px); opacity: 1; }
+    0% { transform: translateY(.375rem); opacity: 0; }
+    60% { transform: translateY(-0.25rem); opacity: 1; }
     100% { transform: translateY(0); opacity: 1; }
 }
 
 @keyframes trendDown {
-    0% { transform: translateY(-6px); opacity: 0; }
-    60% { transform: translateY(4px); opacity: 1; }
+    0% { transform: translateY(-0.375rem); opacity: 0; }
+    60% { transform: translateY(.25rem); opacity: 1; }
     100% { transform: translateY(0); opacity: 1; }
 }
 
@@ -156,13 +156,13 @@
 }
 
 @keyframes rowMoveUp {
-    0% { transform: translateY(8px); opacity: 0.0; }
-    60% { transform: translateY(-4px); opacity: 1.0; }
+    0% { transform: translateY(.5rem); opacity: 0.0; }
+    60% { transform: translateY(-0.25rem); opacity: 1.0; }
     100% { transform: translateY(0); opacity: 1.0; }
 }
 
 @keyframes rowMoveDown {
-    0% { transform: translateY(-8px); opacity: 0.0; }
+    0% { transform: translateY(-0.5rem); opacity: 0.0; }
     60% { transform: translateY(4px); opacity: 1.0; }
     100% { transform: translateY(0); opacity: 1.0; }
 }

@@ -6,6 +6,10 @@ const LiverunCard = ({ name, time, checkpoints, avatar }: { name: String; time: 
   const currentCheckpoint = parseInt(parts[0], 10) || 0;
   const totalCheckpoints = parseInt(parts[1], 10) || 5;
 
+  // First "checkpoint" is the start button; exclude it from progress but keep the total count
+  const adjustedCurrent = Math.min(Math.max(currentCheckpoint - 1, 0), totalCheckpoints);
+  const checkpointsLabel = `${adjustedCurrent}/${totalCheckpoints}`;
+
   return (
     <div className="liverun-card">
       <div className="liverun-header">
@@ -16,7 +20,7 @@ const LiverunCard = ({ name, time, checkpoints, avatar }: { name: String; time: 
               <h5>{name}</h5>
             </div>
             <div className="checkpoints">
-              <p>{checkpoints} Checkpoints</p>
+              <p>{checkpointsLabel} Checkpoints</p>
             </div>
           </div>
         </div>
@@ -25,8 +29,8 @@ const LiverunCard = ({ name, time, checkpoints, avatar }: { name: String; time: 
         </div>
       </div>
       <div className="progress-bars">
-        {Array.from({ length: totalCheckpoints }).map((_, index) => (
-          <div key={index} className={`progress-bar ${index < currentCheckpoint ? 'filled' : ''}`}></div>
+        {Array.from({ length: totalCheckpoints || totalCheckpoints }).map((_, index) => (
+          <div key={index} className={`progress-bar ${index < adjustedCurrent ? 'filled' : ''}`}></div>
         ))}
       </div>
     </div>

@@ -46,8 +46,66 @@ export default function AdminScoreboard() {
   const [teamsRankings, setTeamsRankings] = useState<Player[]>([]);
   const [liveRunner, setLiveRunner] = useState<LiveRunner | null>(null);
   const [isLive, setIsLive] = useState(false);
+  const [startVersion, setStartVersion] = useState(0);
   const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
   const usersMapRef = useRef<Map<number, any>>(new Map());
+  const sessieTrendsRef = useRef<Map<string, 'up' | 'down' | 'neutral'>>(new Map());
+  const allertijdenTrendsRef = useRef<Map<string, 'up' | 'down' | 'neutral'>>(new Map());
+  const teamsTrendsRef = useRef<Map<string, 'up' | 'down' | 'neutral'>>(new Map());
+
+  // Mapping van type_run_id naar type_run_name (zoals in games.tsx)
+  const getTypeRunName = (typeRunId: number | null | undefined): string => {
+    if (!typeRunId) return '';
+    const mapping: { [key: number]: string } = {
+      1: 'Team vs Team',
+      2: 'Reverse Run',
+      3: 'Randomizer',
+      4: 'Checkpoint Hunt',
+      5: 'Time Trial',
+    };
+    return mapping[typeRunId] || '';
+  };
+
+  const parseStartToEpochMs = (value: any): number | null => {
+    if (value === undefined || value === null) return null;
+
+    // Numeriek of numerieke string (epoch seconden/ms)
+    if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value.trim()))) {
+      const numeric = typeof value === 'number' ? value : Number(value.trim());
+      if (numeric > 1e12) return numeric; // ms sinds epoch
+      if (numeric > 1e9) return numeric * 1000; // s sinds epoch
+      return numeric * 1000; // kleine waarde: ook als seconden interpreteren
+    }
+
+    // Probeer een volledige datum te parsen (ISO of "YYYY-MM-DD HH:MM:SS")
+    const parsedDate = Date.parse(value);
+    if (!Number.isNaN(parsedDate)) return parsedDate;
+
+    const timeStr = value.toString();
+    const parts = timeStr.split(':');
+
+    // Tijd-van-de-dag notatie (HH:MM:SS.mmm of MM:SS.mmm)
+    if (parts.length >= 2) {
+      const hours = parts.length === 3 ? parseInt(parts[0], 10) || 0 : 0;
+      const minutes = parseInt(parts[parts.length === 3 ? 1 : 0], 10) || 0;
+      const secParts = parts[parts.length - 1].split('.');
+      const seconds = parseInt(secParts[0], 10) || 0;
+      const milliseconds = parseInt(secParts[1] ?? '0', 10) || 0;
+
+      const now = new Date();
+      const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, seconds, milliseconds);
+      let epochMs = startDate.getTime();
+
+      // Als de tijd in de toekomst ligt (bv. net na middernacht), schuif één dag terug
+      if (epochMs - Date.now() > 5 * 60 * 1000) {
+        epochMs -= 24 * 3600000;
+      }
+
+      return epochMs;
+    }
+
+    return null;
+  };
 
   // Socket.IO connectie - alleen 1 keer aanroepen!
   const { isConnected, emit, socket } = useSocket();
@@ -56,58 +114,53 @@ export default function AdminScoreboard() {
   useEffect(() => {
     if (!socket) return;
 
+    const updateStartTimeRef = (raw: any, parsedMs: number | null) => {
+      if (parsedMs === null) {
+        if (startTimeRef.current) {
+          startTimeRef.current = null;
+          setStartVersion((v) => v + 1);
+        }
+        return;
+      }
+
+      const rawStr = raw?.toString?.() ?? '';
+      const changed = !startTimeRef.current || startTimeRef.current.raw !== rawStr || startTimeRef.current.parsed !== parsedMs;
+      if (changed) {
+        startTimeRef.current = { raw: rawStr, parsed: parsedMs };
+        setStartVersion((v) => v + 1);
+      }
+    };
+
     const normalizeRunner = (raw: any): LiveRunner | null => {
       if (!raw) return null;
       const name = raw.name || raw.username || 'Onbekend';
 
-      // Bereken tijd vanaf starttime tot nu (gebruik cachedstarttime voor vloeiende timer)
+      // Bereken tijd vanaf starttime tot nu (gebruik cached starttime voor vloeiende timer)
       let time = '-';
       if (raw.starttime !== undefined && raw.starttime !== null) {
-        // Sla starttime op ALLEEN als het nog niet ingesteld is (eerste keer)
-        if (!startTimeRef.current && typeof raw.starttime === 'string') {
-          // Parse "MM:SS.mmm" formaat en sla op - maar ALLEEN de eerste keer
-          const timeStr = raw.starttime.toString();
-          const parts = timeStr.split(':');
-          if (parts.length >= 2) {
-            const startMinutes = parseInt(parts[0], 10) || 0;
-            const secParts = parts[1].split('.');
-            const startSeconds = parseInt(secParts[0], 10) || 0;
-            const startMs = parseInt(secParts[1], 10) || 0;
-            const startTimeMs = startMinutes * 60000 + startSeconds * 1000 + startMs;
-            startTimeRef.current = { raw: timeStr, parsed: startTimeMs };
-          }
-        }
+        const parsedStart = parseStartToEpochMs(raw.starttime);
 
-        // Gebruik cached starttime voor berekening (laat socket starttime niet meer overwrite)
-        if (startTimeRef.current) {
-          const now = new Date();
-          const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
-          let elapsed = currentTimeMs - startTimeRef.current.parsed;
+        if (parsedStart !== null) {
+          updateStartTimeRef(raw.starttime, parsedStart);
 
-          if (elapsed < 0) {
-            elapsed += 24 * 3600000;
-          }
+          let elapsed = Date.now() - parsedStart;
+          if (elapsed < 0) elapsed += 24 * 3600000;
 
-          const totalSeconds = Math.floor(elapsed / 1000);
-          const minutes = Math.floor(totalSeconds / 60);
-          const seconds = totalSeconds % 60;
-          const ms = elapsed % 1000;
-          time = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
-        } else if (typeof raw.starttime === 'number') {
-          // Fallback voor Unix timestamp
-          const elapsed = Date.now() - raw.starttime;
           const totalSeconds = Math.floor(elapsed / 1000);
           const minutes = Math.floor(totalSeconds / 60);
           const seconds = totalSeconds % 60;
           const ms = elapsed % 1000;
           time = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
         } else {
-          time = raw.starttime.toString();
+          updateStartTimeRef(null, null);
+          time = raw.starttime?.toString?.() || '';
         }
       } else {
         time = raw.time || raw.totalTime || raw.duration || '-';
         // Reset startTimeRef als de run stopt
-        if (!raw.starttime) startTimeRef.current = null;
+        if (!raw.starttime) {
+          updateStartTimeRef(null, null);
+        }
       }
 
       const done = raw.ch_done ?? raw.checkpoints_done ?? raw.completed ?? raw.checkpoints ?? 0;
@@ -126,17 +179,17 @@ export default function AdminScoreboard() {
 
     const handleSessieUpdate = (data: any) => {
       console.log('Sessie ranking update ontvangen:', data);
-      setSessieRankings((prev) => computeTrends(prev, data.rankings));
+      setSessieRankings((prev) => computeTrends(prev, data.rankings, sessieTrendsRef));
     };
 
     const handleAllertijdenUpdate = (data: any) => {
       console.log('Allertijden ranking update ontvangen:', data);
-      setAllertijdenRankings((prev) => computeTrends(prev, data.rankings));
+      setAllertijdenRankings((prev) => computeTrends(prev, data.rankings, allertijdenTrendsRef));
     };
 
     const handleTeamsUpdate = (data: any) => {
       console.log('Teams ranking update ontvangen:', data);
-      setTeamsRankings((prev) => computeTrends(prev, data.rankings));
+      setTeamsRankings((prev) => computeTrends(prev, data.rankings, teamsTrendsRef));
     };
 
     const handleScoreboardData = (data: any) => {
@@ -151,10 +204,10 @@ export default function AdminScoreboard() {
 
       // Update rankings - NIET sessie (die komt via API)
       if (data.allertijdenRanking) {
-        setAllertijdenRankings((prev) => computeTrends(prev, data.allertijdenRanking));
+        setAllertijdenRankings((prev) => computeTrends(prev, data.allertijdenRanking, allertijdenTrendsRef));
       }
       if (data.teamsRanking) {
-        setTeamsRankings((prev) => computeTrends(prev, data.teamsRanking));
+        setTeamsRankings((prev) => computeTrends(prev, data.teamsRanking, teamsTrendsRef));
       }
     };
 
@@ -174,9 +227,13 @@ export default function AdminScoreboard() {
   }, [socket]);
 
   // Helper: compute trend (up/down/neutral) by comparing previous and new rankings
-  const computeTrends = (previous: Player[] | undefined, current: Player[]): Player[] => {
+  const computeTrends = (previous: Player[] | undefined, current: Player[], trendsRef: React.MutableRefObject<Map<string, 'up' | 'down' | 'neutral'>>): Player[] => {
     if (!previous || previous.length === 0) {
-      return current.map((p) => ({ ...p, trend: 'neutral' }));
+      trendsRef.current.clear();
+      return current.map((p) => {
+        trendsRef.current.set(p.name, 'neutral');
+        return { ...p, trend: 'neutral' as const };
+      });
     }
 
     // Prefer a stable identifier if available (id or userid), otherwise fall back to name
@@ -188,18 +245,34 @@ export default function AdminScoreboard() {
       if (key) prevIndexMap.set(String(key), idx);
     });
 
-    return current.map((p, idx) => {
+    const newTrendsMap = new Map<string, 'up' | 'down' | 'neutral'>();
+    const result = current.map((p, idx) => {
       const key = String(keyOf(p));
       const prevIdx = prevIndexMap.get(key);
+
+      // Geen vorige data = neutral
       if (prevIdx === undefined) {
-        return { ...p, trend: 'neutral' };
+        newTrendsMap.set(key, 'neutral');
+        return { ...p, trend: 'neutral' as const };
       }
+
       const prevRank = prevIdx + 1;
       const newRank = idx + 1;
-      if (newRank < prevRank) return { ...p, trend: 'up' };
-      if (newRank > prevRank) return { ...p, trend: 'down' };
-      return { ...p, trend: 'neutral' };
+
+      // Rang veranderd niet = reset naar neutral
+      if (prevRank === newRank) {
+        newTrendsMap.set(key, 'neutral');
+        return { ...p, trend: 'neutral' as const };
+      }
+
+      // Rang verbeterd (hoger in ranking = lager getal) = up
+      const newTrend = newRank < prevRank ? ('up' as const) : ('down' as const);
+      newTrendsMap.set(key, newTrend);
+      return { ...p, trend: newTrend };
     });
+
+    trendsRef.current = newTrendsMap;
+    return result;
   };
 
   // Request initial data wanneer de socket verbindt en polling interval
@@ -241,8 +314,28 @@ export default function AdminScoreboard() {
           console.log('Raw API run data (eerste item):', runs[0]);
           console.log('Alle velden:', Object.keys(runs[0]));
 
+          // Haal geselecteerde game mode op uit localStorage
+          const selectedGameType = localStorage.getItem('selectedGameType');
+          console.log('[AdminScoreboard] Geselecteerde game type:', selectedGameType);
+
           // Transformeer en sorteer alleen voltooide runs (stoptime != null)
-          const completedRuns = runs.filter((run: any) => run.starttime != null && run.stoptime != null);
+          let completedRuns = runs.filter((run: any) => run.starttime != null && run.stoptime != null);
+
+          // Debug: log alle type_run_id waarden en hun mapping
+          console.log('[AdminScoreboard] Alle runs met type_run_id:', completedRuns.map((r: any) => ({ id: r.type_run_id, name: getTypeRunName(r.type_run_id) })));
+
+          // Filter op game type als er een geselecteerd is (niet voor Team vs Team en Custom)
+          if (selectedGameType && selectedGameType !== 'Team vs Team' && selectedGameType !== 'Custom parkour') {
+            console.log(`[AdminScoreboard] Filteren op: "${selectedGameType}"`);
+            completedRuns = completedRuns.filter((run: any) => {
+              const runTypeName = getTypeRunName(run.type_run_id);
+              console.log(`[AdminScoreboard] Vergelijken: "${runTypeName}" === "${selectedGameType}" = ${runTypeName === selectedGameType}`);
+              return runTypeName === selectedGameType;
+            });
+            console.log(`[AdminScoreboard] Gefilterd op ${selectedGameType}, ${completedRuns.length} runs gevonden`);
+          } else {
+            console.log('[AdminScoreboard] Geen filtering toegepast, selectedGameType:', selectedGameType);
+          }
 
           const players: Player[] = completedRuns
             .map((run: any) => {
@@ -264,7 +357,7 @@ export default function AdminScoreboard() {
               const checkpoints = `${done}/${total}`;
               const avatar = user?.avatar_path || user?.avatar || user?.image || run.avatar || run.avatar_path || run.image || '';
 
-              return { name, time, checkpoints, avatar };
+              return { name, time, checkpoints, avatar, trend: 'neutral' as const };
             })
             // Sorteer op durationMs (snelste eerst)
             .sort((a: any, b: any) => {
@@ -277,7 +370,7 @@ export default function AdminScoreboard() {
               return toMs(a.time) - toMs(b.time);
             });
 
-          setSessieRankings((prev) => computeTrends(prev, players));
+          setSessieRankings((prev) => computeTrends(prev, players, sessieTrendsRef));
           console.log('Sessie runs updated:', players);
         }
       } catch (error) {
@@ -294,32 +387,34 @@ export default function AdminScoreboard() {
 
   // Timer effect: update live runner tijd elke 100ms voor vloeiende animatie
   useEffect(() => {
-    if (!isLive || !liveRunner || !startTimeRef.current) return;
+    if (!isLive || !liveRunner || !startTimeRef.current?.parsed) return;
 
-    const timer = setInterval(() => {
+    let rafId: number;
+
+    const updateTimer = () => {
+      const parsed = startTimeRef.current?.parsed;
+      if (!parsed) return;
+
+      let elapsed = Date.now() - parsed;
+      if (elapsed < 0) elapsed += 24 * 3600000;
+
+      const totalSeconds = Math.floor(elapsed / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      const ms = elapsed % 1000;
+      const newTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+
       setLiveRunner((prev) => {
-        if (!prev || !startTimeRef.current) return prev;
-
-        const now = new Date();
-        const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
-        let elapsed = currentTimeMs - startTimeRef.current!.parsed;
-
-        if (elapsed < 0) {
-          elapsed += 24 * 3600000;
-        }
-
-        const totalSeconds = Math.floor(elapsed / 1000);
-        const minutes = Math.floor(totalSeconds / 60);
-        const seconds = totalSeconds % 60;
-        const ms = elapsed % 1000;
-        const newTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
-
+        if (!prev) return prev;
         return { ...prev, time: newTime };
       });
-    }, 100);
 
-    return () => clearInterval(timer);
-  }, [isLive, startTimeRef]);
+      rafId = requestAnimationFrame(updateTimer);
+    };
+
+    rafId = requestAnimationFrame(updateTimer);
+    return () => cancelAnimationFrame(rafId);
+  }, [isLive, startVersion, liveRunner?.name]);
 
   // Reset scroll position when component mounts
   useEffect(() => {
@@ -415,15 +510,7 @@ export default function AdminScoreboard() {
         <h4 className="other-ranks-title">Overige ranks</h4>
         <div className="ranking-cards-container">
           {otherRanks.map((player, index) => (
-            <RankingCard
-              key={`${player.name}-${index + 4}`}
-              name={player.name}
-              time={player.time}
-              rank={index + 4}
-              trend={player.trend}
-              icon={getTrendIcon(player.trend)}
-              avatar={player.avatar ? <img src={player.avatar} alt={player.name} className="Avatar" /> : <div className="Avatar" />}
-            />
+            <RankingCard key={`${player.name}-${index + 4}`} name={player.name} time={player.time} rank={index + 4} trend={player.trend} icon={getTrendIcon(player.trend)} avatar={player.avatar ? <img src={player.avatar} alt={player.name} className="Avatar" /> : <div className="Avatar" />} />
           ))}
         </div>
       </div>

@@ -282,3 +282,29 @@ export async function updateUserBraceletId(userId: number, email: string, name: 
   console.error(`Kon bracelet_id niet bijwerken. Laatste fout: ${lastError?.message}`);
   return false;
 }
+
+// Session reset - clears active_users and current session runs
+export async function resetSession(): Promise<boolean> {
+  let lastError: Error | null = null;
+  
+  for (const baseUrl of API_URLS) {
+    try {
+      const response = await fetch(`${baseUrl}/bracelets_reset`, {
+        method: 'PUT',
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      console.log('[API] Session reset successful - active users cleared');
+      return true;
+    } catch (error) {
+      console.warn(`[API] Error at ${baseUrl}:`, error);
+      lastError = error as Error;
+    }
+  }
+
+  console.error(`Could not reset session. Last error: ${lastError?.message}`);
+  return false;
+}

@@ -8,6 +8,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { Gamepad, Users, BarChart2, MapPin, Gamepad2, LogOut } from 'lucide-react';
 import PlainPlayCard from '~/components/Card/PlainPlayCard/PlainPlayCard';
+import { resetSession } from '~/services/api';
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: 'Admin View - TagRun' }, { name: 'description', content: 'Admin View' }];
@@ -210,18 +211,31 @@ export default function AdminView() {
             <h3 className="adminview-title">Overzicht</h3>
             <button
               className="logout-btn"
-              onClick={() => {
+              onClick={async () => {
+                // Reset session: clear active_users and current session runs
+                try {
+                  await resetSession();
+                  console.log('Session reset completed');
+                } catch (e) {
+                  console.error('Failed to reset session:', e);
+                }
+
+                // Clear local storage
                 try {
                   localStorage.removeItem('auth');
                   localStorage.removeItem('token');
                 } catch (e) {
                   // ignore
                 }
+
+                // Disconnect socket
                 try {
                   (socket as any)?.disconnect?.();
                 } catch (e) {
                   // ignore
                 }
+
+                // Navigate to login
                 navigate('/admin/login');
               }}
             >
@@ -241,7 +255,7 @@ export default function AdminView() {
           </div>
           <h5 className="section-title">Overzicht</h5>
           <div className="cards-grid">
-            <PlainPlayCard to="/admin/games" Icon={<Gamepad2 className="Icon" />} Color="Blue" Name="Spelvarianten" Subtext="6 varianten" />
+            <PlainPlayCard to="/admin/games" Icon={<Gamepad2 className="Icon" />} Color="Blue" Name="Spelvarianten" Subtext="5 varianten" />
             <PlainPlayCard to="/admin/management-users" Icon={<Users className="Icon" />} Color="Green" Name="Beheer" Subtext={`${braceletsCount} geconnecteerd`} />
             <PlainPlayCard
               to="/admin/scoreboard"
@@ -252,7 +266,6 @@ export default function AdminView() {
                 isLiveRun ? (
                   <>
                     <div className="subtext-live">Live update</div>
-                    
                   </>
                 ) : (
                   'Geen live spel'

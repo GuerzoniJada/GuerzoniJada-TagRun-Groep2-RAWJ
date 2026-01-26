@@ -116,7 +116,7 @@ export default function CustomEdit() {
       setIsLoadingParcourDetails(true);
       fetch(`http://172.30.248.104:8000/custom_info/${selectedParcourId}`)
         .then((res) => res.json())
-            .then((data) => {
+        .then((data) => {
           if (data.parcour && Array.isArray(data.parcour) && data.parcour.length > 0) {
             const items = data.parcour;
 
@@ -156,11 +156,7 @@ export default function CustomEdit() {
   }, [selectedParcourId, isNewParkour, emit]);
 
   // Form validation
-  const isFormValid =
-    name.trim() !== '' &&
-    checkpoints.length > 0 &&
-    (maxPlayers > 0 || unlimitedPlayers) &&
-    (timeLimit > 0 || unlimitedTime);
+  const isFormValid = name.trim() !== '' && checkpoints.length > 0 && (maxPlayers > 0 || unlimitedPlayers) && (timeLimit > 0 || unlimitedTime);
   const canDelete = !isNewParkour && selectedParcourId !== null;
 
   const handleSave = useCallback(async () => {
@@ -396,27 +392,27 @@ export default function CustomEdit() {
     dragSrcIndex.current = null;
   };
 
-    // Handlers to allow typing values into the counters
-    const handleMaxPlayersChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      // strip leading zeros while typing
-      const raw = e.target.value.replace(/^0+(?=\d)/, '');
-      const v = parseInt(raw === '' ? '0' : raw, 10);
-      setMaxPlayers(Number.isNaN(v) ? 0 : v);
-    };
+  // Handlers to allow typing values into the counters
+  const handleMaxPlayersChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // strip leading zeros while typing
+    const raw = e.target.value.replace(/^0+(?=\d)/, '');
+    const v = parseInt(raw === '' ? '0' : raw, 10);
+    setMaxPlayers(Number.isNaN(v) ? 0 : v);
+  };
 
-    const handleMaxPlayersBlur = () => {
-      setMaxPlayers((v) => Math.max(1, v));
-    };
+  const handleMaxPlayersBlur = () => {
+    setMaxPlayers((v) => Math.max(1, v));
+  };
 
-    const handleTimeLimitChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const raw = e.target.value.replace(/^0+(?=\d)/, '');
-      const v = parseInt(raw === '' ? '0' : raw, 10);
-      setTimeLimit(Number.isNaN(v) ? 0 : v);
-    };
+  const handleTimeLimitChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/^0+(?=\d)/, '');
+    const v = parseInt(raw === '' ? '0' : raw, 10);
+    setTimeLimit(Number.isNaN(v) ? 0 : v);
+  };
 
-    const handleTimeLimitBlur = () => {
-      setTimeLimit((v) => Math.max(1, v));
-    };
+  const handleTimeLimitBlur = () => {
+    setTimeLimit((v) => Math.max(1, v));
+  };
 
   return (
     <div className="custom-page">

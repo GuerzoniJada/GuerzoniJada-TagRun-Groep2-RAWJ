@@ -4,7 +4,7 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 1rem;
-    border: 1px solid var(--blue-grey-stroke-color);
+    border: .0625rem solid var(--blue-grey-stroke-color);
     border-radius: 1rem;
     background-color: var(--white-layer2);
     margin-top: 1rem;
@@ -23,7 +23,7 @@
     height: .5rem;
     border-radius: 50%;
     background-color: var(--primary-color);
-    box-shadow: 0 0 5px var(--primary-color);
+    box-shadow: 0 0 .3125rem var(--primary-color);
 
 
 }

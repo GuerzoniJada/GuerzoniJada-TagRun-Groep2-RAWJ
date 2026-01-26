@@ -9,6 +9,7 @@ import StartButton from '~/components/Buttons/StartButton/StartButton';
 import { Users, Footprints, Dice5, MapPin, Timer, CirclePlus } from 'lucide-react';
 import useSocket from '~/hooks/useSocket';
 import { useRef } from 'react';
+import BraceletsStatus from '~/components/Card/BraceletsStatus/BraceletsStatus';
 
 function CustomSelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
   const [open, setOpen] = useState(false);
@@ -75,6 +76,10 @@ export default function Games() {
   const [liveMatchSubtext, setLiveMatchSubtext] = useState<string>('');
   const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
   const [startResetKey, setStartResetKey] = useState(0);
+  const [isGameStarted, setIsGameStarted] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('gameStarted') === 'true';
+  });
 
   // Socket event listeners
   useEffect(() => {
@@ -94,7 +99,7 @@ export default function Games() {
 
       // Haal type run naam op
       const runTypeName = gameData?.type_run_name || gameData?.mode || gameData?.name || '';
-      console.log(`[Games] runTypeName: ${runTypeName}`);
+      // console.log(`[Games] runTypeName: ${runTypeName}`);
       setMatchMode(runTypeName);
 
       // Parse starttime ALLEEN eerste keer
@@ -113,10 +118,16 @@ export default function Games() {
           const startTimeMs = hours * 3600000 + minutes * 60000 + seconds * 1000 + milliseconds;
           startTimeRef.current = { raw: timeStr, parsed: startTimeMs };
 
-          // Format als MM:SS voor weergave
-          const startTimeMMSS = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-          console.log(`[Games] Setting liveMatchSubtext to: ${startTimeMMSS}`);
-          setLiveMatchSubtext(startTimeMMSS);
+          // Bereken direct de verstreken tijd zodat we nooit de ruwe starttijd tonen
+          const now = new Date();
+          const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
+          let elapsed = currentTimeMs - startTimeMs;
+          if (elapsed < 0) elapsed += 24 * 3600000;
+          const totalSeconds = Math.floor(elapsed / 1000);
+          const mm = Math.floor(totalSeconds / 60);
+          const ss = totalSeconds % 60;
+          const elapsedTime = `${mm.toString().padStart(2, '0')}:${ss.toString().padStart(2, '0')}`;
+          setLiveMatchSubtext(elapsedTime);
         }
       }
 
@@ -124,16 +135,22 @@ export default function Games() {
       if (!isLive) {
         startTimeRef.current = null;
         setLiveMatchSubtext('');
+        // Zorg dat startknop opnieuw actief wordt bij einde
+        localStorage.removeItem('gameStarted');
+        setStartResetKey((k) => k + 1);
+        setIsGameStarted(false);
       }
     };
 
     const handleLiveGameUpdate = (data: any) => applyLivePayload(data, 'live_game');
     const handleLiveMatchUpdate = (data: any) => applyLivePayload(data, 'live_match_update');
     const handleGameEnded = (data: any) => {
+      console.log('[Games] game_ended event ontvangen:', data);
       const ended = data?.game_ended ?? data?.ended ?? data === true;
       if (ended) {
         localStorage.removeItem('gameStarted');
         setStartResetKey((k) => k + 1);
+        setIsGameStarted(false);
       }
     };
 
@@ -160,7 +177,7 @@ export default function Games() {
 
       // Zet interval om elke 2 seconde data op te vragen
       const interval = setInterval(() => {
-        console.log('[Games] Polling live game data...');
+        // console.log('[Games] Polling live game data...');
         socket.emit('request_live_game');
       }, 1000);
 
@@ -214,8 +231,17 @@ export default function Games() {
     fetchParcourNames();
   }, [parkourType]);
 
+  const handleSelectGame = (name: string) => {
+    if (isGameStarted) return; // blokkeren tijdens actieve game
+    setSelected(name);
+    localStorage.setItem('selectedGameType', name);
+  };
+
   const handleStart = async () => {
     if (!selected || selected === 'Custom parkour') return;
+
+    // Markeer direct als gestart om andere selectie te blokkeren
+    setIsGameStarted(true);
 
     // Find the parkour ID based on selected parkourType
     const selectedParkour = parkourData.find((p) => p.name === parkourType);
@@ -230,10 +256,25 @@ export default function Games() {
     // Build request body based on selected game type
     switch (selected) {
       case 'Team vs Team':
+        // Haal opgeslagen teams op uit localStorage
+        const savedTeams = localStorage.getItem('tvt_teams');
+        let team1Bracelets: string[] = [];
+        let team2Bracelets: string[] = [];
+
+        if (savedTeams) {
+          try {
+            const teamsData = JSON.parse(savedTeams);
+            team1Bracelets = teamsData.team_1?.map((player: any) => player.braceletid) || [];
+            team2Bracelets = teamsData.team_2?.map((player: any) => player.braceletid) || [];
+          } catch (e) {
+            console.error('Error parsing saved teams:', e);
+          }
+        }
+
         body = {
           run_type: 1,
-          team_1: '[email1@example.com, email2@example.com]',
-          team_2: '[email3@example.com, email4@example.com]',
+          team_1: team1Bracelets,
+          team_2: team2Bracelets,
           parcour_id: parcourId,
         };
         break;
@@ -279,8 +320,10 @@ export default function Games() {
 
       const result = await response.json();
       console.log('Game setup successful:', result);
+      setIsGameStarted(true);
     } catch (error) {
       console.error('Error setting up game:', error);
+      setIsGameStarted(false);
     }
   };
   return (
@@ -297,84 +340,22 @@ export default function Games() {
         <div className="body-container">
           <div className="Play-cards-div">
             <div className="PlayCard1">
-              <PlayCard
-                Icon={<Users />}
-                Color={'BlueRed'}
-                Name="Team vs Team"
-                Subtext="2 teams strijden tegen elkaar"
-                isActive={selected === 'Team vs Team'}
-                onSelect={() => {
-                  setSelected('Team vs Team');
-                  localStorage.setItem('selectedGameType', 'Team vs Team');
-                }}
-                onEdit={() => navigate('/admin/team-vs-team')}
-              />
+              <PlayCard Icon={<Users />} Color={'BlueRed'} Name="Team vs Team" Subtext="2 teams strijden tegen elkaar" isActive={selected === 'Team vs Team'} onSelect={() => handleSelectGame('Team vs Team')} onEdit={() => navigate('/admin/team-vs-team')} />
             </div>
             <div className="PlayCard2">
-              <PlayCard
-                Icon={<Footprints />}
-                Color={'Orange'}
-                Name="Reverse Run"
-                Subtext="Loop een parkour omgekeerd "
-                isActive={selected === 'Reverse Run'}
-                onSelect={() => {
-                  setSelected('Reverse Run');
-                  localStorage.setItem('selectedGameType', 'Reverse Run');
-                }}
-              />
+              <PlayCard Icon={<Footprints />} Color={'Orange'} Name="Reverse Run" Subtext="Loop een parkour omgekeerd " isActive={selected === 'Reverse Run'} onSelect={() => handleSelectGame('Reverse Run')} />
             </div>
             <div className="PlayCard3">
-              <PlayCard
-                Icon={<Dice5 />}
-                Color={'Purple'}
-                Name="Randomizer"
-                Subtext="Een parkour in een willekeurige volgorde"
-                isActive={selected === 'Randomizer'}
-                onSelect={() => {
-                  setSelected('Randomizer');
-                  localStorage.setItem('selectedGameType', 'Randomizer');
-                }}
-              />
+              <PlayCard Icon={<Dice5 />} Color={'Purple'} Name="Randomizer" Subtext="Een parkour in een willekeurige volgorde" isActive={selected === 'Randomizer'} onSelect={() => handleSelectGame('Randomizer')} />
             </div>
             <div className="PlayCard4">
-              <PlayCard
-                Icon={<MapPin />}
-                Color={'Yellow'}
-                Name="Checkpoint Hunt"
-                Subtext="Vind alle checkpoints in het terrein"
-                isActive={selected === 'Checkpoint Hunt'}
-                onSelect={() => {
-                  setSelected('Checkpoint Hunt');
-                  localStorage.setItem('selectedGameType', 'Checkpoint Hunt');
-                }}
-              />
+              <PlayCard Icon={<MapPin />} Color={'Yellow'} Name="Checkpoint Hunt" Subtext="Vind alle checkpoints in het terrein" isActive={selected === 'Checkpoint Hunt'} onSelect={() => handleSelectGame('Checkpoint Hunt')} />
             </div>
             <div className="PlayCard5">
-              <PlayCard
-                Icon={<Timer />}
-                Color={'Pink'}
-                Name="Time Trial"
-                Subtext="Verbeter je persoonlijke record"
-                isActive={selected === 'Time Trial'}
-                onSelect={() => {
-                  setSelected('Time Trial');
-                  localStorage.setItem('selectedGameType', 'Time Trial');
-                }}
-              />
+              <PlayCard Icon={<Timer />} Color={'Pink'} Name="Time Trial" Subtext="Verbeter je persoonlijke record" isActive={selected === 'Time Trial'} onSelect={() => handleSelectGame('Time Trial')} />
             </div>
             <div className="PlayCard6">
-              <PlayCard
-                Icon={<CirclePlus />}
-                Color={'Grey'}
-                Name="Custom parkour"
-                Subtext="Pas de volgorde aan en kies je eigen naam."
-                isActive={selected === 'Custom parkour'}
-                onSelect={() => {
-                  setSelected('Custom parkour');
-                  localStorage.setItem('selectedGameType', 'Custom parkour');
-                }}
-                onEdit={() => navigate('/admin/custom-edit')}
-              />
+              <PlayCard Icon={<CirclePlus />} Color={'Grey'} Name="Custom parkour" Subtext="Pas de volgorde aan en kies je eigen naam." isActive={selected === 'Custom parkour'} onSelect={() => handleSelectGame('Custom parkour')} onEdit={() => navigate('/admin/custom-edit')} />
             </div>
           </div>
         </div>

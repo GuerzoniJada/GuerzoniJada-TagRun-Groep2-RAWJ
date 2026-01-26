@@ -3,7 +3,7 @@ import PersonalCardRun from '~/components/Card/UserProfileRuns/PersonalCardRun/P
 import PastRunCard from '~/components/Card/UserProfileRuns/PastCardRun/PastCardRun';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { getAllUserRuns, getLogsByRunId, getBestRun } from '../services/api';
+import { getAllUserRuns, getLogsByRunId, getBestRun, getAllUsers } from '../services/api';
 import '../styles/profile.css';
 
 export default function Profile() {
@@ -14,6 +14,26 @@ export default function Profile() {
   const [bestRun, setBestRun] = useState<any | null>(null);
   const [currentUser, setCurrentUser] = useState<{ id: number; name: string; email?: string; avatar?: string } | null>(null);
   const navigate = useNavigate();
+
+  async function refreshCurrentUser(userId: number) {
+    if (!userId && userId !== 0) return;
+    try {
+      const users = await getAllUsers();
+      const match = users.find((u: any) => (u.id ?? u.userid ?? u.user_id) === userId);
+      if (match) {
+        const updated = {
+          id: userId,
+          name: match.name || match.username || `User ${userId}`,
+          email: match.email,
+          avatar: match.avatar_path || match.avatar || match.image || '',
+        };
+        setCurrentUser(updated);
+        localStorage.setItem('tagrunUser', JSON.stringify(updated));
+      }
+    } catch (e) {
+      console.warn('[Profile] Kon actuele user niet verversen:', e);
+    }
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -26,6 +46,7 @@ export default function Profile() {
       const user = JSON.parse(raw);
       console.log('[Profile] Ingelogde user ID:', user.id);
       setCurrentUser(user);
+      refreshCurrentUser(user.id);
       fetchData(user.id);
     } catch {
       navigate('/');
@@ -170,7 +191,7 @@ export default function Profile() {
         {!loading && !error && runs.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '3rem 2rem', color: '#666' }}>
             <p style={{ fontSize: '1.1rem', fontWeight: '500' }}>Nog geen prestaties</p>
-            <p style={{ marginTop: '0.5rem', fontSize: '0.9rem' }}>Start je eerste run om prestaties te zien</p>
+            <p style={{ marginTop: '0.5rem', fontSize: '0.9rem' }}>Start je eerste run om een prestatie te zien</p>
           </div>
         ) : (
           <>

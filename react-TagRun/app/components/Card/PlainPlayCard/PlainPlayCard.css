@@ -9,6 +9,8 @@
 	cursor: pointer;
 	pointer-events: auto;
 	box-shadow: 0 0 0 1px rgba(0,0,0,0.02);
+		border: .0625rem solid var(--blue-grey-stroke-color);
+
 }
 
 .play-card-link {
@@ -58,7 +60,7 @@
 .edit-card.visible {
 	margin-top: 1rem;
 	padding-top: 1rem;
-	border-top: 1px solid var(--blue-grey-stroke-color);
+	border-top: .0625rem solid var(--blue-grey-stroke-color);
 	display: flex;
 	align-items: center;
 	justify-content: flex-end;

@@ -484,7 +484,12 @@ async def update_bracelet_status(bracelet_id: str):
 @app.put("/bracelets_reset")
 async def reset_all_bracelets():
     try:
+        global session_start_time
         result = DataRepository.set_all_bracelets_to_null()
+        # Reset session_start_time to clear current_session runs
+        session_start_time = time.time()
+        # Also clear scoreboard session
+        DataRepository.clear_scoreboard_session()
         return {"result": result}
     except Exception as e:
         logger.error(f"Error resetting all bracelets: {e}")
