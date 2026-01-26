@@ -1,20 +1,18 @@
-import type { Route } from "./+types/team-vs-team";
-import "../../styles/team-vs-team.css";
-import { ChevronLeft , Shuffle, Plus, Users, Minus } from "lucide-react";
-import { useNavigate } from "react-router";
-import { useState, useEffect } from "react";
+import type { Route } from './+types/team-vs-team';
+import '../../styles/team-vs-team.css';
+import { ChevronLeft, Shuffle, Plus, Users, Minus } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { useState, useEffect } from 'react';
 
 export function meta({}: Route.MetaArgs) {
-  return [
-    { title: "Team vs Team - TagRun" },
-    { name: "description", content: "Team vs Team setup" },
-  ];
+  return [{ title: 'Team vs Team - TagRun' }, { name: 'description', content: 'Team vs Team setup' }];
 }
 
 interface Player {
   id: number;
   name: string;
   avatar: string;
+  email: string;
 }
 
 export default function TeamVsTeam() {
@@ -70,20 +68,20 @@ export default function TeamVsTeam() {
   // Add player modal state
   const [addModal, setAddModal] = useState<{ open: boolean; team: 'blue' | 'red' | null }>({ open: false, team: null });
 
-  
   // Fetch active users and populate sessionPlayers + initial teams
   useEffect(() => {
     const fetchActive = async () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch("http://172.30.248.104:8000/active_users");
+        const res = await fetch('http://172.30.248.104:8000/active_users');
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         const users = (json.active_users || []).map((u: any) => ({
           id: u.userid,
           name: u.name || `User ${u.userid}`,
-          avatar: u.avatar_path ,
+          avatar: u.avatar_path,
+          email: u.email || `user${u.userid}@example.com`,
         }));
         setSessionPlayers(users);
 
@@ -94,7 +92,7 @@ export default function TeamVsTeam() {
           setTeamRed(users.slice(half, half + (users.length - half)));
         }
       } catch (e: any) {
-        setError(e.message || "Fout bij ophalen actieve gebruikers");
+        setError(e.message || 'Fout bij ophalen actieve gebruikers');
       } finally {
         setLoading(false);
       }

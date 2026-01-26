@@ -48,6 +48,84 @@ export default function Scoreboard() {
   const [currentUser, setCurrentUser] = useState<{ id: number; name: string; avatar?: string } | null>(null);
   const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
   const usersMapRef = useRef<Map<number, any>>(new Map());
+  const lastUsersFetchRef = useRef<number>(0);
+
+  const getTimeOfDayMs = () => {
+    const now = new Date();
+    return now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
+  };
+
+  const parseStartToMs = (value: any): number | null => {
+    if (value === undefined || value === null) return null;
+    if (typeof value === 'number') return value;
+
+    const timeStr = value.toString();
+    const parts = timeStr.split(':');
+
+    if (parts.length === 3) {
+      const hours = parseInt(parts[0], 10) || 0;
+      const minutes = parseInt(parts[1], 10) || 0;
+      const secParts = parts[2].split('.');
+      const seconds = parseInt(secParts[0], 10) || 0;
+      const milliseconds = parseInt(secParts[1], 10) || 0;
+      return hours * 3600000 + minutes * 60000 + seconds * 1000 + milliseconds;
+    }
+
+    if (parts.length === 2) {
+      const minutes = parseInt(parts[0], 10) || 0;
+      const secParts = parts[1].split('.');
+      const seconds = parseInt(secParts[0], 10) || 0;
+      const milliseconds = parseInt(secParts[1], 10) || 0;
+      return minutes * 60000 + seconds * 1000 + milliseconds;
+    }
+
+    return null;
+  };
+
+  const formatElapsed = (elapsed: number) => {
+    const totalSeconds = Math.floor(elapsed / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    const ms = elapsed % 1000;
+    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+  };
+
+  const loadUsers = useCallback(async (force = false) => {
+    const now = Date.now();
+    if (!force && usersMapRef.current.size > 0 && now - lastUsersFetchRef.current < 10000) {
+      return Array.from(usersMapRef.current.values());
+    }
+    const users = await getAllUsers();
+    usersMapRef.current.clear();
+    users.forEach((u: any) => {
+      const id = u.id ?? u.userid ?? u.user_id;
+      if (typeof id === 'number') usersMapRef.current.set(id, u);
+    });
+    lastUsersFetchRef.current = now;
+    return users;
+  }, []);
+
+  const refreshCurrentUser = useCallback(
+    async (storedId: number) => {
+      if (!storedId && storedId !== 0) return;
+      try {
+        const users = await loadUsers(true);
+        const match = users.find((u: any) => (u.id ?? u.userid ?? u.user_id) === storedId);
+        if (match) {
+          const updated = {
+            id: storedId,
+            name: match.name || match.username || `User ${storedId}`,
+            avatar: match.avatar_path || match.avatar || match.image || '',
+          };
+          setCurrentUser(updated);
+          localStorage.setItem('tagrunUser', JSON.stringify(updated));
+        }
+      } catch (e) {
+        console.warn('Kon actuele user niet verversen:', e);
+      }
+    },
+    [loadUsers],
+  );
 
   // Socket.IO connectie - alleen 1 keer aanroepen!
   const { isConnected, emit, socket } = useSocket();
@@ -60,47 +138,26 @@ export default function Scoreboard() {
       if (!raw) return null;
       const name = raw.name || raw.username || 'Onbekend';
 
-      // Bereken tijd vanaf starttime tot nu (gebruik cachedstarttime voor vloeiende timer)
+      // Bereken tijd vanaf starttime tot nu (gebruik cached starttime voor vloeiende timer)
       let time = '-';
       if (raw.starttime !== undefined && raw.starttime !== null) {
-        // Sla starttime op ALLEEN als het nog niet ingesteld is (eerste keer)
-        if (!startTimeRef.current && typeof raw.starttime === 'string') {
-          // Parse "MM:SS.mmm" formaat en sla op - maar ALLEEN de eerste keer
-          const timeStr = raw.starttime.toString();
-          const parts = timeStr.split(':');
-          if (parts.length >= 2) {
-            const startMinutes = parseInt(parts[0], 10) || 0;
-            const secParts = parts[1].split('.');
-            const startSeconds = parseInt(secParts[0], 10) || 0;
-            const startMs = parseInt(secParts[1], 10) || 0;
-            const startTimeMs = startMinutes * 60000 + startSeconds * 1000 + startMs;
-            startTimeRef.current = { raw: timeStr, parsed: startTimeMs };
+        const parsedStart = parseStartToMs(raw.starttime);
+
+        if (parsedStart !== null) {
+          const startChanged = !startTimeRef.current || startTimeRef.current.raw !== raw.starttime.toString() || startTimeRef.current.parsed !== parsedStart;
+          if (startChanged) {
+            startTimeRef.current = { raw: raw.starttime.toString(), parsed: parsedStart };
           }
-        }
 
-        // Gebruik cached starttime voor berekening (laat socket starttime niet meer overwrite)
-        if (startTimeRef.current) {
-          const now = new Date();
-          const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
-          let elapsed = currentTimeMs - startTimeRef.current.parsed;
-
+          let elapsed = getTimeOfDayMs() - parsedStart;
           if (elapsed < 0) {
             elapsed += 24 * 3600000;
           }
 
-          const totalSeconds = Math.floor(elapsed / 1000);
-          const minutes = Math.floor(totalSeconds / 60);
-          const seconds = totalSeconds % 60;
-          const ms = elapsed % 1000;
-          time = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+          time = formatElapsed(elapsed);
         } else if (typeof raw.starttime === 'number') {
-          // Fallback voor Unix timestamp
           const elapsed = Date.now() - raw.starttime;
-          const totalSeconds = Math.floor(elapsed / 1000);
-          const minutes = Math.floor(totalSeconds / 60);
-          const seconds = totalSeconds % 60;
-          const ms = elapsed % 1000;
-          time = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+          time = formatElapsed(elapsed);
         } else {
           time = raw.starttime.toString();
         }
@@ -191,14 +248,25 @@ export default function Scoreboard() {
     return current.map((p, idx) => {
       const key = String(keyOf(p));
       const prevIdx = prevIndexMap.get(key);
+
+      // Geen vorige data = neutral
       if (prevIdx === undefined) {
         return { ...p, trend: 'neutral' };
       }
+
       const prevRank = prevIdx + 1;
       const newRank = idx + 1;
+
+      // Rang veranderd niet = neutral
+      if (prevRank === newRank) {
+        return { ...p, trend: 'neutral' };
+      }
+
+      // Rang verbeterd (hoger in ranking = lager getal) = up
       if (newRank < prevRank) return { ...p, trend: 'up' };
-      if (newRank > prevRank) return { ...p, trend: 'down' };
-      return { ...p, trend: 'neutral' };
+
+      // Rang verslechterd (lager in ranking = hoger getal) = down
+      return { ...p, trend: 'down' };
     });
   };
 
@@ -225,17 +293,11 @@ export default function Scoreboard() {
       try {
         const runs = await getCurrentSessionRuns();
         if (runs && runs.length > 0) {
-          // Laad users 1x en cache in ref voor naam en avatar lookup
-          if (usersMapRef.current.size === 0) {
-            try {
-              const users = await getAllUsers();
-              users.forEach((u: any) => {
-                const id = u.id ?? u.userid ?? u.user_id;
-                if (typeof id === 'number') usersMapRef.current.set(id, u);
-              });
-            } catch (e) {
-              console.warn('Kon gebruikers niet laden voor sessie namen/avatars:', e);
-            }
+          // Laad users (met korte TTL) voor naam en avatar lookup
+          try {
+            await loadUsers();
+          } catch (e) {
+            console.warn('Kon gebruikers niet laden voor sessie namen/avatars:', e);
           }
           // Log de eerste run om de structuur te zien
           console.log('Raw API run data (eerste item):', runs[0]);
@@ -263,7 +325,7 @@ export default function Scoreboard() {
               const checkpoints = `${done}/${total}`;
               const avatar = user?.avatar_path || user?.avatar || user?.image || run.avatar || run.avatar_path || run.image || '';
 
-              return { name, time, checkpoints, avatar };
+              return { name, time, checkpoints, avatar, trend: 'neutral' as const };
             })
             .sort((a: any, b: any) => {
               const toMs = (t: string) => {
@@ -288,35 +350,33 @@ export default function Scoreboard() {
     const interval = setInterval(fetchSessionRuns, 3000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [loadUsers]);
 
   // Timer effect: update live runner tijd elke 100ms voor vloeiende animatie
   useEffect(() => {
     if (!isLive || !liveRunner || !startTimeRef.current) return;
 
-    const timer = setInterval(() => {
+    let rafId: number;
+
+    const updateTimer = () => {
+      if (!startTimeRef.current) return;
+      let elapsed = getTimeOfDayMs() - startTimeRef.current.parsed;
+      if (elapsed < 0) {
+        elapsed += 24 * 3600000;
+      }
+
+      const newTime = formatElapsed(elapsed);
+
       setLiveRunner((prev) => {
-        if (!prev || !startTimeRef.current) return prev;
-
-        const now = new Date();
-        const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
-        let elapsed = currentTimeMs - startTimeRef.current!.parsed;
-
-        if (elapsed < 0) {
-          elapsed += 24 * 3600000;
-        }
-
-        const totalSeconds = Math.floor(elapsed / 1000);
-        const minutes = Math.floor(totalSeconds / 60);
-        const seconds = totalSeconds % 60;
-        const ms = elapsed % 1000;
-        const newTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
-
+        if (!prev) return prev;
         return { ...prev, time: newTime };
       });
-    }, 100);
 
-    return () => clearInterval(timer);
+      rafId = requestAnimationFrame(updateTimer);
+    };
+
+    rafId = requestAnimationFrame(updateTimer);
+    return () => cancelAnimationFrame(rafId);
   }, [isLive, startTimeRef]);
 
   useEffect(() => {
@@ -405,16 +465,7 @@ export default function Scoreboard() {
         <h4 className="other-ranks-title">Overige ranks</h4>
         <div className="ranking-cards-container">
           {otherRanks.map((player, index) => (
-            <RankingCard
-              key={`${player.name}-${index + 4}`}
-              name={player.name}
-              time={player.time}
-              rank={index + 4}
-              isCurrent={!!(currentUser && player.name && currentUser.name && player.name.toLowerCase() === currentUser.name.toLowerCase())}
-              trend={player.trend}
-              icon={getTrendIcon(player.trend)}
-              avatar={player.avatar ? <img src={player.avatar} alt={player.name} className="Avatar" /> : <div className="Avatar" />}
-            />
+            <RankingCard key={`${player.name}-${index + 4}`} name={player.name} time={player.time} rank={index + 4} isCurrent={!!(currentUser && player.name && currentUser.name && player.name.toLowerCase() === currentUser.name.toLowerCase())} trend={player.trend} icon={getTrendIcon(player.trend)} avatar={player.avatar ? <img src={player.avatar} alt={player.name} className="Avatar" /> : <div className="Avatar" />} />
           ))}
         </div>
       </div>
@@ -432,10 +483,13 @@ export default function Scoreboard() {
       const user = JSON.parse(raw);
       console.log('[Scoreboard] Ingelogde user ID:', user.id);
       setCurrentUser(user);
+      if (user?.id !== undefined) {
+        refreshCurrentUser(user.id);
+      }
     } catch {
       navigate('/');
     }
-  }, [navigate]);
+  }, [navigate, refreshCurrentUser]);
 
   const headerAvatar = currentUser?.avatar;
 

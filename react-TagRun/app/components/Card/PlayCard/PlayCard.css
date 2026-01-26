@@ -28,7 +28,7 @@ button{
 }
 
 .play-card-container.inactive {
-	border: 1px solid var(--blue-grey-stroke-color);
+	border: .0625rem solid var(--blue-grey-stroke-color);
 }
 
 
@@ -116,7 +116,7 @@ button{
 		padding: 1.5rem;
 		min-height: 160px;
 		border-radius: 1.25rem;
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+		box-shadow: 0 .125rem .5rem rgba(0, 0, 0, 0.05);
 	}
 
 	.nav-card-text {

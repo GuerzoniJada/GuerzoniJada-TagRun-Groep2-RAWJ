@@ -46,7 +46,7 @@ export default function AdminScoreboard() {
   const [teamsRankings, setTeamsRankings] = useState<Player[]>([]);
   const [liveRunner, setLiveRunner] = useState<LiveRunner | null>(null);
   const [isLive, setIsLive] = useState(false);
-  const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
+  const startTimeRef = useRef<{ raw: string; parsed: number; receivedAt: number; elapsedAtReceiving: number } | null>(null);
   const usersMapRef = useRef<Map<number, any>>(new Map());
 
   // Socket.IO connectie - alleen 1 keer aanroepen!
@@ -65,28 +65,34 @@ export default function AdminScoreboard() {
       if (raw.starttime !== undefined && raw.starttime !== null) {
         // Sla starttime op ALLEEN als het nog niet ingesteld is (eerste keer)
         if (!startTimeRef.current && typeof raw.starttime === 'string') {
-          // Parse "MM:SS.mmm" formaat en sla op - maar ALLEEN de eerste keer
+          // Parse "HH:MM:SS.mmm" formaat en sla op - maar ALLEEN de eerste keer
           const timeStr = raw.starttime.toString();
           const parts = timeStr.split(':');
-          if (parts.length >= 2) {
-            const startMinutes = parseInt(parts[0], 10) || 0;
-            const secParts = parts[1].split('.');
-            const startSeconds = parseInt(secParts[0], 10) || 0;
-            const startMs = parseInt(secParts[1], 10) || 0;
-            const startTimeMs = startMinutes * 60000 + startSeconds * 1000 + startMs;
-            startTimeRef.current = { raw: timeStr, parsed: startTimeMs };
+          if (parts.length >= 3) {
+            const hours = parseInt(parts[0], 10) || 0;
+            const minutes = parseInt(parts[1], 10) || 0;
+            const secParts = parts[2].split('.');
+            const seconds = parseInt(secParts[0], 10) || 0;
+            const milliseconds = parseInt(secParts[1], 10) || 0;
+            const startTimeMs = hours * 3600000 + minutes * 60000 + seconds * 1000 + milliseconds;
+
+            // Bereken elapsed op moment van ontvangst
+            const now = new Date();
+            const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
+            let elapsedAtReceiving = currentTimeMs - startTimeMs;
+            if (elapsedAtReceiving < 0) {
+              elapsedAtReceiving += 24 * 3600000;
+            }
+
+            startTimeRef.current = { raw: timeStr, parsed: startTimeMs, receivedAt: Date.now(), elapsedAtReceiving };
           }
         }
 
         // Gebruik cached starttime voor berekening (laat socket starttime niet meer overwrite)
         if (startTimeRef.current) {
-          const now = new Date();
-          const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
-          let elapsed = currentTimeMs - startTimeRef.current.parsed;
-
-          if (elapsed < 0) {
-            elapsed += 24 * 3600000;
-          }
+          // Bereken elapsed als: (tijd sinds ontvangst) + (elapsed op moment van ontvangst)
+          const timeSinceReceiving = Date.now() - startTimeRef.current.receivedAt;
+          let elapsed = startTimeRef.current.elapsedAtReceiving + timeSinceReceiving;
 
           const totalSeconds = Math.floor(elapsed / 1000);
           const minutes = Math.floor(totalSeconds / 60);
@@ -296,29 +302,35 @@ export default function AdminScoreboard() {
   useEffect(() => {
     if (!isLive || !liveRunner || !startTimeRef.current) return;
 
-    const timer = setInterval(() => {
+    let rafId: number;
+
+    const updateTimer = () => {
+      if (!startTimeRef.current) return;
+
+      const now = new Date();
+      const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
+      let elapsed = currentTimeMs - startTimeRef.current.parsed;
+
+      if (elapsed < 0) {
+        elapsed += 24 * 3600000;
+      }
+
+      const totalSeconds = Math.floor(elapsed / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      const ms = elapsed % 1000;
+      const newTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+
       setLiveRunner((prev) => {
-        if (!prev || !startTimeRef.current) return prev;
-
-        const now = new Date();
-        const currentTimeMs = now.getHours() * 3600000 + now.getMinutes() * 60000 + now.getSeconds() * 1000 + now.getMilliseconds();
-        let elapsed = currentTimeMs - startTimeRef.current!.parsed;
-
-        if (elapsed < 0) {
-          elapsed += 24 * 3600000;
-        }
-
-        const totalSeconds = Math.floor(elapsed / 1000);
-        const minutes = Math.floor(totalSeconds / 60);
-        const seconds = totalSeconds % 60;
-        const ms = elapsed % 1000;
-        const newTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
-
+        if (!prev) return prev;
         return { ...prev, time: newTime };
       });
-    }, 100);
 
-    return () => clearInterval(timer);
+      rafId = requestAnimationFrame(updateTimer);
+    };
+
+    rafId = requestAnimationFrame(updateTimer);
+    return () => cancelAnimationFrame(rafId);
   }, [isLive, startTimeRef]);
 
   // Reset scroll position when component mounts
@@ -415,15 +427,7 @@ export default function AdminScoreboard() {
         <h4 className="other-ranks-title">Overige ranks</h4>
         <div className="ranking-cards-container">
           {otherRanks.map((player, index) => (
-            <RankingCard
-              key={`${player.name}-${index + 4}`}
-              name={player.name}
-              time={player.time}
-              rank={index + 4}
-              trend={player.trend}
-              icon={getTrendIcon(player.trend)}
-              avatar={player.avatar ? <img src={player.avatar} alt={player.name} className="Avatar" /> : <div className="Avatar" />}
-            />
+            <RankingCard key={`${player.name}-${index + 4}`} name={player.name} time={player.time} rank={index + 4} trend={player.trend} icon={getTrendIcon(player.trend)} avatar={player.avatar ? <img src={player.avatar} alt={player.name} className="Avatar" /> : <div className="Avatar" />} />
           ))}
         </div>
       </div>

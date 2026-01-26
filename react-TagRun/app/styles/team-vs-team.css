@@ -304,12 +304,12 @@
 }
 
 .session-player {
-  width: 84px;
-  height: 100px;
+  width: 5.25rem;
+  height: 6.25rem;
   padding: 0.25rem;
-  border-radius: 8px;
+  border-radius: .5rem;
   background: #fff;
-  border: 1px solid var(--border-color);
+  border: .0625rem solid var(--border-color);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -318,8 +318,8 @@
 }
 
 .session-player img {
-  width: 56px;
-  height: 56px;
+  width: 3.5rem;
+  height: 3.5rem;
   border-radius: 50%;
   object-fit: cover;
 }
@@ -411,29 +411,29 @@
 .save-modal-content {
   width: min(420px, 92%);
   background: white;
-  border-radius: 12px;
+  border-radius: .75rem;
   padding: 1.25rem 1.5rem;
-  box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+  box-shadow: 0 .75rem 2.5rem rgba(0,0,0,0.18);
   text-align: center;
 }
 .save-modal-icon {
-  width: 64px;
-  height: 64px;
+  width: 4rem;
+  height: 4rem;
   border-radius: 50%;
   background: #e6fbef;
   color: #0a7;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 34px;
+  font-size: 2.125rem;
   margin-bottom: 0.5rem;
-  border: 2px solid #cdeed8;
+  border: .125rem solid #cdeed8;
 }
 .save-modal-content h4 { margin: 0.25rem 0; }
 .save-modal-content p { margin: 0.5rem 0 1rem 0; color: #444; }
 .save-modal-close {
   padding: 0.5rem 1rem;
-  border-radius: 8px;
+  border-radius: .5rem;
   border: none;
   background: var(--primary-color);
   color: white;
@@ -468,7 +468,7 @@
 
   .team-players {
     gap: 1.25rem;
-    min-height: 100px;
+    min-height: 6.25rem;
   }
 
   .team-name {
@@ -476,18 +476,18 @@
   }
 
   .player-avatar img {
-    width: 75px;
-    height: 75px;
+    width: 4.6875rem;
+    height: 4.6875rem;
   }
 
   .add-player-circle {
-    width: 75px;
-    height: 75px;
+    width: 4.6875rem;
+    height: 4.6875rem;
   }
 
   .remove-player {
-    width: 32px;
-    height: 32px;
+    width: 2rem;
+    height: 2rem;
   }
 
   .timer-display {
@@ -505,7 +505,7 @@
 
   /* on tablet, header is slightly larger so increase sticky offset */
   .shuffle-row {
-    top: 88px;
+    top: 5.5rem;
   }
 
   .add-modal-content,
@@ -532,18 +532,18 @@
   }
 
   .team-players {
-    min-height: 70px;
+    min-height: 4.375rem;
     gap: 1rem;
   }
 
   .player-avatar img {
-    width: 60px;
-    height: 60px;
+    width: 3.75rem;
+    height: 3.75rem;
   }
 
   .add-player-circle {
-    width: 60px;
-    height: 60px;
+    width: 3.75rem;
+    height: 3.75rem;
   }
 
   .timer-display {
@@ -573,7 +573,7 @@
   .save-button-tvt {
     padding: 0.75rem;
     font-size: 0.95rem;
-    max-width: 600px;
+    max-width: 37.5rem;
     margin: 0 auto;
   }
 
@@ -588,7 +588,7 @@
     margin-left: 12.175rem;
     margin-right: 12.175rem;
     
-    margin-top: 70px;
+    margin-top: 4.375rem;
     gap: 2rem;
     display: grid;
     grid-template-columns: 1fr 0.7fr 1fr;
@@ -625,18 +625,18 @@
   .team-players {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 1.5rem;
-    min-height: 110px;
+    min-height: 6.875rem;
   }
 
   .player-avatar img,
   .add-player-circle {
-    width: 80px;
-    height: 80px;
+    width: 5rem;
+    height: 5rem;
   }
 
   .remove-player {
-    width: 34px;
-    height: 34px;
+    width: 2.125rem;
+    height: 2.125rem;
   }
 
   .team-name {
@@ -670,7 +670,7 @@
   .save-button-tvt {
     padding: 1rem;
     font-size: 1.05rem;
-    max-width: 720px;
+    max-width: 45rem;
   }
 
   .team-count {
@@ -682,8 +682,8 @@
 }
 
 .team-count svg {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
 
 }
 
