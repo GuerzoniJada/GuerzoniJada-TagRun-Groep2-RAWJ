@@ -1,6 +1,6 @@
 /* Container */
 .edit-user-container {
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--blue-grey-color);
   display: flex;
   flex-direction: column;
