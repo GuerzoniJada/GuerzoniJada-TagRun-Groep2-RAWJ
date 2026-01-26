@@ -9,6 +9,7 @@ import StartButton from '~/components/Buttons/StartButton/StartButton';
 import { Users, Footprints, Dice5, MapPin, Timer, CirclePlus } from 'lucide-react';
 import useSocket from '~/hooks/useSocket';
 import { useRef } from 'react';
+import BraceletsStatus from '~/components/Card/BraceletsStatus/BraceletsStatus';
 
 function CustomSelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: string[] }) {
   const [open, setOpen] = useState(false);
@@ -257,14 +258,14 @@ export default function Games() {
       case 'Team vs Team':
         // Haal opgeslagen teams op uit localStorage
         const savedTeams = localStorage.getItem('tvt_teams');
-        let team1Emails: string[] = [];
-        let team2Emails: string[] = [];
+        let team1Bracelets: string[] = [];
+        let team2Bracelets: string[] = [];
 
         if (savedTeams) {
           try {
             const teamsData = JSON.parse(savedTeams);
-            team1Emails = teamsData.team_1?.map((player: any) => player.email) || [];
-            team2Emails = teamsData.team_2?.map((player: any) => player.email) || [];
+            team1Bracelets = teamsData.team_1?.map((player: any) => player.braceletid) || [];
+            team2Bracelets = teamsData.team_2?.map((player: any) => player.braceletid) || [];
           } catch (e) {
             console.error('Error parsing saved teams:', e);
           }
@@ -272,8 +273,8 @@ export default function Games() {
 
         body = {
           run_type: 1,
-          team_1: team1Emails,
-          team_2: team2Emails,
+          team_1: team1Bracelets,
+          team_2: team2Bracelets,
           parcour_id: parcourId,
         };
         break;

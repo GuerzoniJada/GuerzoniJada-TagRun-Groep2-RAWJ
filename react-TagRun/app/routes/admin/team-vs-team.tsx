@@ -87,7 +87,7 @@ export default function TeamVsTeam() {
           id: u.userid,
           name: u.name || `User ${u.userid}`,
           avatar: u.avatar_path,
-          braceletid: u.braceletid || '',
+          braceletid: u.bracelet_id || '',
         }));
         setSessionPlayers(users);
 
