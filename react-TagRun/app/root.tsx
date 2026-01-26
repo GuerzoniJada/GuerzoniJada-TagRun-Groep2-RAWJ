@@ -6,6 +6,9 @@ import './app.css';
 // Voeg fonts of extra styles toe via <Links> als dat nodig is
 
 export const links: Route.LinksFunction = () => [
+  // Favicon
+  { rel: 'icon', type: 'image/svg+xml', href: '/images/LOGO%20mannetje.svg' },
+
   // app.css blijft geladen
   { rel: 'stylesheet', href: '/app/app.css' },
 

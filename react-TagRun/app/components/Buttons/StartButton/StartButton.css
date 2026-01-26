@@ -66,7 +66,7 @@
         font-size: 1.25rem;
         font-weight: 600;
         min-height: 3.75rem;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 .25rem .75rem rgba(0, 0, 0, 0.1);
         /* prevent the button from touching viewport edges on tablets/iPad */
         width: calc(100% - 3rem);
         margin: 0 1.5rem;
