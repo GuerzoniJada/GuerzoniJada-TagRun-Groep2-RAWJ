@@ -324,3 +324,9 @@ class DataRepository:
         Query = "UPDATE runs SET userid = %s WHERE runid = %s"
         params = [user_id, run_id]
         return Database.execute_sql(Query, params)
+
+    @staticmethod
+    def clear_scoreboard_session():
+        """Clear all runs from today's scoreboard session"""
+        Query = "UPDATE runs SET starttime = NULL, stoptime = NULL WHERE DATE(date) = CURDATE()"
+        return Database.execute_sql(Query)
