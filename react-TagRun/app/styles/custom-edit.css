@@ -1,5 +1,5 @@
 .custom-page {
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--blue-grey-color);
   display: flex;
   flex-direction: column;
@@ -30,7 +30,8 @@
 }
 
 .back {
-  background: transparent;
+  color: var(--black-color);
+  background: transparent ;
   border: none;
   padding: 6px;
   cursor: pointer;
@@ -122,6 +123,7 @@
 
 .custom-select-value {
   display: inline-block;
+  color: var(--black-color);
 }
 
 .section-title {
