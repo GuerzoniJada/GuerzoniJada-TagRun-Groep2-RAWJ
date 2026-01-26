@@ -94,7 +94,7 @@ export default function Games() {
 
       // Haal type run naam op
       const runTypeName = gameData?.type_run_name || gameData?.mode || gameData?.name || '';
-      console.log(`[Games] runTypeName: ${runTypeName}`);
+      // console.log(`[Games] runTypeName: ${runTypeName}`);
       setMatchMode(runTypeName);
 
       // Parse starttime ALLEEN eerste keer
