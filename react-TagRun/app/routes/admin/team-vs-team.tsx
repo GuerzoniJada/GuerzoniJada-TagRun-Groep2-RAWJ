@@ -13,7 +13,7 @@ interface Player {
   id: number;
   name: string;
   avatar: string;
-  email: string;
+  braceletid: string;
 }
 
 export default function TeamVsTeam() {
@@ -87,7 +87,7 @@ export default function TeamVsTeam() {
           id: u.userid,
           name: u.name || `User ${u.userid}`,
           avatar: u.avatar_path,
-          email: u.email || `user${u.userid}@example.com`,
+          braceletid: u.braceletid || '',
         }));
         setSessionPlayers(users);
 
