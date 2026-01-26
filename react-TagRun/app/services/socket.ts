@@ -2,8 +2,10 @@
 import { io, Socket } from 'socket.io-client';
 
 // Backend URL - moet hetzelfde zijn als in api.ts
-const SOCKET_URL = 'http://172.30.248.104:8000';
+const PRIMARY_SOCKET_URL = 'http://172.30.248.104:8000';
+const FALLBACK_SOCKET_URL = 'http://tagrun.local:8000'
 
+let SOCKET_URL = PRIMARY_SOCKET_URL;
 /**
  * Socket.IO client instance
  * Deze verbindt met de Flask backend voor real-time updates
@@ -33,6 +35,12 @@ socket.on('disconnect', (reason) => {
 
 socket.on('connect_error', (error) => {
   console.error('[Socket.IO] ⚠️ Connectie fout:', error.message);
+  if(SOCKET_URL === PRIMARY_SOCKET_URL) {
+    console.log('[Socket.IO] 🔄 Proberen te verbinden met fallback URL...');
+    SOCKET_URL = FALLBACK_SOCKET_URL;
+    socket.io.uri = SOCKET_URL;
+    socket.connect();
+  }
 });
 
 socket.on('reconnect', (attemptNumber) => {

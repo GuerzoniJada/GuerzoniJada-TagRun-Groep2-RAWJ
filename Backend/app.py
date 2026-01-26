@@ -39,6 +39,9 @@ current_game = None
 team_vs_team_state = {}
 session_start_time = 0
 
+global session_ids
+session_ids = []
+
 global game_in_progress
 game_in_progress = False
 
@@ -490,6 +493,7 @@ async def reset_all_bracelets():
         session_start_time = time.time()
         # Also clear scoreboard session
         DataRepository.clear_scoreboard_session()
+        await session_delete()
         return {"result": result}
     except Exception as e:
         logger.error(f"Error resetting all bracelets: {e}")
@@ -568,8 +572,10 @@ async def admin_login():
     
 @app.get("/runs/current_session")
 async def get_runs_current_session():
+    global session_ids
     try:
-        runs = DataRepository.get_runs_session(session_start_time)
+        ids = tuple(session_ids)
+        runs = DataRepository.get_runs_session(ids)
         return {"runs": runs}
     except Exception as e:
         logger.error(f"Error fetching runs: {e}")
@@ -682,6 +688,15 @@ async def delete_parcour(parcour_id: int):
 
 # Functions
 
+async def session_add():
+    id = DataRepository.get_lateset_run_id()
+    session_ids.append(id)
+
+async def session_delete():
+    global session_ids
+    session_ids.clear()
+    
+
 async def wait_for_button():
     global game_in_progress
     print("wachten op start...")
@@ -741,7 +756,8 @@ async def handle_esp_message(device_id: str, data: dict):
                 if current_game == 4:
                     checkpoint_hunt_state["active"] = False
                     checkpoint_hunt_state["available"].clear()
-                # await end_game()
+                await session_add()
+                await end_game()
             else:
                 print("Geen game gestart", flush=True)
                 print(game_in_progress, " ",game_loaded, flush=True)

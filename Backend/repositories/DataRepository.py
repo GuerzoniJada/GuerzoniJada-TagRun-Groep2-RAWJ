@@ -23,10 +23,21 @@ class DataRepository:
         return Database.get_rows(Query)
     
     @staticmethod
-    def get_runs_session(time):
-        Query = "SELECT * FROM runs WHERE date >= %s"
-        params = [time]
-        return Database.get_rows(Query, params)
+    def get_runs_session(ids):
+        if not ids:
+            return []
+        placeholders = ','.join(['%s'] * len(ids))
+        query = f"SELECT * FROM runs WHERE runid IN ({placeholders})"
+        params = list(ids)
+        return Database.get_rows(query, params)
+    
+    @staticmethod
+    def get_lateset_run_id():
+        Query = "SELECT runid FROM runs ORDER BY runid DESC LIMIT 1"
+        result = Database.get_one_row(Query)
+        if result:
+            return result["runid"]
+        return None
 
     @staticmethod
     def get_runs_by_user(user_id):
@@ -327,6 +338,4 @@ class DataRepository:
 
     @staticmethod
     def clear_scoreboard_session():
-        """Clear all runs from today's scoreboard session"""
-        Query = "UPDATE runs SET starttime = NULL, stoptime = NULL WHERE DATE(date) = CURDATE()"
-        return Database.execute_sql(Query)
+        return True
