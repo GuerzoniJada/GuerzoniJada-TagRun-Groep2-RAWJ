@@ -5,17 +5,10 @@ from fastapi import (
     FastAPI,
     WebSocket,
     WebSocketDisconnect,
-    HTTPException,
-    # Request,
-    # Response,
-    # Depends,
-    # status,
-)
-# from fastapi.responses import HTMLResponse, JSONResponse, Response
-# from starlette.middleware.sessions import SessionMiddleware
-# from starlette.responses import Response
+    HTTPException
+    )
 from datetime import datetime
-# import hashlib
+import hashlib
 from functools import wraps
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
@@ -23,9 +16,11 @@ import json
 from repositories.DataRepository import DataRepository
 import asyncio
 import logging
-
+import threading
+import time
 from Classes.ESPState import ESPState
 from Classes.ESPConnectionManager import ESPConnectionManager
+from Classes.TeamVsTeamEngine import TeamVsTeamEngine
 
 
 manager = ESPConnectionManager()
@@ -35,8 +30,7 @@ esp_states = {}
 current_checkpoint_index = 0
 checkpoint_sequence = []
 scanned_checkpoints_per_run = []
-current_game = None
-team_vs_team_state = {}
+tvt = TeamVsTeamEngine()
 session_start_time = 0
 
 global game_in_progress
@@ -45,16 +39,37 @@ game_in_progress = False
 global game_loaded
 game_loaded = False
 
+current_game = None
+
 button_pressed_event = asyncio.Event()
 
+# Delayed startup
+async def delayed_deactivate():
+    await asyncio.sleep(5)
+    await deactivate_all_checkpoints()
+    await end_game()
+    print("Checkpoints gedacitveerd na dealy", flush=True)
 
-# import RPi.GPIO as GPIO
-import threading
-import time
+# Lifespan Manager (Startup/Shutdown)
+@asynccontextmanager
+async def lifespan_manager(app: FastAPI):
+    print("Startup Started", flush=True)
+    await end_game()
+    asyncio.create_task(delayed_deactivate())  
+    watchdog_task = asyncio.create_task(heartbeat_watchdog())
+    
+    # Geef controle aan FastAPI/Socket.IO
+    yield
+    
+    print("Shutdown Started", flush=True)
+    watchdog_task.cancel()
+    try:
+        await watchdog_task
+    except asyncio.CancelledError:
+        pass
 
 # App setup
-
-app = FastAPI()
+app = FastAPI(lifespan=lifespan_manager)
 
 app.add_middleware(
     CORSMiddleware,
@@ -73,50 +88,7 @@ sio_app = socketio.ASGIApp(sio, app)
 ENDPOINT = ""
 
 # Configuratie
-# SECRET_KEY = "0aebd57aabf613c5977332c340450fe9e54b7329e9b1cd4df0ab36f2f5c456ab"
 # ADMIN_PASSWORD_HASH = "ce0bb01fb0546673a17f6fa46f2c288809b0772340e9474368fc7a9634fb3b8e"
-
-# app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
-
-# app.add_middleware(
-#     CORSMiddleware,
-#     allow_origins=["http://172.30.248.104","http://localhost:*"],
-#     allow_credentials=True,
-#     allow_methods=["*"],
-#     allow_headers=["*"],
-# )
-
-# SESSION_KEY = "admin_authenticated"
-
-
-# Helper
-# @app.options("/{path:path}")
-# async def preflight_handler(request: Request, path: str):
-#     origin = request.headers.get("origin")
-
-#     headers = {
-#         "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
-#         "Access-Control-Allow-Headers": "Authorization,Content-Type",
-#         "Access-Control-Allow-Credentials": "true",
-#     }
-
-#     if origin and (
-#         origin.startswith("http://172.30.")
-#         or origin.startswith("http://localhost")
-#     ):
-#         headers["Access-Control-Allow-Origin"] = origin
-
-#     return Response(status_code=200, headers=headers)
-
-# def admin_required(func):
-#     @wraps(func)
-#     async def wrapper(request: Request, *args, **kwargs):
-#         if not request.session.get(SESSION_KEY):
-#             raise HTTPException(
-#                 status_code=status.HTTP_401_UNAUTHORIZED,
-#                 detail="U heeft geen toegang tot deze resource.",
-#             )
-#         return await func(request, *args, **kwargs)
 
 
 # Websocket Routes
@@ -132,23 +104,6 @@ async def esp_ws(websocket: WebSocket, device_id: str):
     except WebSocketDisconnect:
         await manager.disconnect(device_id)
 
-# connected_clients = []
-
-# @app.websocket("/ws")
-# async def ws_endpoint(websocket: WebSocket):
-#     await websocket.accept()
-#     connected_clients.append(websocket)
-#     try:
-#         while True:
-#             data = await websocket.receive_text()
-#             print("Ontvangen:", data)
-
-#             # Optioneel: echo terug
-#             await websocket.send_text(f"Backend received: {data}")
-#     except:
-#         connected_clients.remove(websocket)
-
-
 
 logging.basicConfig(
     level=logging.INFO,
@@ -158,44 +113,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-
-# Lifespan Manager (Startup/Shutdown)
-async def lifespan_manager(app: FastAPI):
-    global async_loop
-    async_loop = asyncio.get_running_loop()
-    # async_loop.create_task(tweede_thread()) => als we nog een thread nodig hebben
-
-    # GPIO initialisatie
-
-    logger.info("GPIO initialised")
-
-    threading.Thread(target=gpio_keep_alive, daemon=True).start()
-
-    # Geef controle aan FastAPI/Socket.IO
-    yield
-
-
 # FastAPI endpoints
-@app.on_event("startup")
-async def startup():
-    asyncio.create_task(heartbeat_watchdog())
-
-# @app.middleware("http")
-# async def dynamic_cors(request: Request, call_next):
-#     response = await call_next(request)
-
-#     origin = request.headers.get("origin")
-
-#     if origin and (
-#         origin.startswith("http://172.30.")
-#         or origin.startswith("http://localhost")
-#     ):
-#         response.headers["Access-Control-Allow-Origin"] = origin
-#         response.headers["Access-Control-Allow-Credentials"] = "true"
-
-#     return response
-
-
 
 @app.get("/")
 async def root():
@@ -446,9 +364,6 @@ async def create_log(log_data: dict):
             log_data.get("bracelet_id"),
         )
 
-        # TODO: Als dit de laatste checkpoint is, broadcast dan een scoreboard update
-        # await broadcast_scoreboard_update()
-
         return {"new_log": new_log}
     except Exception as e:
         logger.error(f"Error creating log: {e}")
@@ -484,12 +399,7 @@ async def update_bracelet_status(bracelet_id: str):
 @app.put("/bracelets_reset")
 async def reset_all_bracelets():
     try:
-        global session_start_time
         result = DataRepository.set_all_bracelets_to_null()
-        # Reset session_start_time to clear current_session runs
-        session_start_time = time.time()
-        # Also clear scoreboard session
-        DataRepository.clear_scoreboard_session()
         return {"result": result}
     except Exception as e:
         logger.error(f"Error resetting all bracelets: {e}")
@@ -575,51 +485,6 @@ async def get_runs_current_session():
         logger.error(f"Error fetching runs: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
-# @app.post("/admin/login")
-# async def admin_login(request: Request):
-#     data = await request.json()
-#     password = data.get("password")
-
-#     if not password:
-#         raise HTTPException(
-#             status_code=status.HTTP_400_BAD_REQUEST, detail="Wachtwoord is vereist."
-#         )
-
-#     hashed_password = hashlib.sha256(password.encode()).hexdigest()
-#     logger.info(f"Login attempt - Input hash: {hashed_password}")
-#     logger.info(f"Expected hash: {ADMIN_PASSWORD_HASH}")
-
-#     if hashed_password == ADMIN_PASSWORD_HASH:
-#         request.session[SESSION_KEY] = True
-#         return {"message": "Inloggen succesvol."}
-#     else:
-#         raise HTTPException(
-#             status_code=status.HTTP_401_UNAUTHORIZED, detail="Ongeldig wachtwoord."
-#         )
-
-
-# @app.post("/admin/logout")
-# async def admin_logout(request: Request):
-#     request.session.pop(SESSION_KEY, None)
-#     return {"message": "Uitloggen succesvol."}
-
-
-# @app.get("/admin/check")
-# async def admin_check(request: Request):
-#     logged_in = bool(request.session.get(SESSION_KEY))
-#     return {"logged_in": logged_in}
-
-
-# @app.get("/game/start/ch")
-# async def start_checkpoint_hunt():
-#     try:
-#         await checkpoint_hunt()
-#         return {"message": "Checkpoint Hunt gestart"}
-#     except Exception as e:
-#         logger.error(f"Error starting Checkpoint Hunt: {e}")
-#         raise HTTPException(status_code=500, detail="Internal Server Error")
-
-
 @app.post("/game/setup")
 async def receive_game(data: dict):
     global game_loaded, current_game
@@ -630,24 +495,24 @@ async def receive_game(data: dict):
     device_name = DataRepository.get_device_id_by_checkpoint_id(0)
     ws_message = json.dumps({"type": "game_loaded"})
     await manager.send(device_name, ws_message)
-    print("Received game data: ", data)
-    print("game type: ", data.get("run_type"))
+    print("Received game data: ", data, flush=True)
+    print("game type: ", data.get("run_type"), flush=True)
     type_id = data.get("run_type")
     current_game = type_id
     game_loaded = True
     
-    
-    if type_id == 3 or type_id == 4:
-        parcour_id = 0
-    
-    parcour_id = data.get("parcour_id")
-    DataRepository.add_run(
-        starttime=None,
-        stoptime=None,
-        userid=0,
-        parcourid=parcour_id,
-        type_run_id=type_id,
-    )
+    if type_id != 1:
+        if type_id == 3 or type_id == 4:
+            parcour_id = 0
+        else:
+            parcour_id = data.get("parcour_id")
+        DataRepository.add_run(
+            starttime=None,
+            stoptime=None,
+            userid=0,
+            parcourid=parcour_id,
+            type_run_id=type_id,
+        )
     
     await wait_for_button()
     
@@ -682,8 +547,25 @@ async def delete_parcour(parcour_id: int):
 
 # Functions
 
+def is_run_completed():
+    global current_game, current_checkpoint_index, checkpoint_sequence, checkpoint_hunt_state
+    match current_game:
+        case 1:
+            return False
+        case 4:
+            return len(checkpoint_hunt_state["available"]) == 0
+        case _:
+            return (checkpoint_sequence and current_checkpoint_index >= len(checkpoint_sequence))
+        
 async def wait_for_button():
     global game_in_progress
+    if current_game == 1:
+        active = tvt.get_active_player()
+        print(f"Active player waiting for button: {active}")
+        tvt.start_player_run()
+        
+        if checkpoint_sequence:
+            await activate_checkpoint(checkpoint_sequence[current_checkpoint_index])
     print("wachten op start...")
     await button_pressed_event.wait()
     button_pressed_event.clear()
@@ -694,7 +576,7 @@ async def wait_for_button():
     print("button pressed, doorgaan...")
 
 async def handle_esp_message(device_id: str, data: dict):
-    global game_in_progress, game_loaded
+    global game_in_progress, game_loaded, current_game
     if device_id not in esp_states:
         esp_states[device_id] = ESPState()
 
@@ -711,7 +593,7 @@ async def handle_esp_message(device_id: str, data: dict):
             if game_in_progress == False or game_loaded == False:
                 await manager.send(device_id, json.dumps({"type": "rfid_fail"}))
                 return
-            ok = await validate_checkpoint(device_id)
+            ok = await validate_checkpoint(device_id, data["uid"])
             
             if ok:
                 await manager.send(device_id, json.dumps({"type": "rfid_ok"}))
@@ -723,25 +605,43 @@ async def handle_esp_message(device_id: str, data: dict):
             await handle_rfid(data)
         case "button_press":
             print("BUTTON", flush=True)
+            if current_game == 1:
+                duration = tvt.finish_player_run()
+                print(f"Laatste speler klaar in {duration: .2f}s")
+                
+                result = tvt.next_player()
+                
+                if result == "GAME_FINISHED":
+                    print("Team vs Teal volledig klaar!")
+                    await end_game()
+                    game_in_progress = False
+                    game_loaded = False
+                    return
             if game_in_progress == False and game_loaded == True:
                 DataRepository.add_log_start_stop(data.get('uid'))
                 ws_message = json.dumps({"type": "game_start"})
                 await manager.send(device_id, ws_message)
                 button_pressed_event.set()
             elif game_in_progress == True and game_loaded == True:
+                if not is_run_completed():
+                    print("Run nog niet klaar, stop genegeerd", flush=True)
+                    await manager.send(device_id, json.dumps({"type": "run_not_finished"}))
+                    return
                 now = datetime.now()
                 time_str = now.strftime("%H:%M:%S.%f")[:-3]
                 DataRepository.add_log_start_stop(data.get('uid'))
                 DataRepository.finish_run(time_str)
+                if current_game == 1:
+                    return TVT
+                
                 ws_message = json.dumps({"type": "game_stop"})
                 await manager.send(device_id, ws_message)
                 game_in_progress = False
-                global current_game
                 game_loaded = False
                 if current_game == 4:
                     checkpoint_hunt_state["active"] = False
                     checkpoint_hunt_state["available"].clear()
-                # await end_game()
+                await end_game()
             else:
                 print("Geen game gestart", flush=True)
                 print(game_in_progress, " ",game_loaded, flush=True)
@@ -751,19 +651,14 @@ async def handle_esp_message(device_id: str, data: dict):
                 f"Unknown message type from device {device_id}: {data.get('type')}"
             )
             
-async def validate_checkpoint(device_id: str) -> bool:
+async def validate_checkpoint(device_id: str, uid: setattr) -> bool:
     global current_game
     scanned_checkpoint = int(device_id.replace("tagrun_checkpoint_", ""))
     
     if current_game == 1:
-        seq = team_vs_team_state["checkpoint_sequence"]
-        idx = team_vs_team_state["current_index"]
-        
-        if idx >= len(seq):
-            return False
-        
-        return scanned_checkpoint == seq[idx]
-    
+        active_player = tvt.get_active_player()
+        return uid == active_player
+                
     if current_game == 4:
         scanned_checkpoint = int(device_id.replace("tagrun_checkpoint_", ""))
         return scanned_checkpoint in checkpoint_hunt_state["available"]
@@ -771,8 +666,7 @@ async def validate_checkpoint(device_id: str) -> bool:
         return False
     
     if current_checkpoint_index >= len(checkpoint_sequence):
-        return False
-        
+        return False       
     expected_checkpoint = checkpoint_sequence[current_checkpoint_index]
     if scanned_checkpoint == expected_checkpoint:
         return True
@@ -814,60 +708,33 @@ async def handle_rfid(data: dict):
     if run is not None:
         DataRepository.update_userid(bracelet_id)
 
+    last_run = DataRepository.get_last_run()
+    last_bracelet = last_run["bracelet_id"]
+    print(last_run, last_bracelet, rfid_tag, flush=True)
+    if last_bracelet != rfid_tag:
+        await manager.send(checkpoint_name, json.dumps({"type": "rfid_fail"}))
+        return False
+
     match current_game:
         case 1:  # Team Vs Team
-            team_vs_team_state
-            checkpoint_id = DataRepository.get_checkpoint_by_name(checkpoint_name)
-
-            if not team_vs_team_state["active"]:
-                return
-            
-            seq = team_vs_team_state["checkpoint_sequence"]
-            idx = team_vs_team_state["current_index"]
-
-            if checkpoint_id["checkpointid"] == seq[idx]:
-                team_vs_team_state["current_index"] += 1
-
-                if team_vs_team_state["current_index"] < len(seq):
-                    next_checkpoint = seq[team_vs_team_state["current_index"]]
-                    await activate_checkpoint(next_checkpoint)
-                    return
+            if (checkpoint_sequence and checkpoint_id["checkpointid"] == checkpoint_sequence[current_checkpoint_index]):
+                current_checkpoint_index += 1
                 
-                stoptime = seconds_to_time(time.time())
-
-                team_vs_team_state["current_index"] = 0
-
-                team = team_vs_team_state["current_team"]
-                if team_vs_team_state[team]:
-                    team_vs_team_state["current_player"] = team_vs_team_state[team].pop(0)
-                    run_id = DataRepository.add_run(
-                        starttime=None,
-                        stoptime=None,
-                        userid=team_vs_team_state["current_player"],
-                        parcourid=0,
-                        type_run_id=1,
-                    )
-                    team_vs_team_state["run_ids"][team_vs_team_state["current_player"]] = run_id
-                    await activate_checkpoint(seq[0])
-                    return
-                
-                if team == "team_1":
-                    team_vs_team_state["current_team"] = "team_2"
+                if current_checkpoint_index >= len(checkpoint_sequence):
+                    duration = tvt.finish_player_run()
                     
-                    if team_vs_team_state["team_2"]:
-                        team_vs_team_state["current_player"] = team_vs_team_state["team_2"].pop(0)
-                        run_id = DataRepository.add_run(
-                            starttime=None,
-                            stoptime=None,
-                            userid=team_vs_team_state["current_player"],
-                            parcourid=0,
-                            type_run_id=1,
-                        )
-                        team_vs_team_state["run_ids"][team_vs_team_state["current_player"]] = run_id
-                        await activate_checkpoint(seq[0])
+                    result = tvt.next_player()
+                    
+                    if result == "GAME_FINISHED":
+                        print("Team vs Team klaar", flush=True)
+                        await end_game()
                         return
-                print("Team Vs Team voltooid!")
-                team_vs_team_state["active"] = False
+
+                    new_active = tvt.get_active_player()
+                    current_checkpoint_index = 0
+                    tvt.start_player_run()
+                    print(f"Nieuwe speler start: {new_active}")
+                    await activate_checkpoint(checkpoint_sequence[current_checkpoint_index])
         case 2:  # Reverse Run
             current_checkpoint_index, checkpoint_sequence
             if (
@@ -916,7 +783,8 @@ async def handle_rfid(data: dict):
 # Socket.IO Handlers
 
 @sio.event
-async def end_game(sid):
+async def end_game():
+    print("STOP GAME")
     logger.info({"game_ended":True})
     await sio.emit("game_ended", {"game_ended": True})
 
@@ -980,9 +848,14 @@ async def get_formatted_scoreboard_data():
 
         if live_data is not None:
             is_live = True
+            
+            
+            if live_data["checkpoints_totaal"] == 1:
+                live_data["checkpoints_totaal"] = len(DataRepository.get_available_checkpoints())-1
+                print("Aangepast totaal aantal checkpoints voor live runner: ", live_data["checkpoints_totaal"])
 
             live_runner = {
-                "starttime": format_timedelta_mmss(live_data["starttime"]),
+                "starttime": format_timedelta_hhmmss(live_data["starttime"]),
                 "name": live_data["name"],
                 "avatar": live_data["avatar_path"],
                 "ch_done": live_data["checkpoints_gehaald"],
@@ -1054,50 +927,44 @@ async def request_checkpoint_connection(sid):
     await sio.emit("checkpoint_connection", {"checkpoints": checkpoints}, to=sid)
 
 # Games
+async def start_team_vs_team(team1, team2, checkpoints):
+    tvt.setup(team1, team2, checkpoints)
+    current_checkpoint = tvt.current_checkpoint()
+    if current_checkpoint:
+        await activate_checkpoint(current_checkpoint)
+    print(f'Game gestart. Eerste speler: {tvt.current_player}')
 
-
-team_vs_team_state = {
-    "team_1": [],
-    "team_2": [],
-    "current_team": None,
-    "current_player": None,
-    "checkpoint_sequence": [],
-    "current_index": 0,
-    "active": False,
-    "run_ids": {}
-}
 async def handle_team_vs_team(data: dict):
-    global team_vs_team_state
-
-    spelers_team_1 = data.get("team_1")
-    spelers_team_2 = data.get("team_2")
-    parcour_id = data.get("parcour_id")
-
-    parcour = DataRepository.get_parcour_by_id(parcour_id)
-    checkpoint_sequence = parcour.get("checkpoint_order", [])
-    checkpoint_sequence = json.loads(checkpoint_sequence)
-
-
-    print ("Team Vs Team setup:")
+    global tvt
+    print(data.get("team_1"))
+    team1 = data.get("team_1")
+    team2 = data.get("team_2")
     
-    team_vs_team_state["team_1"] = spelers_team_1
-    team_vs_team_state["team_2"] = spelers_team_2
-    team_vs_team_state["checkpoint_sequence"] = checkpoint_sequence
-    team_vs_team_state["current_index"] = 0
-    team_vs_team_state["active"] = True
-    team_vs_team_state["run_ids"] = {}
-
-    team_vs_team_state["current_team"] = "team_1"
-    team_vs_team_state["current_player"] = spelers_team_1[1]
+    tvt.setup(team1, team2)
     
-    print(team_vs_team_state["current_player"])
     
-    print(checkpoint_sequence, " ", type(checkpoint_sequence))
-    print(team_vs_team_state)
+async def next_team_vs_team_checkpoint():
+    global tvt_state
     
-    await activate_checkpoint(checkpoint_sequence[0])
-
-
+    team = f"team_{tvt_state['current_team']}"
+    player_index = tvt_state["current_player_index"]
+    checkpoint_index = tvt_state["current_checkpoint_index"]
+    
+    player_uid = tvt_state[team][player_index]
+    
+    if checkpoint_index < len(tvt_state["checkpoint_sequence"]):
+        checkpoint_id = tvt_state["checkpoint_sequence"][checkpoint_index]
+        await activate_checkpoint(checkpoint_id)
+    else:
+        tvt_state["current_checkpoint_index"] = 0
+        tvt_state["current_player_index"] += 1
+    
+        if tvt_state["current_player_index"] >= len(tvt_state[team]):
+            tvt_state["current_player_index"] = 0
+            tvt_state["current_team"] = 2 if tvt_state["current_team"] == 1 else 1
+        
+        await next_team_vs_team_checkpoint()
+    
 async def handle_reverse_run(data: dict):
     parcour = DataRepository.get_parcour_by_id(data.get("parcour_id"))
     global checkpoint_sequence, current_checkpoint_index
@@ -1113,7 +980,10 @@ async def handle_reverse_run(data: dict):
 async def handle_randomizer(data: dict):
     global checkpoint_sequence, current_checkpoint_index
 
-    checkpoints = [1, 2, 3, 4, 5]
+
+    available_ch = DataRepository.get_available_checkpoints()
+    checkpoints = [c["checkpointid"] for c in available_ch if c["checkpointid"] != 0]
+    print(checkpoints)
     import random
 
     checkpoint_sequence = random.sample(checkpoints, len(checkpoints))
