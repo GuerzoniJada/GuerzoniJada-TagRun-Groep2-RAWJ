@@ -50,6 +50,9 @@ export default function Scoreboard() {
   const startTimeRef = useRef<{ raw: string; parsed: number } | null>(null);
   const usersMapRef = useRef<Map<number, any>>(new Map());
   const lastUsersFetchRef = useRef<number>(0);
+  const sessieTrendsRef = useRef<Map<string, 'up' | 'down' | 'neutral'>>(new Map());
+  const allertijdenTrendsRef = useRef<Map<string, 'up' | 'down' | 'neutral'>>(new Map());
+  const teamsTrendsRef = useRef<Map<string, 'up' | 'down' | 'neutral'>>(new Map());
 
   // Mapping van type_run_id naar type_run_name (zoals in games.tsx)
   const getTypeRunName = (typeRunId: number | null | undefined): string => {
@@ -218,17 +221,17 @@ export default function Scoreboard() {
 
     const handleSessieUpdate = (data: any) => {
       console.log('Sessie ranking update ontvangen:', data);
-      setSessieRankings((prev) => computeTrends(prev, data.rankings));
+      setSessieRankings((prev) => computeTrends(prev, data.rankings, sessieTrendsRef));
     };
 
     const handleAllertijdenUpdate = (data: any) => {
       console.log('Allertijden ranking update ontvangen:', data);
-      setAllertijdenRankings((prev) => computeTrends(prev, data.rankings));
+      setAllertijdenRankings((prev) => computeTrends(prev, data.rankings, allertijdenTrendsRef));
     };
 
     const handleTeamsUpdate = (data: any) => {
       console.log('Teams ranking update ontvangen:', data);
-      setTeamsRankings((prev) => computeTrends(prev, data.rankings));
+      setTeamsRankings((prev) => computeTrends(prev, data.rankings, teamsTrendsRef));
     };
 
     const handleScoreboardData = (data: any) => {
@@ -243,10 +246,10 @@ export default function Scoreboard() {
 
       // Update rankings - NIET sessie (die komt via API)
       if (data.allertijdenRanking) {
-        setAllertijdenRankings((prev) => computeTrends(prev, data.allertijdenRanking));
+        setAllertijdenRankings((prev) => computeTrends(prev, data.allertijdenRanking, allertijdenTrendsRef));
       }
       if (data.teamsRanking) {
-        setTeamsRankings((prev) => computeTrends(prev, data.teamsRanking));
+        setTeamsRankings((prev) => computeTrends(prev, data.teamsRanking, teamsTrendsRef));
       }
     };
 
@@ -266,9 +269,13 @@ export default function Scoreboard() {
   }, [socket]);
 
   // Helper: compute trend (up/down/neutral) by comparing previous and new rankings
-  const computeTrends = (previous: Player[] | undefined, current: Player[]): Player[] => {
+  const computeTrends = (previous: Player[] | undefined, current: Player[], trendsRef: React.MutableRefObject<Map<string, 'up' | 'down' | 'neutral'>>): Player[] => {
     if (!previous || previous.length === 0) {
-      return current.map((p) => ({ ...p, trend: 'neutral' }));
+      trendsRef.current.clear();
+      return current.map((p) => {
+        trendsRef.current.set(p.name, 'neutral');
+        return { ...p, trend: 'neutral' as const };
+      });
     }
 
     // Prefer a stable identifier if available (id or userid), otherwise fall back to name
@@ -280,29 +287,34 @@ export default function Scoreboard() {
       if (key) prevIndexMap.set(String(key), idx);
     });
 
-    return current.map((p, idx) => {
+    const newTrendsMap = new Map<string, 'up' | 'down' | 'neutral'>();
+    const result = current.map((p, idx) => {
       const key = String(keyOf(p));
       const prevIdx = prevIndexMap.get(key);
 
       // Geen vorige data = neutral
       if (prevIdx === undefined) {
-        return { ...p, trend: 'neutral' };
+        newTrendsMap.set(key, 'neutral');
+        return { ...p, trend: 'neutral' as const };
       }
 
       const prevRank = prevIdx + 1;
       const newRank = idx + 1;
 
-      // Rang veranderd niet = neutral
+      // Rang veranderd niet = reset naar neutral
       if (prevRank === newRank) {
-        return { ...p, trend: 'neutral' };
+        newTrendsMap.set(key, 'neutral');
+        return { ...p, trend: 'neutral' as const };
       }
 
       // Rang verbeterd (hoger in ranking = lager getal) = up
-      if (newRank < prevRank) return { ...p, trend: 'up' };
-
-      // Rang verslechterd (lager in ranking = hoger getal) = down
-      return { ...p, trend: 'down' };
+      const newTrend = newRank < prevRank ? ('up' as const) : ('down' as const);
+      newTrendsMap.set(key, newTrend);
+      return { ...p, trend: newTrend };
     });
+
+    trendsRef.current = newTrendsMap;
+    return result;
   };
 
   // Request initial data wanneer de socket verbindt en polling interval
@@ -392,7 +404,7 @@ export default function Scoreboard() {
               return toMs(a.time) - toMs(b.time);
             });
 
-          setSessieRankings((prev) => computeTrends(prev, players));
+          setSessieRankings((prev) => computeTrends(prev, players, sessieTrendsRef));
           console.log('Sessie runs updated:', players);
         }
       } catch (error) {
