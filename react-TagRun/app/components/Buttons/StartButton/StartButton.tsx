@@ -1,6 +1,6 @@
 import './StartButton.css';
 import { Play } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 interface StartButtonProps {
   disabled?: boolean;
@@ -9,15 +9,14 @@ interface StartButtonProps {
 }
 
 const StartButton = ({ disabled = false, onStart, resetKey = 0 }: StartButtonProps) => {
-  const [hasStarted, setHasStarted] = useState(false);
+  // Initialize from localStorage synchronously
+  const [hasStarted, setHasStarted] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('gameStarted') === 'true';
+  });
 
-  useEffect(() => {
-    // Load state from localStorage only on client
-    const saved = localStorage.getItem('gameStarted');
-    if (saved === 'true') {
-      setHasStarted(true);
-    }
-  }, []);
+  // Track previous resetKey to detect changes
+  const prevResetKeyRef = useRef(resetKey);
 
   const isDisabled = disabled || hasStarted;
 
@@ -28,10 +27,13 @@ const StartButton = ({ disabled = false, onStart, resetKey = 0 }: StartButtonPro
     localStorage.setItem('gameStarted', 'true');
   };
 
-  // Reset when resetKey changes (e.g., game_ended)
+  // Reset only when resetKey actually changes (not on initial mount)
   useEffect(() => {
-    setHasStarted(false);
-    localStorage.removeItem('gameStarted');
+    if (resetKey !== prevResetKeyRef.current) {
+      prevResetKeyRef.current = resetKey;
+      setHasStarted(false);
+      localStorage.removeItem('gameStarted');
+    }
   }, [resetKey]);
 
   return (
