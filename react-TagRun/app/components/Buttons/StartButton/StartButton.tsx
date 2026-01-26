@@ -1,7 +1,7 @@
 import './StartButton.css';
 import { Play } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
-import useSocket from '../../../hooks/useSocket';
+import { useSocket } from "../../../hooks/useSocket";
 
 interface StartButtonProps {
   disabled?: boolean;
