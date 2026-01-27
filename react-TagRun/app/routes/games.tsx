@@ -3,7 +3,7 @@ import '../styles/games.css';
 import BasicNav from '../components/navbars/navbar/BasicNav';
 import '../components/navbars/navbar/BasicNav.css';
 import LiveMatch from '~/components/Card/LiveMatch/LiveMatch';
-import "../components/Card/LiveMatch/LiveMatch.css";
+import '../components/Card/LiveMatch/LiveMatch.css';
 import PlayCard from '~/components/Card/PlayCard/PlayCard';
 import '../components/Card/PlayCard/PlayCard.css';
 import { useState, useEffect } from 'react';
@@ -265,14 +265,25 @@ export default function Games() {
         let team1Bracelets: string[] = [];
         let team2Bracelets: string[] = [];
 
+        console.log('[Games] savedTeams raw:', savedTeams);
         if (savedTeams) {
           try {
             const teamsData = JSON.parse(savedTeams);
-            team1Bracelets = teamsData.team_1?.map((player: any) => player.braceletid) || [];
-            team2Bracelets = teamsData.team_2?.map((player: any) => player.braceletid) || [];
+            console.log('[Games] parsed teamsData:', teamsData);
+            team1Bracelets = teamsData.team_1?.map((player: any) => player.braceletid).filter(Boolean) || [];
+            team2Bracelets = teamsData.team_2?.map((player: any) => player.braceletid).filter(Boolean) || [];
+            console.log('[Games] mapped bracelets', { team1Bracelets, team2Bracelets });
           } catch (e) {
             console.error('Error parsing saved teams:', e);
           }
+        } else {
+          console.warn('[Games] Geen tvt_teams in localStorage; kan teams niet versturen');
+        }
+
+        if (team1Bracelets.length === 0 || team2Bracelets.length === 0) {
+          console.warn('[Games] Team bracelets leeg; aborting start request', { team1Bracelets, team2Bracelets });
+          setIsGameStarted(false);
+          return;
         }
 
         body = {
@@ -281,6 +292,7 @@ export default function Games() {
           team_2: team2Bracelets,
           parcour_id: parcourId,
         };
+        console.log('[Games] Team vs Team body:', body);
         break;
       case 'Reverse Run':
         body = {
@@ -344,19 +356,19 @@ export default function Games() {
         <div className="body-container">
           <div className="Play-cards-div">
             <div className="PlayCard1">
-              <PlayCard Icon={<Users />} Color={'BlueRed'} Name="Team vs Team" Subtext="2 teams strijden tegen elkaar" isActive={selected === 'Team vs Team'} onSelect={() => handleSelectGame('Team vs Team')} onEdit={() => navigate('/admin/team-vs-team')} />
-            </div>
-            <div className="PlayCard2">
               <PlayCard Icon={<Footprints />} Color={'Orange'} Name="Reverse Run" Subtext="Loop een parkour omgekeerd " isActive={selected === 'Reverse Run'} onSelect={() => handleSelectGame('Reverse Run')} />
             </div>
-            <div className="PlayCard3">
+            <div className="PlayCard2">
               <PlayCard Icon={<Dice5 />} Color={'Purple'} Name="Randomizer" Subtext="Een parkour in een willekeurige volgorde" isActive={selected === 'Randomizer'} onSelect={() => handleSelectGame('Randomizer')} />
             </div>
-            <div className="PlayCard4">
+            <div className="PlayCard3">
               <PlayCard Icon={<MapPin />} Color={'Yellow'} Name="Checkpoint Hunt" Subtext="Vind alle checkpoints in het terrein" isActive={selected === 'Checkpoint Hunt'} onSelect={() => handleSelectGame('Checkpoint Hunt')} />
             </div>
-            <div className="PlayCard5">
+            <div className="PlayCard4">
               <PlayCard Icon={<Timer />} Color={'Pink'} Name="Time Trial" Subtext="Verbeter je persoonlijke record" isActive={selected === 'Time Trial'} onSelect={() => handleSelectGame('Time Trial')} />
+            </div>
+            <div className="PlayCard5">
+              <PlayCard Icon={<Users />} Color={'BlueRed'} Name="Team vs Team" Subtext="2 teams strijden tegen elkaar" isActive={selected === 'Team vs Team'} onSelect={() => handleSelectGame('Team vs Team')} onEdit={() => navigate('/admin/team-vs-team')} disabled={true} />
             </div>
             <div className="PlayCard6">
               <PlayCard Icon={<CirclePlus />} Color={'Grey'} Name="Custom parkour" Subtext="Pas de volgorde aan en kies je eigen naam." isActive={selected === 'Custom parkour'} onSelect={() => handleSelectGame('Custom parkour')} onEdit={() => navigate('/admin/custom-edit')} />

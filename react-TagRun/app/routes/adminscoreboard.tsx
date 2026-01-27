@@ -43,12 +43,11 @@ export default function AdminScoreboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('sessie');
   const [animationDirection, setAnimationDirection] = useState('left');
-  const tabOrder = ['sessie', 'allertijden', 'teams'];
+  const tabOrder = ['sessie', 'allertijden'];
 
   // State voor live data
   const [sessieRankings, setSessieRankings] = useState<Player[]>([]);
   const [allertijdenRankings, setAllertijdenRankings] = useState<Player[]>([]);
-  const [teamsRankings, setTeamsRankings] = useState<Player[]>([]);
   const [liveRunner, setLiveRunner] = useState<LiveRunner | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [startVersion, setStartVersion] = useState(0);
@@ -56,7 +55,6 @@ export default function AdminScoreboard() {
   const usersMapRef = useRef<Map<number, any>>(new Map());
   const sessieTrendsRef = useRef<Map<string, 'up' | 'down' | 'neutral'>>(new Map());
   const allertijdenTrendsRef = useRef<Map<string, 'up' | 'down' | 'neutral'>>(new Map());
-  const teamsTrendsRef = useRef<Map<string, 'up' | 'down' | 'neutral'>>(new Map());
 
   // Mapping van type_run_id naar type_run_name (zoals in games.tsx)
   const getTypeRunName = (typeRunId: number | null | undefined): string => {
@@ -192,11 +190,6 @@ export default function AdminScoreboard() {
       setAllertijdenRankings((prev) => computeTrends(prev, data.rankings, allertijdenTrendsRef));
     };
 
-    const handleTeamsUpdate = (data: any) => {
-      console.log('Teams ranking update ontvangen:', data);
-      setTeamsRankings((prev) => computeTrends(prev, data.rankings, teamsTrendsRef));
-    };
-
     const handleScoreboardData = (data: any) => {
       console.log('Scoreboard data ontvangen:', data);
 
@@ -211,22 +204,17 @@ export default function AdminScoreboard() {
       if (data.allertijdenRanking) {
         setAllertijdenRankings((prev) => computeTrends(prev, data.allertijdenRanking, allertijdenTrendsRef));
       }
-      if (data.teamsRanking) {
-        setTeamsRankings((prev) => computeTrends(prev, data.teamsRanking, teamsTrendsRef));
-      }
     };
 
     // Registreer alle event listeners (NIET sessie - die komt via API)
     socket.on('live_runner_update', handleLiveRunnerUpdate);
     socket.on('allertijden_ranking_update', handleAllertijdenUpdate);
-    socket.on('teams_ranking_update', handleTeamsUpdate);
     socket.on('scoreboard_data', handleScoreboardData);
 
     // Cleanup functie
     return () => {
       socket.off('live_runner_update', handleLiveRunnerUpdate);
       socket.off('allertijden_ranking_update', handleAllertijdenUpdate);
-      socket.off('teams_ranking_update', handleTeamsUpdate);
       socket.off('scoreboard_data', handleScoreboardData);
     };
   }, [socket]);
@@ -556,9 +544,6 @@ export default function AdminScoreboard() {
               <button className={activeTab === 'allertijden' ? 'tab active' : 'tab'} onClick={() => handleTabClick('allertijden')}>
                 Allertijden
               </button>
-              <button className={activeTab === 'teams' ? 'tab active' : 'tab'} onClick={() => handleTabClick('teams')}>
-                Teams
-              </button>
             </div>
           </div>
 
@@ -574,19 +559,6 @@ export default function AdminScoreboard() {
               {renderTopThree(allertijdenRankings)}
               {renderOtherRanks(allertijdenRankings)}
             </>
-          )}
-
-          {activeTab === 'teams' && (
-            <div className="teams-content" style={{ animation: animationDirection === 'left' ? 'slideIn 0.4s ease-out' : 'slideInRight 0.4s ease-out' }}>
-              {teamsRankings.length > 0 ? (
-                <>
-                  {renderTopThree(teamsRankings)}
-                  {renderOtherRanks(teamsRankings)}
-                </>
-              ) : (
-                <p>Geen Teamspel bezig</p>
-              )}
-            </div>
           )}
         </div>
       </div>
