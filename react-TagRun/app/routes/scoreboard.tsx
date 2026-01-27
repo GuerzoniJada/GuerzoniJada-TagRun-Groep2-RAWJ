@@ -406,6 +406,10 @@ export default function Scoreboard() {
 
           setSessieRankings((prev) => computeTrends(prev, players, sessieTrendsRef));
           console.log('Sessie runs updated:', players);
+        } else {
+          // Leeg de rankings als er geen runs (meer) zijn
+          setSessieRankings([]);
+          console.log('Geen sessie runs - rankings geleegd');
         }
       } catch (error) {
         console.error('Fout bij ophalen sessie runs:', error);
