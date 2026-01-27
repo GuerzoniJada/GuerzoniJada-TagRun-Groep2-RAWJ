@@ -21,5 +21,5 @@ export default [
   route("admin/401", "routes/admin/401.tsx"),
   
   // Error pages
-  route("404", "routes/404.tsx"),
+  route("*", "routes/404.tsx"),
 ] satisfies RouteConfig;

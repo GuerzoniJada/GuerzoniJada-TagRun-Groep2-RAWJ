@@ -13,7 +13,7 @@ import '../components/Card/LiverunCard/liverun.css';
 import ScoreboardCard from '~/components/Card/Scoreboardcard/scoreboard';
 import '../components/Card/Scoreboardcard/scoreboard.css';
 import RankingCard from '~/components/Card/RankingCard/rankingcard';
-import "../components/Card/RankingCard/rankigcard.css";
+import '../components/Card/RankingCard/rankigcard.css';
 import { useSocket } from '~/hooks/useSocket';
 import { getCurrentSessionRuns, getAllUsers } from '~/services/api';
 
@@ -40,7 +40,7 @@ interface LiveRunner {
 
 export default function Scoreboard() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('sessie');
+  const [activeTab, setActiveTab] = useState('allertijden');
   const [animationDirection, setAnimationDirection] = useState('left');
   const tabOrder = ['sessie', 'allertijden', 'teams'];
 
@@ -363,7 +363,10 @@ export default function Scoreboard() {
           let completedRuns = runs.filter((run: any) => run.starttime != null && run.stoptime != null);
 
           // Debug: log alle type_run_id waarden en hun mapping
-          console.log('[Scoreboard] Alle runs met type_run_id:', completedRuns.map((r: any) => ({ id: r.type_run_id, name: getTypeRunName(r.type_run_id) })));
+          console.log(
+            '[Scoreboard] Alle runs met type_run_id:',
+            completedRuns.map((r: any) => ({ id: r.type_run_id, name: getTypeRunName(r.type_run_id) })),
+          );
 
           // Filter op game type als er een geselecteerd is (niet voor Team vs Team en Custom)
           if (selectedGameType && selectedGameType !== 'Team vs Team' && selectedGameType !== 'Custom parkour') {

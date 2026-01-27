@@ -204,7 +204,7 @@
 .confirm-cancel {
   background: #f0f0f0;
   border: none;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem ;
   border-radius: 1rem;
   cursor: pointer;
 }
