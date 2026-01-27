@@ -406,7 +406,7 @@ async def reset_all_bracelets():
         # Reset session_start_time to clear current_session runs
         session_start_time = time.time()
         # Also clear scoreboard session
-        DataRepository.clear_scoreboard_session()
+        # DataRepository.clear_scoreboard_session()
         await session_delete()
         return {"result": result}
     except Exception as e:
@@ -572,8 +572,9 @@ async def session_add():
     session_ids.append(id)
 
 async def session_delete():
-    global session_ids
     session_ids.clear()
+    print('Sessions deleted', flush=True)
+    print(session_ids, flush=True)
     
 
 async def wait_for_button():
@@ -728,12 +729,12 @@ async def handle_rfid(data: dict):
     if run is not None:
         DataRepository.update_userid(bracelet_id)
 
-    last_run = DataRepository.get_last_run()
-    last_bracelet = last_run["bracelet_id"]
-    print(last_run, last_bracelet, rfid_tag, flush=True)
-    if last_bracelet != rfid_tag:
-        await manager.send(checkpoint_name, json.dumps({"type": "rfid_fail"}))
-        return False
+    # last_run = DataRepository.get_last_run()
+    # last_bracelet = last_run["bracelet_id"]
+    # print(last_run, last_bracelet, rfid_tag, flush=True)
+    # if last_bracelet != rfid_tag:
+    #     await manager.send(checkpoint_name, json.dumps({"type": "rfid_fail"}))
+    #     return False
 
     match current_game:
         case 1:  # Team Vs Team
