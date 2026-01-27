@@ -8,11 +8,13 @@ class TeamVsTeamEngine:
         self.current_run_start_time = None
         self.team_times = {1: 0.0, 2: 0.0}
         self.team_finished = {1: False, 2: False}
+        self.parcour_sequence = []
 
-    def setup(self, team1: list, team2: list):
+    def setup(self, team1: list, team2: list, parcour_sequence: list):
         # Normaliseer UID's (uppercase) en verwijder None
         self.teams[1] = [uid.upper() for uid in team1 if uid]
         self.teams[2] = [uid.upper() for uid in team2 if uid]
+        self.parcour_sequence = parcour_sequence
 
         self.current_team = 1
         self.current_player_index = 0
