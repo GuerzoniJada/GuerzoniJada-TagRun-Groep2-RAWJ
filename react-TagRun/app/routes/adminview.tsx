@@ -259,7 +259,7 @@ export default function AdminView() {
           </div>
           <h5 className="section-title">Overzicht</h5>
           <div className="cards-grid">
-            <PlainPlayCard to="/admin/games" Icon={<Gamepad2 className="Icon" />} Color="Blue" Name="Spelvarianten" Subtext="5 varianten" />
+            <PlainPlayCard to="/admin/games" Icon={<Gamepad2 className="Icon" />} Color="Blue" Name="Spelvarianten" Subtext="4 varianten" />
             <PlainPlayCard to="/admin/management-users" Icon={<Users className="Icon" />} Color="Green" Name="Beheer" Subtext={`${braceletsCount} geconnecteerd`} />
             <PlainPlayCard
               to="/admin/scoreboard"
