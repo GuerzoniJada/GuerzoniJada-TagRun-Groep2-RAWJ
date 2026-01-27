@@ -1,8 +1,11 @@
 import type { Route } from './+types/management-brace';
 import '../styles/management-brace.css';
 import BasicNav from '../components/navbars/navbar/BasicNav';
+import '../components/navbars/navbar/BasicNav.css';
 import NavLine from '~/components/navbars/navLine/navLine';
+import '../components/navbars/navLine/navLine.css';
 import BandCard from '~/components/Card/BandCard/BandCard';
+import '../components/Card/BandCard/BandCard.css';
 import { useEffect, useState } from 'react';
 
 type Bracelet = { bracelet_id: string; name: string };

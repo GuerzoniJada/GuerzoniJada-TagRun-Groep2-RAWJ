@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import '../../styles/admin-login.css';
 import InputField from '../../components/Fields/InputFields/InputField';
+import '../../components/Fields/InputFields/InputField.css';
 import BasicButton from '../../components/Buttons/BasicButton/BasicButton';
+import '../../components/Buttons/BasicButton/BasicButton.css';
 import { API_URLS } from '../../services/api';
 
 export function meta({}: Route.MetaArgs) {

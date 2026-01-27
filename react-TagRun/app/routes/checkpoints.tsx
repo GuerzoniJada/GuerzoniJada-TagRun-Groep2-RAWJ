@@ -1,10 +1,13 @@
 import type { Route } from './+types/checkpoints';
 import '../styles/checkpoints.css';
 import BasicNav from '../components/navbars/navbar/BasicNav';
+import '../components/navbars/navbar/BasicNav.css';
 import CheckpointCard from '~/components/Card/CheckpointCard/CheckpointCard';
+import '../components/Card/CheckpointCard/CheckpointCard.css';
 import { Info } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import InfoModal from '../components/Modal/InfoModal';
+import '../components/Modal/InfoModal.css';
 import socket, { connectSocket } from '../services/socket';
 
 export function meta({}: Route.MetaArgs) {

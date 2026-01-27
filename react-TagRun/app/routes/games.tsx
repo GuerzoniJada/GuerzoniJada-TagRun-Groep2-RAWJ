@@ -1,11 +1,15 @@
 import type { Route } from './+types/games';
 import '../styles/games.css';
 import BasicNav from '../components/navbars/navbar/BasicNav';
+import '../components/navbars/navbar/BasicNav.css';
 import LiveMatch from '~/components/Card/LiveMatch/LiveMatch';
+import "../components/Card/LiveMatch/LiveMatch.css";
 import PlayCard from '~/components/Card/PlayCard/PlayCard';
+import '../components/Card/PlayCard/PlayCard.css';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import StartButton from '~/components/Buttons/StartButton/StartButton';
+import '../components/Buttons/StartButton/StartButton.css';
 import { Users, Footprints, Dice5, MapPin, Timer, CirclePlus } from 'lucide-react';
 import useSocket from '~/hooks/useSocket';
 import { useRef } from 'react';

@@ -3,9 +3,12 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import '../styles/login.css';
 import InputField from '../components/Fields/InputFields/InputField';
+import '../components/Fields/InputFields/InputField.css';
 import BasicButton from '../components/Buttons/BasicButton/BasicButton';
+import '../components/Buttons/BasicButton/BasicButton.css';
 import { createUser, findUserByEmail, pickRandomAvatarPath, updateUserBraceletId } from '../services/api';
 import LoadingScreen from '../components/Loading/LoadingScreen';
+import '../components/Loading/LoadingScreen.css';
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: 'TagRun - Login' }, { name: 'description', content: 'Geef je naam in om te spelen' }];
