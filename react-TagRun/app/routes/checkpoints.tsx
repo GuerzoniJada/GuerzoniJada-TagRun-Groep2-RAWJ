@@ -71,7 +71,7 @@ export default function Checkpoints() {
     const intervalId = window.setInterval(() => {
       if (!socket.connected) connectSocket();
       emitRequest();
-    }, 3000); 
+    }, 3000);
 
     return () => {
       socket.off('checkpoint_connection', onCheckpointConnection);
@@ -94,7 +94,7 @@ export default function Checkpoints() {
     }
   };
   return (
-    <div>
+    <div className="checkpoints-wrapper">
       <div className="checkpoints-container">
         <div className="page-header">
           <h3 className="page-title">Checkpoints</h3>
@@ -102,6 +102,8 @@ export default function Checkpoints() {
             <Info className="icon-info" />
           </button>
         </div>
+      </div>
+      <div className="scroll-container-checkpoints">
         <div className="checkpoints-cards">
           {loading && <p>Loading checkpoints...</p>}
           {error && <p style={{ color: 'red' }}>Error: {error}</p>}
