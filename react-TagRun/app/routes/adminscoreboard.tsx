@@ -14,7 +14,7 @@ import '../components/Card/LiverunCard/liverun.css';
 import ScoreboardCard from '~/components/Card/Scoreboardcard/scoreboard';
 import '../components/Card/Scoreboardcard/scoreboard.css';
 import RankingCard from '~/components/Card/RankingCard/rankingcard';
-import '../components/Card/RankingCard/rankingcard.css';
+import '../components/Card/RankingCard/rankigcard.css';
 import useSocket from '~/hooks/useSocket';
 import { getCurrentSessionRuns, getAllUsers } from '~/services/api';
 
