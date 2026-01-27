@@ -91,7 +91,7 @@ sio_app = socketio.ASGIApp(sio, app)
 ENDPOINT = ""
 
 # Configuratie
-# ADMIN_PASSWORD_HASH = "ce0bb01fb0546673a17f6fa46f2c288809b0772340e9474368fc7a9634fb3b8e"
+ADMIN_PASSWORD_HASH = "ce0bb01fb0546673a17f6fa46f2c288809b0772340e9474368fc7a9634fb3b8e"
 
 
 # Websocket Routes
@@ -479,9 +479,18 @@ async def deactivate_all_checkpoints():
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
 @app.post("/admin/login")
-async def admin_login():
+async def admin_login(data: dict):
     global session_start_time
     session_start_time = time.time()
+    passw = data.get("password")
+    print(passw)
+    hashed_pass = hashlib.sha256(passw.encode()).hexdigest()
+    print(hashed_pass)
+    if hashed_pass == ADMIN_PASSWORD_HASH:
+        print("True")
+        return {"authenticated":True}
+    else:
+        return {"authenticated":False}
 
     
 @app.get("/runs/current_session")
