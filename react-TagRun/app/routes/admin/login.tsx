@@ -18,40 +18,40 @@ export default function AdminLogin() {
   const [error, setError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Simple front-end check for now — change to real auth later
-  const ADMIN_PASSWORD = 'admin123';
-
   const handleSubmit = async () => {
-    if (password === ADMIN_PASSWORD) {
-      try {
-        let success = false;
-        for (const baseUrl of API_URLS) {
-          try {
-            const res = await fetch(`${baseUrl}/admin/login`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-            });
-            if (res.ok) {
-              success = true;
+    try {
+      let authenticated = false;
+      for (const baseUrl of API_URLS) {
+        try {
+          const res = await fetch(`${baseUrl}/admin/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: password })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.authenticated === true) {
+              authenticated = true;
               break;
+            } else {
+              setError(true);
+              setErrorMessage('Wachtwoord verkeerd');
+              return;
             }
-          } catch (e) {
-            // Try next baseUrl
           }
+        } catch (e) {
+          // Try next baseUrl
         }
-        if (success) {
-          navigate('/admin/view');
-        } else {
-          setError(true);
-          setErrorMessage('Kan geen verbinding maken met server');
-        }
-      } catch (e) {
-        setError(true);
-        setErrorMessage('Fout bij inloggen');
       }
-    } else {
+      if (authenticated) {
+        navigate('/admin/view');
+      } else {
+        setError(true);
+        setErrorMessage('Kan geen verbinding maken met server');
+      }
+    } catch (e) {
       setError(true);
-      setErrorMessage('Wachtwoord verkeerd');
+      setErrorMessage('Fout bij inloggen');
     }
   };
 
