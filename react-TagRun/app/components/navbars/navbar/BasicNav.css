@@ -1,0 +1,196 @@
+.basic-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100vw;
+    margin: 0;
+    background-color: var(--white-layer2);
+    padding: 1.25rem 0;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.nav-icon {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s;
+}
+
+.nav-icon svg {
+    width: 1.75rem;
+    height: 1.75rem;
+    color: var(--secondary-color);
+}
+
+.nav-icon:hover {
+    transform: scale(1.1);
+}
+
+.nav-icon.active {
+    background-color: var(--primary-color-fill-lighter);
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-icon.active svg {
+    color: var(--primary-color);
+}
+
+.nav-logo {
+    display: none;
+}
+
+/* iPad & Tablet Responsive Styles - Vertical Side Navbar */
+@media screen and (min-width: 768px) {
+    .nav-logo {
+        display: block;
+        padding: 1.25rem .75rem;
+        margin-bottom: 1.25rem;
+        padding-top: .25rem;
+    }
+
+    .nav-logo img {
+        width: 3.125rem;
+    }
+    .basic-nav {
+        position: fixed;
+        left: 0;
+        right: auto;
+        bottom: auto;
+        top: 0;
+        width: 5.625rem;
+        height: 100dvh;
+        flex-direction: column;
+        padding: 2rem 0;
+        justify-content: flex-start;
+        gap: 1.5rem;
+        border-radius: 0;
+        box-shadow: .25rem 0 1.25rem rgba(0, 0, 0, 0.08);
+        z-index: 100;
+        background: linear-gradient(180deg, var(--white-layer2) 0%, var(--blue-grey-color) 100%);
+    }
+
+    .nav-icon {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 0.875rem 0;
+        transition: all 0.3s ease;
+        border-radius: 0;
+    }
+
+    .nav-icon:hover {
+        background-color: var(--primary-color-fill-lighter);
+        border-radius: 1rem;
+        margin: 0 0.5rem;
+        width: calc(100% - 1rem);
+        transform: scale(1.05);
+    }
+
+    .nav-icon svg {
+        width: 1.75rem;
+        height: 1.75rem;
+        transition: all 0.2s;
+    }
+
+    .nav-icon.active {
+        width: calc(100% - 1rem);
+        height: auto;
+        background-color: var(--primary-color-fill-lighter);
+        border-radius: .75rem;
+        margin: 0 0.5rem;
+        padding: 0.875rem 0;
+    }
+
+    .nav-icon.active svg {
+        color: var(--primary-color);
+        width: 2rem;
+        height: 2rem;
+    }
+}
+
+/* Desktop - Horizontal Top Navbar */
+@media screen and (min-width: 1500px) {
+    .nav-logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 1.25rem;
+        margin: 0;
+        margin-right: auto;
+    }
+
+    .nav-logo img {
+        width: 3.125rem;
+        height: auto;
+    }
+
+    .basic-nav {
+        padding: 0;
+        bottom: auto;
+        padding-right: 2rem;
+        padding-left: 2rem;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0;
+        border-radius: 0;
+        box-shadow: 0 .25rem 1.25rem rgba(0, 0, 0, 0.08);
+        z-index: 100;    }
+
+    .nav-icon {
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        width: auto;
+        padding: 1.25rem 2rem;
+        transition: all 0.3s ease;
+        border-radius: 0;
+        margin-bottom: .5rem;
+        margin-top: .5rem;
+        
+    }
+
+    .nav-icon:hover {
+        border-radius: 1rem;
+        margin: .5rem;
+        width: auto;
+        transform: none;
+    }
+
+    .nav-icon svg {
+        width: 1.75rem;
+        height: 1.75rem;
+        transition: all 0.2s;
+    }
+
+    .nav-icon.active {
+        width: auto;
+        height: auto;
+        
+        margin: 0;
+        padding: 1.25rem 1rem;
+        border-radius: 1rem;
+    }
+
+    .nav-icon.active svg {
+        color: var(--primary-color);
+        width: 1.75rem;
+        height: 1.75rem;
+    }
+}

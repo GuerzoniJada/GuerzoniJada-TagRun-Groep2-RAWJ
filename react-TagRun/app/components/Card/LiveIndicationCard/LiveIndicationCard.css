@@ -1,0 +1,45 @@
+.live-container{
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    width: fit-content;
+    border-radius: .6rem;
+    background: rgba(0,0,0,0.32);
+}
+
+.live-icon{
+    height: 1rem;
+    width: 1rem;
+}
+
+.blink{
+    animation: blink 1.2s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.live-text{
+    color: white;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.live-container.active{
+    background: rgba(255,0,0,0.8);
+}
+
+@media screen and (min-width: 1500px) {
+    .live-text{
+        font-size: 1rem;
+    }
+
+    .live-icon{
+        height: 1.65rem;
+        width: 1.65rem;
+    }
+}

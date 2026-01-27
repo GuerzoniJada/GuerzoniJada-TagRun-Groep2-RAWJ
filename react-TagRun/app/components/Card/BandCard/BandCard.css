@@ -1,0 +1,14 @@
+.icon-band{
+   
+    width: 3rem;
+    height: 3rem;
+    
+}
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+    .icon-band {
+        width: 4rem;
+        height: 4rem;
+    }
+}

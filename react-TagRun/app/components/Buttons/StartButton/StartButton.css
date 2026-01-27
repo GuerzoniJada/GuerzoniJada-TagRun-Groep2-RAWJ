@@ -1,0 +1,86 @@
+.start-button-container{
+    display: flex;
+    justify-content: center;
+    align-items: center;    
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    width: 100%;
+    background-color: var(--succes-color);
+    gap: .5rem;
+    border-radius: 1rem;
+    margin-left: 0;
+    margin-right: 0;
+    cursor: pointer;
+}
+
+.start-button-container.active{
+    background-color: var(--error-color);
+}
+
+.start-button-container.disabled{
+    background-color: var(--blue-grey-stroke-color);
+    cursor: not-allowed;
+    
+}
+
+.icon-button{
+    color: var(--white-layer2);
+
+
+}
+
+.icon-button.Pauze.hidden{
+    display: none;
+}
+
+.icon-button.Play.visible{
+    display: none;
+}
+
+
+
+.text-button{
+    color: var(--white-layer2);
+
+}
+
+.start-button-container.disabled .icon-button,
+.start-button-container.disabled .text-button{
+    color: var(--secondary-color);
+}
+
+.text-button.Stop.hidden{
+    display: none;
+}
+
+.text-button.Start.visible{
+    display: none;
+}
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+    .start-button-container {
+        padding: 1.5rem;
+        gap: 0.75rem;
+        border-radius: 1.5rem;
+        font-size: 1.25rem;
+        font-weight: 600;
+        min-height: 3.75rem;
+        box-shadow: 0 .25rem .75rem rgba(0, 0, 0, 0.1);
+        /* prevent the button from touching viewport edges on tablets/iPad */
+        width: calc(100% - 3rem);
+        margin: 0 1.5rem;
+    }
+
+    .icon-button {
+        width: 1.5rem;
+        height: 1.5rem;
+        font-size: 1.5rem;
+    }
+
+    .text-button {
+        font-size: 1.375rem;
+        font-weight: 600;
+
+    }
+}

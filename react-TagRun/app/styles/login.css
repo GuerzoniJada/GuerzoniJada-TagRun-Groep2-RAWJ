@@ -1,0 +1,88 @@
+.home-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 1.5rem;
+}
+
+.login-container {
+  background-color: transparent;
+  border-radius: 0;
+  padding: 0;
+  max-width: 100%;
+  width: 100%;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.logo-container {
+  display: flex;
+  justify-content: center;  
+  margin-bottom: 3rem;
+}
+
+
+
+.login-title {
+  color: var(--secondary-color);
+  text-align: center;
+  margin-bottom: 2rem;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  margin-bottom: 5rem;
+  max-width: 100%;
+}
+
+.logo-howest-container {
+  display: flex;
+  margin-top: auto; /* duwt het logo naar de onderkant zonder fixed positioning */
+  padding-bottom: 2rem;
+}
+
+.logo-howest-container .logo {
+  width: 9.375rem;
+  height: auto;
+}
+
+.no-email-subtext{
+  font-size: 0.875rem;
+  color: var(--secondary-color);
+  text-align: center;
+  opacity: 0.7;
+  display: flex;
+  padding-top: 0.25rem;
+}
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) {
+  .home-page {
+    padding: 3rem;
+  }
+
+  .login-container {
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .logo-container {
+    margin-bottom: 4rem;
+  }
+
+  .login-form {
+    gap: 3rem;
+    margin-bottom: 6rem;
+  }
+
+  .login-title {
+    font-size: 1.5rem;
+  }
+}

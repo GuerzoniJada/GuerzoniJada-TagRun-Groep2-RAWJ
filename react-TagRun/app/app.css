@@ -1,0 +1,114 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
+:root{
+  /* Colors */
+  /* Mode 1 */
+  /* color */
+  --blue-grey-color: hsl(207 100% 99%);
+  --blue-grey-stroke-color: hsl(214 15% 91%);
+  --error-color: hsl(3 65% 52%);
+  --light-grey-layer1: hsl(0 0 96%);
+  --primary-color: hsl(209 90% 42%);
+  --primary-color-fill-lighter: hsla(209, 90%, 42%, 0.25);
+  --secondary-color: hsl(0 1% 44%);
+  --succes-color: hsl(151 75% 39%);
+  --warning-color: hsl(46 91% 62%);
+  --white-layer2: hsl(0 0 100%);
+  --black-color: #040213;
+}
+
+
+* {
+  font-family: 'Inter', system-ui,  sans-serif;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  
+} 
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  background-color: var(--blue-grey-color);
+
+}
+
+h1{
+  font-size: 2.6875rem;
+  font-weight: 600;
+  color: var(--black-color);
+}
+
+h2{
+  font-size: 2.125rem;
+  font-weight: 600;
+  color: var(--black-color);
+}
+
+h3{
+  font-size: 1.6875rem;
+  font-weight: 600;
+  color: var(--black-color);
+}
+
+h4{
+  font-size: 1.375rem;
+  font-weight: 600;
+  color: var(--black-color);
+}
+
+h5{
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--black-color);
+}
+
+h6{
+  font-size: .875rem;
+  font-weight: 550;
+  color: var(--black-color);
+}
+
+p{
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--black-color);
+}
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px)  {
+  /* Verbeter typography voor grotere schermen */
+  h1 {
+    font-size: 3.25rem;
+  }
+
+  h2 {
+    font-size: 2.5rem;
+  }
+
+  h3 {
+    font-size: 2rem;
+  }
+
+  h4 {
+    font-size: 1.625rem;
+  }
+
+  h5 {
+    font-size: 1.25rem;
+  }
+
+  h6 {
+    font-size: 1rem;
+  }
+
+  p {
+    font-size: .875rem;
+  }
+}
+
+
+
+

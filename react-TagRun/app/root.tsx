@@ -1,0 +1,46 @@
+import { Outlet, Links, Meta, ScrollRestoration, Scripts } from 'react-router';
+import type { Route } from './+types/root';
+
+import './app.css';
+
+// Voeg fonts of extra styles toe via <Links> als dat nodig is
+
+export const links: Route.LinksFunction = () => [
+  // Favicon
+  { rel: 'icon', type: 'image/svg+xml', href: '/images/LOGO%20mannetje.svg' },
+
+  // app.css blijft geladen
+  { rel: 'stylesheet', href: '/app/app.css' },
+
+  // Preconnect voor Google Fonts
+  { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+  { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
+
+  // De stylesheet zelf
+  {
+    rel: 'stylesheet',
+    href: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap',
+  },
+];
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <Meta />
+        <Links />
+      </head>
+      <body>
+        {children}
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+export default function App() {
+  return <Outlet />;
+}

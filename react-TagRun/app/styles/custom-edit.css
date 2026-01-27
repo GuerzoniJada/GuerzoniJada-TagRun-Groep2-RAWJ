@@ -1,0 +1,561 @@
+.custom-page {
+  min-height: 100dvh;
+  background: var(--blue-grey-color);
+  display: flex;
+  flex-direction: column;
+}
+
+.custom-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  justify-content: space-between;
+}
+
+.custom-header h3 {
+  margin: 0;
+
+}
+
+.arrow-back-left{
+  width: 2rem;
+  height: 2rem;
+
+}
+
+.scroll-container-edit{
+  overflow-y: auto;
+
+}
+
+.back {
+  color: var(--black-color);
+  background: transparent ;
+  border: none;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.custom-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font-weight: 600;
+  color: var(--secondary-color);
+  font-size: 14px;
+}
+
+.select {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #e6e9ed;
+  background: var(--white-layer2);
+}
+
+/* Custom select (used instead of native select) */
+.custom-select {
+  position: relative;
+}
+
+.custom-select-trigger {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #e6e9ed;
+  background: var(--white-layer2);
+  cursor: pointer;
+  position: relative;
+}
+
+.custom-select-trigger::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid var(--black-color);
+}
+
+.custom-select-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  background: var(--white-layer2);
+  border: 1px solid var(--blue-grey-stroke-color);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(2,6,23,0.08);
+
+  overflow: auto;
+  z-index: 50;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.custom-select-item {
+  padding: 10px 12px;
+  cursor: pointer;
+  color: var(--black-color);
+}
+
+.custom-select-item:hover,
+.custom-select-item.selected {
+  background: var(--primary-color-fill-lighter);
+  color: var(--primary-color);
+}
+
+.custom-select-value {
+  display: inline-block;
+  color: var(--black-color);
+}
+
+.section-title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.section-sub {
+  margin: 0;
+  color: var(--secondary-color);
+  font-size: 13px;
+}
+
+.checkpoint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  margin: 12px 0;
+  list-style: none;
+}
+
+.checkpoint-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--white-layer2);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+}
+
+.checkpoint-item.dragging {
+  opacity: 0.5;
+}
+
+.checkpoint-item.drag-over {
+  outline: 2px dashed var(--primary-color);
+  transform: translateY(4px);
+}
+
+/* allow touch dragging without passive scrolling interference */
+.checkpoint-item {
+  touch-action: none;
+}
+
+.drag-handle {
+  opacity: 0.6;
+  color: var(--muted);
+}
+
+.badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e9f2ff;
+  color: var(--primary-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.cp-name {
+  flex: 1;
+  color: #222;
+}
+
+.cp-delete {
+  background: transparent;
+  border: none;
+  color: #c94b4b;
+  cursor: pointer;
+}
+
+.add-checkpoint {
+  margin-top: 8px;
+  border: 2px dashed var(--blue-grey-stroke-color);
+  background: transparent;
+  padding: 12px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary-color);
+  cursor: pointer;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-row {
+  display: flex;
+  gap: 12px;
+}
+
+.setting-card {
+  flex: 1;
+  background: var(--white-layer2);
+  padding: 12px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.small-label {
+  font-size: 13px;
+  color: var(--secondary-color);
+}
+
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.counter-btn {
+  background: #e9f2ff;
+  border: none;
+  padding: 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--primary-color);
+}
+
+option{
+    border: none;
+}
+
+.counter-value {
+  min-width: 36px;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* Styling when counter-value is an input */
+.counter .counter-value[type="number"]{
+  -moz-appearance: textfield;
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 56px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1rem;
+  outline: none;
+}
+
+/* Remove spinner in WebKit browsers */
+.counter .counter-value[type="number"]::-webkit-outer-spin-button,
+.counter .counter-value[type="number"]::-webkit-inner-spin-button{
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.custom-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  
+}
+.text-input {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--blue-grey-stroke-color);
+  background: var(--white-layer2);
+}
+
+
+.save-row {
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  z-index: 40;
+  justify-content: center;
+}
+
+
+
+
+
+
+
+.back-displaynone {
+  visibility: hidden;
+}
+
+/* Success modal styles (same look as team-vs-team) */
+.save-modal {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.35);
+  z-index: 80;
+}
+.save-modal-content {
+  width: min(420px, 92%);
+  background: white;
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+  text-align: center;
+}
+.save-modal-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #e6fbef;
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  margin-bottom: 0.5rem;
+  border: 2px solid #cdeed8;
+}
+.save-modal-content h4 { margin: 0.25rem 0; }
+.save-modal-content p { margin: 0.5rem 0 1rem 0; color: #444; }
+.save-modal-close {
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  border: none;
+  background: var(--primary-color);
+  color: white;
+  cursor: pointer;
+}
+.save-modal-close:active { transform: scale(0.98); }
+
+.delete-button {
+  background: var(--blue-grey-color);
+  border: none;
+  padding: 1rem;
+  font-size: 1rem;
+  color: var(--error-color);
+  cursor: pointer;
+  border: solid 1px var(--error-color);
+  border-radius: 1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  background-color: var(--blue-grey-color);
+}
+
+.delete-button h4 {
+  
+  color: var(--error-color);
+}
+
+/* Styles for "Geen limiet" checkbox and disabled counter state */
+.limit-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  width: 100%;
+  justify-content: flex-start;
+  color: var(--secondary-color);
+  font-size: 13px;
+}
+
+.limit-checkbox {
+  padding-left: .1875rem; /* align with other card padding */
+  box-sizing: border-box;
+}
+
+.limit-checkbox input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1.5px solid var(--blue-grey-stroke-color);
+  border-radius: 6px; /* rounded corners */
+  background: var(--white-layer2);
+  display: inline-block;
+  position: relative;
+  cursor: pointer;
+  margin: 0;
+}
+
+.limit-checkbox input[type="checkbox"]:checked {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.limit-checkbox input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 6px;
+  height: 10px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.counter-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.counter .counter-value:disabled {
+  opacity: 0.6;
+  color: var(--muted);
+}
+
+.setting-card .limit-checkbox label {
+  cursor: pointer;
+}
+
+.delete-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  color: var(--secondary-color);
+  border-color: var(--blue-grey-stroke-color);
+  background-color: var(--white-layer2);
+}
+
+.delete-button:disabled h4 {
+  color: var(--secondary-color);
+}
+
+/* Desktop XL */
+@media screen and (min-width: 1500px) {
+  .custom-content {
+    margin-left: 12.175rem;
+    margin-right: 12.175rem;
+  }
+
+  .custom-header {
+    padding: 1.5rem 3rem;
+    margin-top: 2rem;
+  }
+
+  .custom-header h3 {
+    font-size: 1.6rem;
+  }
+
+  .custom-header .back {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .custom-header .icon-back {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .label {
+    font-size: 1.05rem;
+    margin-top: 1rem;
+  }
+
+  .section-title {
+    font-size: 1.2rem;
+  }
+
+  .section-sub {
+    font-size: 1rem;
+  }
+
+  .small-label {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .cp-name {
+    font-size: 1.1rem;
+  }
+
+  .badge {
+    width: 38px;
+    height: 38px;
+    font-size: 1.05rem;
+  }
+
+  .custom-select-trigger,
+  .custom-select-item,
+  .text-input {
+    font-size: 1.05rem;
+    padding: 14px 16px;
+  }
+
+  .counter-value {
+    font-size: 1.15rem;
+  }
+
+  .counter .counter-value[type="number"] {
+    font-size: 1.15rem;
+  }
+
+  .add-checkpoint {
+    font-size: 1.05rem;
+    padding: 14px;
+  }
+
+  .delete-button {
+    font-size: 1.1rem;
+    padding: 1.2rem;
+  }
+
+  .limit-checkbox {
+    font-size: 1rem;
+  }
+
+  .checkpoint-item {
+    padding: 16px;
+  }
+
+  .setting-card {
+    padding: 16px;
+  }
+
+  .save-row{
+    margin-top: 1rem;
+  }
+
+  .checkpoints{
+    margin-top: 1rem;
+  }
+}

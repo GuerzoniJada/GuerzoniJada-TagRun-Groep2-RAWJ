@@ -1,0 +1,112 @@
+.input-field-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.input-field-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--secondary-color);
+    margin: 0;
+}
+
+.input-field {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+    border: 0.125rem solid var(--blue-grey-stroke-color);
+    border-radius: 0.75rem;
+    background-color: var(--white-layer2);
+    color: var(--secondary-color);
+    transition: all 0.2s ease;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.input-field::placeholder {
+    color: var(--secondary-color);
+    opacity: 0.5;
+}
+
+.input-field:focus {
+    border-color: var(--primary-color);
+    background-color: var(--white-layer2);
+}
+
+.input-field:disabled {
+    background-color: #e9ecef;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.input-field:hover:not(:disabled) {
+    border-color: #ccc;
+}
+
+.input-field-error {
+    border-color: var(--error-color) !important;
+}
+
+.input-field-error:focus {
+    border-color: var(--error-color) !important;
+}
+
+.input-field-error-message {
+    color: var(--error-color);
+    font-size: 0.875rem;
+    margin: 0;
+    margin-top: 0.25rem;
+    font-weight: 500;
+}
+
+.input-with-icon {
+    position: relative;
+    width: 100%;
+}
+
+.input-with-icon .input-field {
+    padding-right: 2.5rem;
+}
+
+.input-toggle-btn {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    padding: 0.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--secondary-color);
+}
+
+.input-toggle-btn svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.input-toggle-btn:focus {
+    outline: none;
+}
+
+/* iPad & Tablet Responsive Styles */
+@media screen and (min-width: 768px) and (max-width: 1024px) {
+    .input-field {
+        padding: 1rem 1.25rem;
+        font-size: 1.125rem;
+        border-radius: 1rem;
+    }
+
+    .input-field-label {
+        font-size: 1rem;
+    }
+
+    .input-field-error-message {
+        font-size: 1rem;
+    }
+}
