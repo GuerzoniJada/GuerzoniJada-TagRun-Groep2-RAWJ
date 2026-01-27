@@ -1,15 +1,20 @@
 import type { Route } from './+types/adminscoreboard';
 import '../styles/adminscoreboard.css';
 import BasicNav from '../components/navbars/navbar/BasicNav';
+import '../components/navbars/navbar/BasicNav.css';
 import { Link, useNavigate } from 'react-router';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
-
 import UserHeaderBar from '~/components/header/UserHeaderBar/UserHeaderBar';
+import '../components/header/UserHeaderBar/UserHeaderBar.css';
 import LiveIndicationCard from '~/components/Card/LiveIndicationCard/LiveIndicationCard';
+import '../components/Card/LiveIndicationCard/LiveIndicationCard.css';
 import LiverunCard from '~/components/Card/LiverunCard/liverun';
+import '../components/Card/LiverunCard/liverun.css';
 import ScoreboardCard from '~/components/Card/Scoreboardcard/scoreboard';
+import '../components/Card/Scoreboardcard/scoreboard.css';
 import RankingCard from '~/components/Card/RankingCard/rankingcard';
+import '../components/Card/RankingCard/rankingcard.css';
 import useSocket from '~/hooks/useSocket';
 import { getCurrentSessionRuns, getAllUsers } from '~/services/api';
 

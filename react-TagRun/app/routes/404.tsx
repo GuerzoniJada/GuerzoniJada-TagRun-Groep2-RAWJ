@@ -17,6 +17,7 @@ export default function NotFound() {
           <h1 className="not-found-title">404</h1>
           <h2 className="not-found-subtitle">Pagina niet gevonden</h2>
           <p className="not-found-description">Het spijt ons, maar de pagina die je zoekt bestaat niet of is verplaatst.</p>
+          <BasicButton Text="Ga terug naar home" onClick={() => navigate('/login')} className="filled" />
           <div className="not-found-image">
             <img src="/images/logo.svg" alt="TagRun Logo" />
           </div>

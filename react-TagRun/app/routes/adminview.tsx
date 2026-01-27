@@ -1,13 +1,17 @@
 import type { Route } from './+types/adminview';
 import '../styles/adminview.css';
 import BasicNav from '../components/navbars/navbar/BasicNav';
+import "../components/navbars/navbar/BasicNav.css";
 import BraceletsStatus from '../components/Card/BraceletsStatus/BraceletsStatus';
+import '../components/Card/BraceletsStatus/BraceletsStatus.css';
 import LiveGameCard from '../components/Card/LiveGameCard/LiveGameCard';
+import '../components/Card/LiveGameCard/LiveGameCard.css';
 import useSocket from '~/hooks/useSocket';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { Gamepad, Users, BarChart2, MapPin, Gamepad2, LogOut } from 'lucide-react';
 import PlainPlayCard from '~/components/Card/PlainPlayCard/PlainPlayCard';
+import '../components/Card/PlainPlayCard/PlainPlayCard.css';
 import { resetSession } from '~/services/api';
 
 export function meta({}: Route.MetaArgs) {

@@ -1,6 +1,9 @@
 import UserHeaderBar from '~/components/header/UserHeaderBar/UserHeaderBar';
+import "../components/header/UserHeaderBar/UserHeaderBar.css";
 import PersonalCardRun from '~/components/Card/UserProfileRuns/PersonalCardRun/PersonalCardRun';
+import "../components/Card/UserProfileRuns/PersonalCardRun/PersonalCardRun.css";
 import PastRunCard from '~/components/Card/UserProfileRuns/PastCardRun/PastCardRun';
+import "../components/Card/UserProfileRuns/PastCardRun/PastCardRun.css";
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getAllUserRuns, getLogsByRunId, getBestRun, getAllUsers } from '../services/api';

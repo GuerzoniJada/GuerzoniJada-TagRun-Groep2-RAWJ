@@ -18,4 +18,8 @@ export default [
   route("admin/management-users", "routes/management-users.tsx"),
   route("admin/management-users-edit", "routes/admin/management-users-edit.tsx"),
   route("admin/tvt", "routes/tvt.tsx"),
+  route("admin/401", "routes/admin/401.tsx"),
+  
+  // Error pages
+  route("404", "routes/404.tsx"),
 ] satisfies RouteConfig;

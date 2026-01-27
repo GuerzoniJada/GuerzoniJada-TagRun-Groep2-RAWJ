@@ -1,9 +1,13 @@
 import type { Route } from './+types/management-users';
 import '../styles/management-users.css';
 import BasicNav from '../components/navbars/navbar/BasicNav';
+import '../components/navbars/navbar/BasicNav.css';
 import NavLine from '~/components/navbars/navLine/navLine';
+import '../components/navbars/navLine/navLine.css';
 import ResetButton from '~/components/Buttons/ResetButton/ResetButton';
+import '../components/Buttons/ResetButton/ResetButton.css';
 import BaseCard from '~/components/Card/UserCard/UserCard';
+import '../components/Card/UserCard/UserCard.css';
 import { useEffect, useState } from 'react';
 
 type ActiveUser = {

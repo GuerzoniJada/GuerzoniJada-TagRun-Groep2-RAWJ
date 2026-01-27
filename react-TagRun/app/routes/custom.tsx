@@ -1,6 +1,7 @@
 import type { Route } from "./+types/custom";
 import "../styles/custom.css";
 import BasicNav from "../components/navbars/navbar/BasicNav";
+import "../components/navbars/navbar/BasicNav.css";
 
 export function meta({}: Route.MetaArgs) {
   return [
