@@ -6,6 +6,7 @@ import NavLine from '~/components/navbars/navLine/navLine';
 import '../components/navbars/navLine/navLine.css';
 import BandCard from '~/components/Card/BandCard/BandCard';
 import '../components/Card/BandCard/BandCard.css';
+import "../components/Buttons/ResetButton/ResetButton.css";
 import { useEffect, useState } from 'react';
 
 type Bracelet = { bracelet_id: string; name: string };
