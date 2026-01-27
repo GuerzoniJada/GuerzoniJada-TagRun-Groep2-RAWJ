@@ -46,6 +46,8 @@ current_game = None
 
 button_pressed_event = asyncio.Event()
 
+button_pressed_team = asyncio.Event()
+
 # Delayed startup
 async def delayed_deactivate():
     await asyncio.sleep(5)
@@ -521,6 +523,7 @@ async def receive_game(data: dict):
     game_loaded = True
     
     if type_id != 1:
+        print("Non TVT game, run toevoegen aan database")
         if type_id == 3 or type_id == 4:
             parcour_id = 0
         else:
@@ -532,11 +535,14 @@ async def receive_game(data: dict):
             parcourid=parcour_id,
             type_run_id=type_id,
         )
+    else:
+        print('TVT game, geen run toevoegen aan database')
     
-    await wait_for_button()
+    # await wait_for_button()
     
     match type_id:
         case 1:  # Team Vs Team
+            print("TVT", flush=True)
             await handle_team_vs_team(data)
             pass
         case 2:  # Reverse Run
@@ -589,10 +595,7 @@ async def session_delete():
 async def wait_for_button():
     global game_in_progress
     if current_game == 1:
-        active = tvt.get_active_player()
-        print(f"Active player waiting for button: {active}")
-        tvt.start_player_run()
-        
+        starting_player = tvt.get_active_player()
         if checkpoint_sequence:
             await activate_checkpoint(checkpoint_sequence[current_checkpoint_index])
     print("wachten op start...")
@@ -603,6 +606,20 @@ async def wait_for_button():
     time_str = now.strftime("%H:%M:%S.%f")[:-3]
     DataRepository.start_run(time_str)
     print("button pressed, doorgaan...")
+    
+async def wait_button_tvt():
+    global game_in_progress
+    print("wachten op start...")
+    await button_pressed_team.wait()
+    button_pressed_team.clear()
+    for j in range (2):
+        for i in range(len(tvt.teams[j+1])):
+            print('Speler ', tvt.teams[j+1][i], ' van team ', j+1, ' is aan de beurt')
+            
+    game_in_progress = True
+    now = datetime.now()
+    time_str = now.strftime("%H:%M:%S.%f")[:-3]
+    
 
 async def handle_esp_message(device_id: str, data: dict):
     global game_in_progress, game_loaded, current_game
@@ -957,44 +974,17 @@ async def request_checkpoint_connection(sid):
     await sio.emit("checkpoint_connection", {"checkpoints": checkpoints}, to=sid)
 
 # Games
-async def start_team_vs_team(team1, team2, checkpoints):
-    tvt.setup(team1, team2, checkpoints)
-    current_checkpoint = tvt.current_checkpoint()
-    if current_checkpoint:
-        await activate_checkpoint(current_checkpoint)
-    print(f'Game gestart. Eerste speler: {tvt.current_player}')
-
 async def handle_team_vs_team(data: dict):
     global tvt
     print(data.get("team_1"))
+    print(data.get("team_2"))
     team1 = data.get("team_1")
     team2 = data.get("team_2")
     
     tvt.setup(team1, team2)
     
-    
-async def next_team_vs_team_checkpoint():
-    global tvt_state
-    
-    team = f"team_{tvt_state['current_team']}"
-    player_index = tvt_state["current_player_index"]
-    checkpoint_index = tvt_state["current_checkpoint_index"]
-    
-    player_uid = tvt_state[team][player_index]
-    
-    if checkpoint_index < len(tvt_state["checkpoint_sequence"]):
-        checkpoint_id = tvt_state["checkpoint_sequence"][checkpoint_index]
-        await activate_checkpoint(checkpoint_id)
-    else:
-        tvt_state["current_checkpoint_index"] = 0
-        tvt_state["current_player_index"] += 1
-    
-        if tvt_state["current_player_index"] >= len(tvt_state[team]):
-            tvt_state["current_player_index"] = 0
-            tvt_state["current_team"] = 2 if tvt_state["current_team"] == 1 else 1
-        
-        await next_team_vs_team_checkpoint()
-    
+    await wait_button_tvt()
+
 async def handle_reverse_run(data: dict):
     parcour = DataRepository.get_parcour_by_id(data.get("parcour_id"))
     global checkpoint_sequence, current_checkpoint_index
