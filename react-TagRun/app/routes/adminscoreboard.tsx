@@ -299,7 +299,7 @@ export default function AdminScoreboard() {
         const runs = await getCurrentSessionRuns();
         if (runs && runs.length > 0) {
           // Laad users 1x en cache in ref voor naam en avatar lookup
-          if (usersMapRef.current.size === 0) {
+          if (usersMapRef.current.size === 0) { 
             try {
               const users = await getAllUsers();
               users.forEach((u: any) => {
@@ -372,6 +372,10 @@ export default function AdminScoreboard() {
 
           setSessieRankings((prev) => computeTrends(prev, players, sessieTrendsRef));
           console.log('Sessie runs updated:', players);
+        } else {
+          // Leeg de rankings als er geen runs (meer) zijn
+          setSessieRankings([]);
+          console.log('Geen sessie runs - rankings geleegd');
         }
       } catch (error) {
         console.error('Fout bij ophalen sessie runs:', error);
