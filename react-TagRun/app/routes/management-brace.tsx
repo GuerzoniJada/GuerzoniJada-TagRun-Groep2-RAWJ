@@ -53,16 +53,30 @@ export default function ManagementBrace() {
 
   const removeBracelet = async (id: string, name: string) => {
     try {
-      // Use proxy for consistency and CORS bypass
-      const response = await fetch(`/api/bracelets/${id}`, {
-        method: 'PUT',
-      });
+      // Try direct backend first, then proxy fallback
+      const urls = [`http://172.30.248.104:8000/bracelets/${id}`, `/api/bracelets/${id}`];
+      let success = false;
+      let lastErr: any = null;
+      
+      for (const url of urls) {
+        try {
+          const response = await fetch(url, {
+            method: 'PUT',
+          });
+          if (response.ok) {
+            success = true;
+            break;
+          }
+        } catch (err) {
+          lastErr = err;
+        }
+      }
 
-      if (response.ok) {
+      if (success) {
         setBracelets((prev) => prev.filter((bracelet) => bracelet.bracelet_id !== id));
         setNotification({ id, name });
       } else {
-        console.error('Failed to remove bracelet from database');
+        console.error('Failed to remove bracelet from database', lastErr);
       }
     } catch (error) {
       console.error('Error removing bracelet:', error);
@@ -71,15 +85,30 @@ export default function ManagementBrace() {
 
   const resetAllBracelets = async () => {
     try {
-      const response = await fetch('/api/bracelets_reset', {
-        method: 'PUT',
-      });
+      // Try direct backend first, then proxy fallback
+      const urls = ['http://172.30.248.104:8000/bracelets_reset', '/api/bracelets_reset'];
+      let success = false;
+      let lastErr: any = null;
+      
+      for (const url of urls) {
+        try {
+          const response = await fetch(url, {
+            method: 'PUT',
+          });
+          if (response.ok) {
+            success = true;
+            break;
+          }
+        } catch (err) {
+          lastErr = err;
+        }
+      }
 
-      if (response.ok) {
+      if (success) {
         setBracelets([]);
         setNotification({ id: 'Alle', name: 'Alle gebruikers' });
       } else {
-        console.error('Failed to reset all bracelets');
+        console.error('Failed to reset all bracelets', lastErr);
       }
     } catch (error) {
       console.error('Error resetting all bracelets:', error);
