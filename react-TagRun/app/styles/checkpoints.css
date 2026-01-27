@@ -16,7 +16,8 @@
 
 .scroll-container-checkpoints {
   overflow-y: auto;
-  height: calc(100dvh - 6.0625rem);
+  height: calc(100dvh - 7.0625rem);
+  margin-top: 1rem;
   padding: 1rem;
   background-color: var(--blue-grey-color);
 }
@@ -194,7 +195,7 @@
   justify-content: space-between;
   flex-direction: row-reverse;
   align-items: center;
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
   position: relative;
   height: fit-content;
 }
