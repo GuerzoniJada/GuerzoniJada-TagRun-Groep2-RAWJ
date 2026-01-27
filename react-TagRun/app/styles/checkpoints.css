@@ -1,11 +1,31 @@
-.checkpoints-cards{
+.checkpoints-wrapper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.checkpoints-container {
+  padding: 1rem;
+  background-color: var(--blue-grey-color);
+}
+
+.scroll-container-checkpoints {
+  overflow-y: auto;
+  height: calc(100dvh - 6.0625rem);
+  padding: 1rem;
+  background-color: var(--blue-grey-color);
+}
+
+.checkpoints-cards {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-}
-
-.checkpoints-container{
-  padding: 1rem;
+  margin-bottom: 4.5rem;
 }
 
 
@@ -174,7 +194,7 @@
   justify-content: space-between;
   flex-direction: row-reverse;
   align-items: center;
-  margin-bottom: 3.813rem;
+  margin-bottom: 2rem;
   position: relative;
   height: fit-content;
 }

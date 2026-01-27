@@ -17,6 +17,14 @@
     width: 100%;
 }
 
+.scoreboard-header-fixed .header-icon-arrow {
+  display: none;
+}
+
+.scoreboard-header-fixed .header-bar-container h3 {
+  padding-left: 4rem;
+}
+
 .scoreboard-scroll {
     flex: 1;
     overflow-y: auto;

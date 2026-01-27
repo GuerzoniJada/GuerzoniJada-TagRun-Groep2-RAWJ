@@ -8,6 +8,25 @@ html, body {
     color: var(--secondary-color);
 }
 
+.confirm-cancel-button{
+  background: #f0f0f0;
+  border: none;
+  padding: 0.5rem ;
+  border-radius: 1rem;
+  cursor: pointer;
+  margin-right: 1rem;
+}
+
+.save-button-button{
+  background: var(--primary-color)  ;
+  border: none;
+  padding: .5rem;
+  border-radius: 1rem;
+  color: white;
+  cursor: pointer;
+  
+}
+
 /* iPad & Tablet Responsive Styles */
 @media screen and (min-width: 768px) {
   .Mid-Title {
