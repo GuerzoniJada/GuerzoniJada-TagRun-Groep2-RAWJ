@@ -356,19 +356,19 @@ export default function Games() {
         <div className="body-container">
           <div className="Play-cards-div">
             <div className="PlayCard1">
-              <PlayCard Icon={<Users />} Color={'BlueRed'} Name="Team vs Team" Subtext="2 teams strijden tegen elkaar" isActive={selected === 'Team vs Team'} onSelect={() => handleSelectGame('Team vs Team')} onEdit={() => navigate('/admin/team-vs-team')} />
-            </div>
-            <div className="PlayCard2">
               <PlayCard Icon={<Footprints />} Color={'Orange'} Name="Reverse Run" Subtext="Loop een parkour omgekeerd " isActive={selected === 'Reverse Run'} onSelect={() => handleSelectGame('Reverse Run')} />
             </div>
-            <div className="PlayCard3">
+            <div className="PlayCard2">
               <PlayCard Icon={<Dice5 />} Color={'Purple'} Name="Randomizer" Subtext="Een parkour in een willekeurige volgorde" isActive={selected === 'Randomizer'} onSelect={() => handleSelectGame('Randomizer')} />
             </div>
-            <div className="PlayCard4">
+            <div className="PlayCard3">
               <PlayCard Icon={<MapPin />} Color={'Yellow'} Name="Checkpoint Hunt" Subtext="Vind alle checkpoints in het terrein" isActive={selected === 'Checkpoint Hunt'} onSelect={() => handleSelectGame('Checkpoint Hunt')} />
             </div>
-            <div className="PlayCard5">
+            <div className="PlayCard4">
               <PlayCard Icon={<Timer />} Color={'Pink'} Name="Time Trial" Subtext="Verbeter je persoonlijke record" isActive={selected === 'Time Trial'} onSelect={() => handleSelectGame('Time Trial')} />
+            </div>
+            <div className="PlayCard5">
+              <PlayCard Icon={<Users />} Color={'BlueRed'} Name="Team vs Team" Subtext="2 teams strijden tegen elkaar" isActive={selected === 'Team vs Team'} onSelect={() => handleSelectGame('Team vs Team')} onEdit={() => navigate('/admin/team-vs-team')} disabled={true} />
             </div>
             <div className="PlayCard6">
               <PlayCard Icon={<CirclePlus />} Color={'Grey'} Name="Custom parkour" Subtext="Pas de volgorde aan en kies je eigen naam." isActive={selected === 'Custom parkour'} onSelect={() => handleSelectGame('Custom parkour')} onEdit={() => navigate('/admin/custom-edit')} />

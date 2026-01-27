@@ -10,9 +10,10 @@ type PlayCardProps = {
   isActive: boolean;
   onSelect: () => void;
   onEdit?: () => void;
+  disabled?: boolean;
 };
 
-const PlayCard = ({ Icon, Color, Name, Subtext, isActive, onSelect, onEdit }: PlayCardProps) => {
+const PlayCard = ({ Icon, Color, Name, Subtext, isActive, onSelect, onEdit, disabled }: PlayCardProps) => {
   const handleEditClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (onEdit) {
@@ -20,8 +21,14 @@ const PlayCard = ({ Icon, Color, Name, Subtext, isActive, onSelect, onEdit }: Pl
     }
   };
 
+  const handleSelect = () => {
+    if (!disabled) {
+      onSelect();
+    }
+  };
+
   return (
-    <div className={`play-card-container ${isActive ? 'active' : 'inactive'}`} onClick={onSelect}>
+    <div className={`play-card-container ${isActive ? 'active' : 'inactive'} ${disabled ? 'disabled' : ''}`} onClick={handleSelect}>
       <div className="play-card-header">
         <div className={`icon-box ${Color}`}>{Icon}</div>
 
