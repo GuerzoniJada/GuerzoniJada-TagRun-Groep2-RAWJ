@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router';
 import BasicButton from '~/components/Buttons/BasicButton/BasicButton';
 import '../../components/Buttons/BasicButton/BasicButton.css';
 import SuccessModal from '~/components/Modal/SuccessModal';
-import '../../components/Modal/SuccessModal.css';
+
 import { useState, useRef, useEffect } from 'react';
 import { useCallback } from 'react';
 import { useSocket } from '~/hooks/useSocket';
