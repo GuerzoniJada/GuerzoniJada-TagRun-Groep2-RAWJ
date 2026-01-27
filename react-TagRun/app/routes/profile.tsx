@@ -1,13 +1,15 @@
 import UserHeaderBar from '~/components/header/UserHeaderBar/UserHeaderBar';
-import "../components/header/UserHeaderBar/UserHeaderBar.css";
+import '../components/header/UserHeaderBar/UserHeaderBar.css';
 import PersonalCardRun from '~/components/Card/UserProfileRuns/PersonalCardRun/PersonalCardRun';
-import "../components/Card/UserProfileRuns/PersonalCardRun/PersonalCardRun.css";
+import '../components/Card/UserProfileRuns/PersonalCardRun/PersonalCardRun.css';
 import PastRunCard from '~/components/Card/UserProfileRuns/PastCardRun/PastCardRun';
-import "../components/Card/UserProfileRuns/PastCardRun/PastCardRun.css";
+import '../components/Card/UserProfileRuns/PastCardRun/PastCardRun.css';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getAllUserRuns, getLogsByRunId, getBestRun, getAllUsers } from '../services/api';
 import '../styles/profile.css';
+import '../styles/management-users-edit.css';
+import { Camera } from 'lucide-react';
 
 export default function Profile() {
   const [runs, setRuns] = useState<any[]>([]);
@@ -16,6 +18,8 @@ export default function Profile() {
   const [error, setError] = useState<string | null>(null);
   const [bestRun, setBestRun] = useState<any | null>(null);
   const [currentUser, setCurrentUser] = useState<{ id: number; name: string; email?: string; avatar?: string } | null>(null);
+  const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const [selectedAvatar, setSelectedAvatar] = useState<string | null>(null);
   const navigate = useNavigate();
 
   async function refreshCurrentUser(userId: number) {
@@ -168,9 +172,50 @@ export default function Profile() {
 
   const avatarSrc = currentUser?.avatar;
 
+  const availableAvatars = ['/images/avatars/avatar-1.jpg', '/images/avatars/avatar-2.jpg', '/images/avatars/avatar-3.jpg', '/images/avatars/avatar-4.jpg', '/images/avatars/avatar-5.jpg', '/images/avatars/avatar-6.jpg', '/images/avatars/avatar-7.jpg', '/images/avatars/avatar-8.jpg', '/images/avatars/avatar-9.jpg', '/images/avatars/avatar-10.jpg', '/images/avatars/avatar-11.jpg', '/images/avatars/avatar-12.jpg', '/images/avatars/avatar-13.jpg', '/images/avatars/avatar-14.jpg', '/images/avatars/avatar-15.jpg', '/images/avatars/avatar-16.jpg', '/images/avatars/avatar-17.jpg', '/images/avatars/avatar-18.jpg', '/images/avatars/avatar-19.jpg', '/images/avatars/avatar-20.jpg', '/images/avatars/avatar-21.jpg', '/images/avatars/avatar-22.jpg', '/images/avatars/avatar-23.jpg', '/images/avatars/avatar-24.jpg', '/images/avatars/avatar-25.jpg', '/images/avatars/avatar-26.jpg', '/images/avatars/avatar-27.jpg', '/images/avatars/avatar-28.jpg', '/images/avatars/avatar-29.jpg', '/images/avatars/avatar-30.jpg', '/images/avatars/avatar-31.jpg'];
+
+  const openAvatarPicker = () => {
+    if (!currentUser?.id && currentUser?.id !== 0) {
+      alert('Geen gebruiker geselecteerd om avatar te wijzigen.');
+      return;
+    }
+    setSelectedAvatar(currentUser?.avatar || null);
+    setShowAvatarPicker(true);
+  };
+
+  const pickAvatar = (path: string) => {
+    setSelectedAvatar(path);
+  };
+
+  const saveAvatar = async () => {
+    if (!selectedAvatar || (!currentUser?.id && currentUser?.id !== 0)) return;
+    try {
+      const res = await fetch(`http://172.30.248.104:8000/users/${currentUser.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: currentUser.name, email: currentUser.email, avatar_path: selectedAvatar }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      // Update local state
+      const updated = {
+        ...currentUser,
+        avatar: selectedAvatar,
+      };
+      setCurrentUser(updated);
+      localStorage.setItem('tagrunUser', JSON.stringify(updated));
+      setShowAvatarPicker(false);
+      setSelectedAvatar(null);
+    } catch (e: any) {
+      alert('Fout bij updaten avatar: ' + (e.message || e));
+    }
+  };
+
   return (
     <div className="profile-container">
-      <UserHeaderBar text="Profiel" avatar={<img src={avatarSrc} alt="Avatar" className="Avatar" />} />
+      <div style={{ position: 'relative', display: 'inline-block', width: '100%' }}>
+        <UserHeaderBar text="Profiel" avatar={<img src={avatarSrc} alt="Avatar" className="Avatar" onClick={openAvatarPicker} style={{ cursor: 'pointer' }} />} />
+      </div>
 
       {loading && <div style={{ textAlign: 'center', padding: '2rem' }}>Loading...</div>}
       {error && (
@@ -219,6 +264,35 @@ export default function Profile() {
           </>
         )}
       </div>
+
+      {showAvatarPicker && (
+        <div className="avatar-picker-modal" role="dialog" aria-modal="true">
+          <div className="avatar-picker-card">
+            <h4>Kies een avatar</h4>
+            <div className="avatar-options">
+              {availableAvatars.map((p) => (
+                <button key={p} type="button" className={`avatar-option ${selectedAvatar === p ? 'selected' : ''}`} onClick={() => pickAvatar(p)}>
+                  <img src={p} alt="avatar optie" />
+                </button>
+              ))}
+            </div>
+            <div className="avatar-picker-actions">
+              <button
+                className="confirm-cancel-button"
+                onClick={() => {
+                  setShowAvatarPicker(false);
+                  setSelectedAvatar(null);
+                }}
+              >
+                Annuleren
+              </button>
+              <button className="save-button-button" onClick={saveAvatar}>
+                Opslaan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
